@@ -1,0 +1,28 @@
+import { useState } from 'react'
+import { SubHeader, SOSPill } from '@/components/layout/AppHeader'
+import { AlertCard } from '@/components/health/HealthCards'
+import { SegmentedControl } from '@/components/ui/Controls'
+import { EmptyState, QueryBoundary } from '@/components/ui/States'
+import { useSvc } from '@/hooks/useSvc'
+import { services } from '@/services'
+import type { Alert } from '@/types/domain'
+
+type F = 'all' | 'open' | 'done'
+const who = (a: Alert) => (a.memberId === 'self' ? 'Của tôi • Nguyễn Minh Anh' : a.memberId === 'father' ? 'Bố — Nguyễn Văn Minh' : 'Mẹ — Trần Thị Lan')
+export default function AlertsCenter() {
+  const [f, setF] = useState<F>('all'); const q = useSvc(['alerts'], () => services.alert.list())
+  return (
+    <>
+      <SubHeader title="Cảnh báo sức khỏe" subtitle="Theo dõi cá nhân & gia đình" back="/health" right={<SOSPill />} />
+      <main className="px-page-margin flex flex-col gap-section">
+        <SegmentedControl label="Lọc cảnh báo" value={f} onChange={setF} options={[{ id: 'all', label: 'Tất cả' }, { id: 'open', label: 'Cần xử lý' }, { id: 'done', label: 'Đã xử lý' }]} />
+        <QueryBoundary q={q}>{(all) => {
+          const list = all.filter((a) => (f === 'all' ? true : f === 'open' ? a.state !== 'resolved' : a.state === 'resolved'))
+          if (!list.length) return <EmptyState icon="notifications_off" title="Không có cảnh báo" body="Không có cảnh báo nào trong mục này. Điều này không đảm bảo sức khỏe hoàn toàn tốt." />
+          const today = list.filter((a) => a.timeLabel.startsWith('02/12')); const week = list.filter((a) => !a.timeLabel.startsWith('02/12'))
+          return <>{[['Hôm nay • 02/12/2026', today], ['Tuần này', week]].map(([t, l]) => (l as Alert[]).length > 0 && <section key={t as string} className="flex flex-col gap-3"><h2 className="font-title text-title-md text-secondary-text">{t as string}</h2>{(l as Alert[]).map((a) => <AlertCard key={a.id} a={a} who={who(a)} to={`/alerts/${a.id}`} />)}</section>)}</>
+        }}</QueryBoundary>
+      </main>
+    </>
+  )
+}

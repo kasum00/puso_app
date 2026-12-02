@@ -1,0 +1,31 @@
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+@import 'material-symbols/outlined.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-app-background text-dark-ink font-body antialiased; overflow-x: hidden; }
+  :focus-visible { outline: 3px solid #087F75; outline-offset: 2px; border-radius: 8px; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+}
+@layer components {
+  .material-symbols-outlined { font-family: 'Material Symbols Outlined'; font-weight: normal; font-style: normal; line-height: 1; display: inline-block; width: 1em; height: 1em; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 400; }
+  .icon-filled { font-variation-settings: 'FILL' 1, 'wght' 400; }
+  .skeleton { @apply bg-missing-surface rounded-md animate-pulse; }
+  .screen-enter { animation: screen-in 240ms cubic-bezier(0.2, 0, 0, 1); }
+}
+@keyframes screen-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Trợ năng */
+html[data-large-text='true'] { font-size: 118%; }
+html[data-high-contrast='true'] { --hc: 1; }
+html[data-high-contrast='true'] .border-border-subtle { border-color: #475569; }
+html[data-high-contrast='true'] .text-secondary-text { color: #142D35; }
+html[data-reduced-motion='true'] *, html[data-reduced-motion='true'] *::before, html[data-reduced-motion='true'] *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -1,0 +1,117 @@
+/**
+ * Hợp đồng service. Hiện chỉ có mock; thay bằng REST/GraphQL client mà không phải sửa UI.
+ * Lưu ý: quyền truy cập dữ liệu gia đình trong frontend chỉ là MÔ PHỎNG — backend thật phải thực thi phía server.
+ */
+import type {
+  Alert, Appointment, CareTask, Consent, DataAccessLogEntry, Device, Doctor, FamilyMember, FamilyPermission, HealthGoal,
+  HealthInsight, HealthProfile, HealthRecord, HealthReport, HealthcareProvider, Medication, MedicationAdherence, DoseLog,
+  DataRequest, MemberId, MetricKey, MetricPoint, Notification, PreventionProgram, Range, RiskAssessment, User, DoseStatus, EmergencyEvent,
+} from '@/types/domain'
+import type { LatestVitals } from '@/constants/seed'
+
+export interface AuthService {
+  getSession(): Promise<{ user: User } | null>
+  login(phoneOrEmail: string, password: string): Promise<{ user: User }>
+  register(input: { fullName: string; phone: string; password: string }): Promise<{ otpSent: true }>
+  verifyOtp(code: string): Promise<void>
+  logout(): Promise<void>
+}
+export interface UserService {
+  getProfile(memberId: MemberId): Promise<HealthProfile>
+  updateProfile(memberId: MemberId, patch: Partial<HealthProfile>): Promise<HealthProfile>
+}
+export interface HealthService {
+  getLatest(memberId: MemberId): Promise<LatestVitals>
+  getSeries(memberId: MemberId, metric: MetricKey, range: Range): Promise<MetricPoint[]>
+  addManualMeasurement(memberId: MemberId, sys: number, dia: number, pulse?: number): Promise<void>
+  getManualEntries(memberId: MemberId): Promise<{ id: string; label: string }[]>
+}
+export interface DeviceService {
+  list(): Promise<Device[]>
+  connect(id: string): Promise<Device>
+  disconnect(id: string): Promise<void>
+  startFirmwareUpdate(id: string): Promise<void>
+  pairNew(): Promise<Device>
+  calibrate(id: string, sensorId: string): Promise<void>
+}
+export interface FamilyService {
+  listMembers(): Promise<FamilyMember[]>
+  getMember(id: MemberId): Promise<FamilyMember>
+  invite(input: { name: string; relation: string; contact: string }): Promise<void>
+  getPermissions(memberId: MemberId): Promise<FamilyPermission>
+  setPermission(memberId: MemberId, scopeId: string, granted: boolean): Promise<void>
+  listTasks(): Promise<CareTask[]>
+  toggleTask(id: string): Promise<void>
+  addTask(t: { memberId: MemberId; title: string; assignee: string; dueLabel: string }): Promise<void>
+  sendNudge(memberId: MemberId): Promise<void>
+}
+export interface RiskService {
+  get(memberId: MemberId): Promise<RiskAssessment>
+  getPrograms(): Promise<{ program: PreventionProgram; goals: HealthGoal[] }>
+  enroll(): Promise<void>
+  toggleProgramAction(id: string): Promise<void>
+  addGoal(g: Omit<HealthGoal, 'id' | 'done'>): Promise<void>
+  advanceGoal(id: string): Promise<void>
+}
+export interface AIService {
+  getInsight(memberId: MemberId): Promise<HealthInsight>
+  ask(prompt: string): Promise<{ id: string; text: string; links?: { label: string; to: string }[] }>
+}
+export interface AlertService {
+  list(): Promise<Alert[]>
+  get(id: string): Promise<Alert>
+  setState(id: string, state: Alert['state']): Promise<void>
+  markRead(id: string): Promise<void>
+}
+export interface EmergencyService {
+  getEvent(): Promise<EmergencyEvent>
+  start(): Promise<void>
+  cancel(): Promise<void>
+  activate(): Promise<void>
+  complete(): Promise<void>
+  reset(): Promise<void>
+}
+export interface AppointmentService {
+  providers(): Promise<HealthcareProvider[]>
+  doctors(): Promise<Doctor[]>
+  list(): Promise<Appointment[]>
+  book(input: { patientId: MemberId; doctorId: string; dateISO: string; dateLabel: string; time: string; reason: string }): Promise<Appointment>
+  cancel(id: string): Promise<void>
+  reschedule(id: string, dateISO: string, dateLabel: string, time: string): Promise<void>
+  dataRequests(): Promise<DataRequest[]>
+  respondDataRequest(id: string, accept: boolean, scopeIds: string[]): Promise<void>
+  getAppointment(id: string): Promise<Appointment>
+}
+export interface MedicationService {
+  list(memberId: MemberId): Promise<Medication[]>
+  logs(memberId: MemberId): Promise<DoseLog[]>
+  adherence(memberId: MemberId): Promise<MedicationAdherence>
+  setDose(logId: string, status: DoseStatus): Promise<void>
+  add(m: Omit<Medication, 'id' | 'active'>): Promise<void>
+}
+export interface RecordService {
+  list(memberId: MemberId): Promise<HealthRecord[]>
+  upload(memberId: MemberId, title: string): Promise<void>
+}
+export interface ReportService {
+  get(scope: 'personal' | 'family'): Promise<HealthReport>
+  share(scope: 'personal' | 'family', recipient: string, days: number): Promise<void>
+  shares(): Promise<{ id: string; recipient: string; scope: string; expiry: string }[]>
+}
+export interface ConsentService {
+  list(): Promise<Consent[]>
+  set(id: string, granted: boolean): Promise<void>
+  accessLog(): Promise<DataAccessLogEntry[]>
+}
+export interface NotificationService {
+  list(): Promise<Notification[]>
+  markRead(id: string): Promise<void>
+  markAllRead(): Promise<void>
+}
+
+export interface Services {
+  auth: AuthService; user: UserService; health: HealthService; device: DeviceService; family: FamilyService
+  risk: RiskService; ai: AIService; alert: AlertService; emergency: EmergencyService; appointment: AppointmentService
+  medication: MedicationService; record: RecordService; report: ReportService; consent: ConsentService
+  notification: NotificationService
+}
