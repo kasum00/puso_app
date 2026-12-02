@@ -8,7 +8,7 @@ import { services } from '@/services'
 export function SOSPill() {
   return (
     <Link to="/emergency" aria-label="Khẩn cấp SOS" className="inline-flex items-center justify-center gap-1 min-h-[48px] px-3 rounded-full bg-urgent-surface text-on-urgent-surface border border-urgent/20 hover:bg-urgent hover:text-on-urgent transition-colors duration-state-change ease-state-change">
-      <Icon name="emergency" className="text-[18px]" /><span className="font-label text-label-sm">SOS</span>
+      <Icon name="emergency" className="text-[1.125rem]" /><span className="font-label text-label-sm">SOS</span>
     </Link>
   )
 }
@@ -17,7 +17,7 @@ export function NotificationBell() {
   const unread = q.data?.filter((n) => !n.read).length ?? 0
   return (
     <Link to="/notifications" aria-label={`Thông báo sức khỏe (${unread} chưa đọc)`} className="relative inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-full bg-card-surface text-dark-ink border border-border-subtle hover:bg-soft-mint transition-colors duration-state-change">
-      <Icon name="notifications" className="text-[22px]" />
+      <Icon name="notifications" className="text-[1.375rem]" />
       {unread > 0 && <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-needs-attention" />}
     </Link>
   )

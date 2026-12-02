@@ -30,7 +30,7 @@ export default function AppointmentManagement() {
                 <article key={a.id} className="bg-card-surface border border-border-subtle rounded-xl p-4 flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">{a.status === 'upcoming' ? <StatusPill status="stable" label="Đã xác nhận" /> : <StatusPill status="attention" label="Chờ xác nhận" />}<span className="px-2.5 py-1 rounded-full bg-missing-surface font-label text-label-sm text-on-missing-surface">{patientLabel(a.patientId)}</span></div>
                   <p className="font-label text-label-md text-primary-dark tabular-nums">{a.dateLabel} • {a.time}</p><h3 className="font-title text-title-md">{doc(a)?.name}</h3><p className="font-label text-label-md text-secondary-text">{doc(a)?.specialty} • {a.status === 'pending' ? a.reason : hosp(a)?.name}</p>
-                  {a.note && <p className="font-label text-label-sm text-secondary-text flex gap-1"><Icon name="description" className="text-[16px]" />{a.note}</p>}
+                  {a.note && <p className="font-label text-label-sm text-secondary-text flex gap-1"><Icon name="description" className="text-[1rem]" />{a.note}</p>}
                   <div className="grid grid-cols-2 gap-2 pt-1"><Button variant="outline" onClick={() => nav(`/appointments/new/${a.doctorId}?patient=${a.patientId}&reschedule=${a.id}`)}>Đổi lịch</Button><Button variant="dangerSoft" onClick={() => setCancel(a)}>Hủy lịch</Button></div>
                 </article>))}</section>)) : (
               <section className="flex flex-col gap-3"><h2 className="font-title text-title-lg">Lịch sử gần đây</h2>{done.length === 0 ? <EmptyState title="Chưa có lịch sử" body="Các lịch đã hoàn thành sẽ xuất hiện ở đây." /> : (

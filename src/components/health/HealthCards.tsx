@@ -13,8 +13,8 @@ export function VitalMetricCard({ icon, title, value, unit, note, status = 'stab
   const inner = (
     <>
       <header className="flex items-center justify-between gap-1">
-        <div className="flex items-center gap-1.5 text-secondary-text"><Icon name={icon} className="text-[18px]" /><h3 className="font-label text-label-md">{title}</h3></div>
-        <Icon name={statusIcon ?? (status === 'stable' ? 'check_circle' : 'info')} filled className={cn('text-[18px]', status === 'stable' ? 'text-stable' : 'text-needs-attention')} />
+        <div className="flex items-center gap-1.5 text-secondary-text"><Icon name={icon} className="text-[1.125rem]" /><h3 className="font-label text-label-md">{title}</h3></div>
+        <Icon name={statusIcon ?? (status === 'stable' ? 'check_circle' : 'info')} filled className={cn('text-[1.125rem]', status === 'stable' ? 'text-stable' : 'text-needs-attention')} />
       </header>
       <div className="flex flex-wrap items-baseline gap-x-1 min-w-0"><span className="font-metric text-metric-md text-dark-ink tabular-nums">{value}</span>{unit && <span className="font-label text-label-sm text-secondary-text">{unit}</span>}</div>
       <p className={cn('font-label text-label-sm tabular-nums', status === 'stable' ? 'text-secondary-text' : statusText[status])}>{note}</p>
@@ -28,7 +28,7 @@ const DISCLAIMER = 'Gợi ý chỉ mang tính tham khảo, không thay thế bá
 export function AIInsightCard({ title = 'Góc nhìn từ PUSO AI', body, advice, cta, children }: { title?: string; body: string; advice?: string; cta?: ReactNode; children?: ReactNode }) {
   return (
     <Card tone="ai" className="flex flex-col gap-3" aria-label={title}>
-      <header className="flex items-center gap-2 text-primary-deep-teal"><Icon name="auto_awesome" filled className="text-[20px]" /><h2 className="font-title text-title-md text-dark-ink">{title}</h2></header>
+      <header className="flex items-center gap-2 text-primary-deep-teal"><Icon name="auto_awesome" filled className="text-[1.25rem]" /><h2 className="font-title text-title-md text-dark-ink">{title}</h2></header>
       <div className="flex flex-col gap-1.5">
         <p className="font-body text-body-md text-dark-ink text-pretty">{body}</p>
         {advice && <p className="font-label text-label-lg text-secondary-text text-pretty">{advice}</p>}
@@ -65,7 +65,7 @@ export function AlertCard({ a, who, to }: { a: Alert; who: string; to: string })
       <h3 className="font-title text-title-md text-dark-ink">{a.title}</h3>
       <p className="font-label text-label-md text-primary-dark">{who}</p>
       <p className="font-body text-body-md text-secondary-text">{a.detail}</p>
-      <span className={cn('font-label text-label-md inline-flex items-center gap-1', done ? 'text-on-stable-surface' : 'text-on-attention-surface')}>{a.state === 'new' ? 'Chưa xử lý' : a.state === 'acknowledged' ? 'Đã xác nhận' : a.state === 'followUp' ? 'Đang theo dõi' : 'Đã xử lý'}<Icon name="chevron_right" className="text-[18px]" /></span>
+      <span className={cn('font-label text-label-md inline-flex items-center gap-1', done ? 'text-on-stable-surface' : 'text-on-attention-surface')}>{a.state === 'new' ? 'Chưa xử lý' : a.state === 'acknowledged' ? 'Đã xác nhận' : a.state === 'followUp' ? 'Đang theo dõi' : 'Đã xử lý'}<Icon name="chevron_right" className="text-[1.125rem]" /></span>
     </Link>
   )
 }
@@ -73,11 +73,11 @@ export function AlertCard({ a, who, to }: { a: Alert; who: string; to: string })
 export function CareTaskRow({ icon, title, meta, done, onToggle }: { icon: string; title: string; meta?: string; done: boolean; onToggle: () => void }) {
   return (
     <li className="flex items-center justify-between gap-3 px-4 py-2.5 min-h-[64px]">
-      <div className="flex items-center gap-3 min-w-0"><Icon name={icon} className="text-primary-deep-teal text-[22px]" />
+      <div className="flex items-center gap-3 min-w-0"><Icon name={icon} className="text-primary-deep-teal text-[1.375rem]" />
         <div className="flex flex-col min-w-0"><span className={cn('font-body text-body-md text-dark-ink', done && 'line-through text-secondary-text')}>{title}</span>{meta && <span className="font-label text-label-sm text-secondary-text">{meta}</span>}</div></div>
       <button type="button" onClick={onToggle} aria-pressed={done} aria-label={`${done ? 'Bỏ đánh dấu' : 'Đánh dấu hoàn thành'}: ${title}`}
         className={cn('inline-flex items-center justify-center min-h-[48px] min-w-[48px] -mr-2 rounded-full cursor-pointer', done ? 'text-stable' : 'text-secondary-text hover:text-primary-deep-teal')}>
-        <Icon name={done ? 'check_circle' : 'radio_button_unchecked'} filled={done} className="text-[26px]" />
+        <Icon name={done ? 'check_circle' : 'radio_button_unchecked'} filled={done} className="text-[1.625rem]" />
       </button>
     </li>
   )

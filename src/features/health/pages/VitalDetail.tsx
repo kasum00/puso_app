@@ -14,6 +14,7 @@ import { useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import { useUi } from '@/stores/ui'
 import { fmtSleep } from '@/utils/format'
+import { ReadAloudButton } from '@/components/a11y/ReadAloudButton'
 import { fmtManualValue, fmtMeasuredAt, isManualMetric, unitOf } from '@/utils/manualMetrics'
 import type { HealthProfile, MetricKey, Range } from '@/types/domain'
 import type { LatestVitals } from '@/constants/seed'
@@ -64,9 +65,10 @@ export default function VitalDetail() {
                 <div className="flex items-baseline gap-1"><span className="font-metric text-metric-lg tabular-nums">{cfg.hero(lv)}</span>{metric !== 'sleep' && <span className="font-label text-label-md text-secondary-text">{metric === 'activity' ? 'bước' : cfg.unit}</span>}</div>
                 <StatusPill status={st.s} label={st.label} /></div>
               <p className="font-label text-label-md text-secondary-text">{cfg.sub(lv, pr)}</p>
+              <ReadAloudButton text={`${cfg.title}: ${cfg.hero(lv).replace('/', ' trên ')} ${metric === 'sleep' ? '' : cfg.unit === 'mmHg' ? 'mi-li-mét thủy ngân' : cfg.unit}. ${st.label}. ${cfg.sub(lv, pr)}.`} />
               <div className="flex flex-wrap justify-between gap-2 pt-2 border-t border-border-subtle font-label text-label-sm text-secondary-text">
                 <span>Cập nhật: {metric === 'bloodPressure' ? `${lv.bpTime} hôm nay` : `${lv.freshnessMin} phút trước`}</span><span>Nguồn: {metric === 'bloodPressure' ? sourceLabel[lv.bpSource] : lv.sources?.[metric as 'heartRate'] ? 'Người dùng nhập' : cfg.source}</span>
-                <span className="inline-flex items-center gap-1"><Icon name={poor ? 'warning' : 'verified'} className="text-[16px]" />{poor ? 'Độ tin cậy thấp' : 'Độ tin cậy cao'}</span></div>
+                <span className="inline-flex items-center gap-1"><Icon name={poor ? 'warning' : 'verified'} className="text-[1rem]" />{poor ? 'Độ tin cậy thấp' : 'Độ tin cậy cao'}</span></div>
             </Card>)
         }}</QueryBoundary>
         <SegmentedControl label="Chọn khoảng thời gian" value={range} onChange={setRange} options={ranges} className="[&_button]:px-1" />
@@ -86,7 +88,7 @@ export default function VitalDetail() {
                 <li key={x.label} className="p-4 min-h-[64px] flex justify-between items-center gap-2"><div><p className="font-title text-title-md tabular-nums">{cfg.fmt ? cfg.fmt(x.value) : x.value2 !== undefined ? `${x.value}/${x.value2}` : x.value} {!cfg.fmt && <span className="font-label text-label-sm text-secondary-text">{cfg.unit}</span>}</p><p className="font-label text-label-sm text-secondary-text">{x.label} • Trung bình ngày • PUSO Watch</p></div>
                   <span className="font-label text-label-sm text-secondary-text shrink-0">Thiết bị</span></li>))}
             </ul>
-            <Link to={`/health/manual?type=${mm}`} className="font-label text-label-lg text-primary-dark min-h-[44px] inline-flex items-center gap-1"><Icon name="edit_note" className="text-[20px]" />Quản lý số đo nhập tay</Link>
+            <Link to={`/health/manual?type=${mm}`} className="font-label text-label-lg text-primary-dark min-h-[44px] inline-flex items-center gap-1"><Icon name="edit_note" className="text-[1.25rem]" />Quản lý số đo nhập tay</Link>
           </Section>)}
         {metric === 'heartRate' && <Section title="Phân bổ nhịp tim"><div className="grid grid-cols-2 gap-3">{[['Nhịp tim khi nghỉ', '69'], ['Nhịp tim khi đi bộ', '96']].map(([k, v]) => <Card key={k} className="p-4"><p className="font-label text-label-sm text-secondary-text">{k}</p><p className="font-metric text-metric-md tabular-nums">{v} <span className="font-label text-label-sm">bpm</span></p></Card>)}</div></Section>}
         {metric === 'sleep' && (
@@ -94,7 +96,7 @@ export default function VitalDetail() {
             <div role="img" aria-label="Phân bổ giai đoạn ngủ: Ngủ nông 52%, Ngủ sâu 24%, REM 19%, Thức giấc 5%" className="flex h-4 rounded-full overflow-hidden"><div className="bg-soft-mint border border-ai-border" style={{ width: '52%' }} /><div className="bg-primary-deep-teal" style={{ width: '24%' }} /><div className="bg-primary-dark" style={{ width: '19%' }} /><div className="bg-attention-surface" style={{ width: '5%' }} /></div>
             <dl className="grid grid-cols-2 gap-2 font-label text-label-md">{[['Ngủ sâu', '1g 48p'], ['Ngủ REM', '1g 24p'], ['Ngủ nông', '3g 52p'], ['Thức giấc', '20p']].map(([k, v]) => <div key={k} className="flex justify-between"><dt className="text-secondary-text">{k}</dt><dd className="tabular-nums">{v}</dd></div>)}</dl></Card></Section>)}
         {metric === 'activity' && l.data && <Card className="grid grid-cols-3 gap-2 text-center">{[['Quãng đường', '3,4 km'], ['Vận động nhẹ', '24 phút'], ['So tuần trước', `${l.data.stepsDeltaPct}%`]].map(([k, v]) => <div key={k}><p className="font-label text-label-sm text-secondary-text">{k}</p><p className="font-title text-title-md tabular-nums">{v}</p></div>)}</Card>}
-        {metric === 'activity' && <Link to="/plan/goals" className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-md bg-primary-deep-teal text-white font-label text-label-lg">Bắt đầu đi bộ 30 phút<Icon name="arrow_forward" className="text-[20px]" /></Link>}
+        {metric === 'activity' && <Link to="/plan/goals" className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-md bg-primary-deep-teal text-white font-label text-label-lg">Bắt đầu đi bộ 30 phút<Icon name="arrow_forward" className="text-[1.25rem]" /></Link>}
         <p className="font-label text-label-sm text-secondary-text">Dữ liệu từ thiết bị đeo mang tính theo dõi, không thay thế chẩn đoán của bác sĩ.</p>
       </main>
     </>

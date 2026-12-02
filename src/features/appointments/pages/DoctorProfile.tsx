@@ -20,7 +20,7 @@ export default function DoctorProfile() {
         <QueryBoundary q={q}>{(all) => {
           const d = all.find((x) => x.id === doctorId); if (!d) return <ErrorState message="Không tìm thấy bác sĩ." />
           return (<>
-            <Card className="flex flex-col items-center text-center gap-2"><div className="w-20 h-20 rounded-full bg-soft-mint text-primary-deep-teal flex items-center justify-center"><Icon name="person" className="text-[44px]" /></div>
+            <Card className="flex flex-col items-center text-center gap-2"><div className="w-20 h-20 rounded-full bg-soft-mint text-primary-deep-teal flex items-center justify-center"><Icon name="person" className="text-[2.75rem]" /></div>
               <h2 className="font-title text-title-lg">{d.name}</h2><p className="font-body text-body-md text-secondary-text">Chuyên khoa {d.specialty}</p><p className="font-label text-label-md text-primary-dark">{hs.data?.find((h) => h.id === d.hospitalId)?.name} • {d.experienceYears} năm kinh nghiệm</p>
               <p className="font-label text-label-sm text-secondary-text">Đánh giá {d.rating.toString().replace('.', ',')}/5 • {d.languages.join(', ')}</p></Card>
             <Section title="Chuyên môn điều trị"><p className="font-body text-body-md text-secondary-text text-pretty">{d.bio}</p></Section>

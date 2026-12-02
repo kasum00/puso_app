@@ -13,8 +13,8 @@ const map: Record<HealthStatus, { cls: string; icon: string }> = {
 export function StatusPill({ status, label, className }: { status: HealthStatus; label: string; className?: string }) {
   const m = map[status]
   return (
-    <span role="status" className={cn('inline-flex items-center gap-1 px-2.5 py-1 rounded-full shrink-0', m.cls, className)}>
-      <Icon name={m.icon} filled className="text-[16px]" /><span className="font-label text-label-sm">{label}</span>
+    <span role="status" data-status={status} className={cn('inline-flex items-center gap-1 px-2.5 py-1 rounded-full shrink-0', m.cls, className)}>
+      <Icon name={m.icon} filled className="text-[1rem]" /><span className="font-label text-label-sm">{label}</span>
     </span>
   )
 }

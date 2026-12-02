@@ -25,7 +25,7 @@ export default function HospitalDiscovery() {
           if (!list.length) return <EmptyState icon="search_off" title="Không tìm thấy cơ sở y tế" body="Hãy thử từ khóa hoặc bộ lọc khác." />
           return <div className="flex flex-col gap-3">{list.map((p) => (
             <Link key={p.id} to={`/care/hospitals/${p.id}`} className="bg-card-surface border border-border-subtle rounded-xl p-4 flex gap-3 hover:border-primary-deep-teal transition-colors duration-state-change">
-              <div className="w-14 h-14 rounded-lg bg-soft-mint text-primary-deep-teal flex items-center justify-center shrink-0"><Icon name="local_hospital" className="text-[28px]" /></div>
+              <div className="w-14 h-14 rounded-lg bg-soft-mint text-primary-deep-teal flex items-center justify-center shrink-0"><Icon name="local_hospital" className="text-[1.75rem]" /></div>
               <div className="flex-1 min-w-0"><div className="flex justify-between gap-2"><h2 className="font-title text-title-md">{p.name}</h2><span className="font-label text-label-sm text-primary-dark tabular-nums shrink-0">{p.distanceKm.toString().replace('.', ',')} km</span></div>
                 <p className="font-label text-label-md text-secondary-text">{p.address.split(',').slice(0, 2).join(',')} • {p.specialties.slice(0, 2).join(', ')}</p>
                 <p className={cn('font-label text-label-sm mt-1', p.connected ? 'text-on-stable-surface' : 'text-primary-dark')}>{p.connected ? 'Liên kết đồng bộ hồ sơ PUSO' : p.tagline}</p></div><Icon name="chevron_right" className="text-secondary-text self-center" /></Link>))}</div>

@@ -23,7 +23,7 @@ export default function GoalSetup() {
           <p className="font-label text-label-md text-secondary-text">Mức 30 phút/ngày phù hợp với nhịp tim nghỉ ngơi 64 bpm và mục tiêu phòng ngừa tim mạch của bạn. Đây là gợi ý tham khảo, không thay thế tư vấn của bác sĩ.</p></Section>
         <div className="bg-card-surface border border-border-subtle rounded-xl p-4 flex items-center justify-between gap-3"><div><p className="font-title text-title-md">Nhắc nhở nhẹ nhàng</p><p className="font-label text-label-md text-secondary-text">Gửi thông báo nếu chưa hoàn thành • 17:30 hằng ngày</p></div><Switch checked={remind} onChange={setRemind} label="Nhắc nhở nhẹ nhàng" /></div>
         <p className="font-label text-label-md flex justify-between px-1"><span className="text-secondary-text">Tần suất mục tiêu</span><span className="text-primary-dark">5 ngày / tuần</span></p>
-        <Button full disabled={add.pending} onClick={async () => { await add.run({ label: `${g.label}: ${g.vals[idx]} ${g.unit}`, target: g.vals[idx], unit: g.unit, progress: 0 }); nav('/plan') }}>Lưu mục tiêu</Button>
+        <Button full disabled={add.pending} onClick={async () => { if (await add.attempt({ label: `${g.label}: ${g.vals[idx]} ${g.unit}`, target: g.vals[idx], unit: g.unit, progress: 0 })) nav('/plan') }}>Lưu mục tiêu</Button>
       </main>
     </>
   )

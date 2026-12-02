@@ -4,6 +4,7 @@ import { Button, LinkButton } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { NoticeBanner, QueryBoundary, EmptyState } from '@/components/ui/States'
 import { useAct, useSvc } from '@/hooks/useSvc'
+import { ReadAloudButton } from '@/components/a11y/ReadAloudButton'
 import { services } from '@/services'
 
 export default function MedicationCenter() {
@@ -23,11 +24,12 @@ export default function MedicationCenter() {
               {ad.data && ad.data.totalDoses > 0 ? <p className="font-label text-label-md text-on-soft-mint">Tuân thủ {Math.round((ad.data.takenDoses / ad.data.totalDoses) * 100)}% trong {ad.data.windowDays} ngày qua ({ad.data.takenDoses}/{ad.data.totalDoses} liều)</p> : <p className="font-label text-label-md text-on-soft-mint">Chưa đủ dữ liệu để tính mức tuân thủ.</p>}
               <LinkButton to="/medications/history" variant="outline" className="mt-2 self-start">Lịch sử</LinkButton></section>
             <h2 className="font-title text-title-lg">Lịch uống hôm nay</h2>
+            <ReadAloudButton label="Đọc lịch uống thuốc" text={today.length ? today.map((l) => { const m = ms.find((x) => x.id === l.medicationId); return m ? `${m.name} ${m.dose}, lúc ${m.slot}, ${m.mealNote}, ${l.status === 'taken' ? 'đã uống' : 'chưa uống'}.` : '' }).join(' ') : 'Hôm nay không có lịch uống thuốc.'} />
             <ul className="flex flex-col gap-3">{today.map((l) => { const m = ms.find((x) => x.id === l.medicationId); if (!m) return null; const done = l.status === 'taken'; return (
               <li key={l.id} className="bg-card-surface border border-border-subtle rounded-xl p-4 flex items-center gap-3"><div className="w-12 h-12 rounded-full bg-soft-mint text-primary-deep-teal flex items-center justify-center"><Icon name={done ? 'check' : 'medication'} /></div>
                 <div className="flex-1 min-w-0"><h3 className="font-title text-title-md">{m.name} {m.dose}</h3><p className="font-label text-label-md text-secondary-text">{m.slot} • {m.mealNote}</p></div>
-                {done ? <span className="font-label text-label-md text-on-stable-surface flex items-center gap-1"><Icon name="check_circle" className="text-[18px]" />Đã uống</span> : <Button variant="soft" disabled={set.pending} onClick={() => void set.run(l.id, 'taken')}>Đánh dấu</Button>}</li>) })}</ul>
-            <NoticeBanner tone="missing" icon="info" title="Đơn thuốc đồng bộ từ hồ sơ" body="Đơn thuốc được đồng bộ từ lần khám Tim mạch ngày 12/10/2026 tại BV Đại học Y Dược TP.HCM. Không tự ý ngưng thuốc khi chưa hỏi bác sĩ." /></>)
+                {done ? <span className="font-label text-label-md text-on-stable-surface flex items-center gap-1"><Icon name="check_circle" className="text-[1.125rem]" />Đã uống</span> : <Button variant="soft" disabled={set.pending} onClick={() => void set.run(l.id, 'taken')}>Đánh dấu</Button>}</li>) })}</ul>
+            <NoticeBanner tone="missing" icon="info" title="Thuốc theo chỉ định của bác sĩ" body="PUSO chỉ nhắc giờ uống theo lịch bạn đã nhập. Không tự ý ngưng, đổi hay tăng giảm liều khi chưa hỏi bác sĩ điều trị." /></>)
         }}</QueryBoundary>
       </main>
     </>

@@ -12,7 +12,7 @@ import type { ReactNode } from 'react'
 function Item({ icon, title, sub, to }: { icon: string; title: string; sub?: ReactNode; to: string }) {
   return (
     <Link to={to} className="flex items-center gap-3 p-4 min-h-[64px] hover:bg-app-background transition-colors duration-state-change">
-      <Icon name={icon} className="text-primary-deep-teal text-[24px]" />
+      <Icon name={icon} className="text-primary-deep-teal text-[1.5rem]" />
       <div className="flex-1 min-w-0"><p className="font-title text-title-md">{title}</p>{sub && <p className="font-label text-label-md text-secondary-text">{sub}</p>}</div>
       <Icon name="chevron_right" className="text-secondary-text" />
     </Link>
@@ -26,10 +26,10 @@ export default function Profile() {
   const devices = useSvc(['devices'], () => services.device.list())
   const consents = useSvc(['consents'], () => services.consent.list())
   const members = useSvc(['members'], () => services.family.listMembers())
-  const { largeText, highContrast } = useUi()
+  const { textScale, highContrast, simpleMode, voiceGuidance } = useUi()
   const w = devices.data?.[0]
   const granted = consents.data?.filter((c) => c.granted).length ?? 0
-  const a11y = [largeText && 'Cỡ chữ lớn', highContrast && 'Tương phản cao'].filter(Boolean).join(', ') || 'Mặc định'
+  const a11y = [textScale !== 'normal' && (textScale === 'xlarge' ? 'Chữ rất lớn' : 'Chữ lớn'), highContrast && 'Tương phản cao', simpleMode && 'Đơn giản', voiceGuidance && 'Đọc to'].filter(Boolean).join(', ') || 'Mặc định'
   return (
     <>
       <MainHeader title="Cá nhân" actions={<SOSPill />} />

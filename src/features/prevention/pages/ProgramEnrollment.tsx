@@ -11,7 +11,7 @@ import { services } from '@/services'
 export default function ProgramEnrollment() {
   const nav = useNavigate(); const enroll = useAct(services.risk.enroll, { success: 'Đã đăng ký chương trình phòng ngừa' })
   const [a, setA] = useState(false); const [b, setB] = useState(false); const [tried, setTried] = useState(false)
-  const submit = async () => { setTried(true); if (!a) return; await enroll.run(); nav('/prevention/progress') }
+  const submit = async () => { setTried(true); if (!a) return; if (await enroll.attempt()) nav('/prevention/progress') }
   return (
     <>
       <SubHeader title="Đăng ký chương trình" back="/prevention" />

@@ -13,7 +13,7 @@ export default function PrivacyCenter() {
     <>
       <SubHeader title="Quyền riêng tư" back="/profile" />
       <main className="px-page-margin flex flex-col gap-section">
-        <Card tone="mint" className="flex gap-3"><Icon name="shield_lock" className="text-primary-deep-teal text-[32px]" /><div><h2 className="font-title text-title-md">Dữ liệu y tế thuộc quyền sở hữu của bạn</h2><p className="font-label text-label-md text-on-soft-mint">PUSO không bán hoặc chia sẻ dữ liệu sức khỏe cho bên thứ ba nếu chưa có sự đồng ý rõ ràng từ bạn.</p></div></Card>
+        <Card tone="mint" className="flex gap-3"><Icon name="shield_lock" className="text-primary-deep-teal text-[2rem]" /><div><h2 className="font-title text-title-md">Dữ liệu y tế thuộc quyền sở hữu của bạn</h2><p className="font-label text-label-md text-on-soft-mint">PUSO không bán hoặc chia sẻ dữ liệu sức khỏe cho bên thứ ba nếu chưa có sự đồng ý rõ ràng từ bạn.</p></div></Card>
         <div className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle">{rows.map(([i, t, s, to]) => <Link key={to} to={to} className="p-4 flex items-center gap-3 min-h-[72px]"><Icon name={i} className="text-primary-deep-teal" /><div className="flex-1"><p className="font-title text-title-md">{t}</p><p className="font-label text-label-md text-secondary-text">{s}</p></div><Icon name="chevron_right" className="text-secondary-text" /></Link>)}</div>
         <h2 className="font-title text-title-md">Dữ liệu tài khoản</h2>
         <div className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle">

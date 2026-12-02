@@ -10,6 +10,7 @@ import { Sparkline } from '@/components/charts/TrendChart'
 import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import { useAccess } from '@/hooks/useAccess'
+import { ReadAloudButton } from '@/components/a11y/ReadAloudButton'
 import { useUi } from '@/stores/ui'
 
 const stateLabel = { new: 'Chưa xác nhận', acknowledged: 'Đã xác nhận', followUp: 'Đang theo dõi', resolved: 'Đã xử lý' }
@@ -37,7 +38,7 @@ export default function AlertDetail() {
             <>
               <Card className="flex flex-col gap-3">
                 <div className="flex justify-between items-center gap-2"><StatusPill status={a.state === 'resolved' ? 'stable' : 'attention'} label={a.state === 'resolved' ? 'Đã xử lý' : a.title.includes('kết nối') ? 'Thiếu dữ liệu' : 'Nên kiểm tra'} /><span className="font-label text-label-sm text-secondary-text">{stateLabel[a.state]}</span></div>
-                <h2 className="font-title text-title-lg">{a.title}</h2><p className="font-label text-label-sm text-secondary-text tabular-nums">Cập nhật: {a.timeLabel}{isBp ? ' • Độ tin cậy cao' : ''}</p>
+                <h2 className="font-title text-title-lg">{a.title}</h2><ReadAloudButton text={`Cảnh báo: ${a.title}. ${a.detail} Đây không phải chẩn đoán y khoa.`} label="Đọc to cảnh báo" /><p className="font-label text-label-sm text-secondary-text tabular-nums">Cập nhật: {a.timeLabel}{isBp ? ' • Độ tin cậy cao' : ''}</p>
                 {a.readingLabel && <div className="flex items-end justify-between"><div><p className="font-metric text-metric-lg-mobile tabular-nums">{a.readingLabel}</p><p className="font-label text-label-sm text-secondary-text">{vitalsOk ? `Nền: ${base} mmHg` : 'Mức nền và biểu đồ chưa được chia sẻ'}</p></div>{vitalsOk && series.data && <Sparkline data={series.data.map((d) => d.value)} label="Xu hướng 7 ngày" />}</div>}
               </Card>
               {isBp ? (
@@ -57,7 +58,7 @@ export default function AlertDetail() {
                 {isBp && vitalsOk && <Button icon="monitor_heart" full onClick={() => { setActive(a.memberId); nav('/health/manual?type=bloodPressure') }}>Nhập số đo huyết áp mới</Button>}
                 {a.memberId !== 'self' && <LinkButton to={`/family/${a.memberId}`} variant="soft" icon="call" full>Liên hệ {who}</LinkButton>}
                 <LinkButton to={`/care/doctors`} variant="outline" icon="calendar_month" full>Đặt lịch khám</LinkButton>
-                <Link to="/emergency" className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-md bg-urgent-surface text-on-urgent-surface border border-urgent/20 font-label text-label-lg"><Icon name="local_hospital" className="text-[20px]" />Liên hệ cơ sở y tế</Link>
+                <Link to="/emergency" className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-md bg-urgent-surface text-on-urgent-surface border border-urgent/20 font-label text-label-lg"><Icon name="local_hospital" className="text-[1.25rem]" />Liên hệ cơ sở y tế</Link>
               </div>
               <p className="font-label text-label-sm text-secondary-text">Cảnh báo dựa trên xu hướng dữ liệu, không phải chẩn đoán y khoa.</p>
             </>) }}</QueryBoundary>

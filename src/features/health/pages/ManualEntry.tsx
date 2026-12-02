@@ -68,7 +68,7 @@ export default function ManualEntry() {
           {MANUAL_ORDER.map((m) => (
             <button key={m} type="button" role="tab" aria-selected={m === metric} onClick={() => setSp({ type: m }, { replace: true })}
               className={cn('min-h-[44px] px-4 rounded-full border font-label text-label-md inline-flex items-center gap-1', m === metric ? 'bg-primary-deep-teal text-white border-primary-deep-teal' : 'bg-card-surface border-border-subtle text-primary-text')}>
-              <Icon name={MANUAL_METRICS[m].icon} className="text-[18px]" />{MANUAL_METRICS[m].short}</button>))}
+              <Icon name={MANUAL_METRICS[m].icon} className="text-[1.125rem]" />{MANUAL_METRICS[m].short}</button>))}
         </div>
 
         <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label={`Nhập ${cfg.label.toLowerCase()}`}>

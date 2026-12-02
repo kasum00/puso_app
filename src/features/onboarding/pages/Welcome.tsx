@@ -9,12 +9,12 @@ const points = [
 export default function Welcome() {
   return (
     <main className="px-page-margin pt-12 pb-8 flex flex-col gap-section flex-1">
-      <div className="flex items-center gap-3"><div className="w-12 h-12 rounded-lg bg-primary-deep-teal text-white flex items-center justify-center"><Icon name="ecg_heart" className="text-[28px]" /></div>
+      <div className="flex items-center gap-3"><div className="w-12 h-12 rounded-lg bg-primary-deep-teal text-white flex items-center justify-center"><Icon name="ecg_heart" className="text-[1.75rem]" /></div>
         <div><p className="font-title text-title-lg leading-tight">PUSO</p><p className="font-label text-label-md text-secondary-text">Chăm sóc sức khỏe chủ động</p></div></div>
       <div className="flex flex-col gap-3"><h1 className="font-headline text-headline-lg text-balance">Hiểu rõ sức khỏe, an tâm mỗi ngày</h1>
         <p className="font-body text-body-lg text-secondary-text text-pretty">Theo dõi chỉ số sinh tồn từ thiết bị đeo, nhận cảnh báo sớm nguy cơ đột quỵ và kết nối chăm sóc cho cả gia đình.</p></div>
       <ul className="flex flex-col gap-4">{points.map((p) => (
-        <li key={p.title} className="flex items-start gap-3"><div className="w-11 h-11 rounded-lg bg-soft-mint text-primary-deep-teal flex items-center justify-center shrink-0"><Icon name={p.icon} className="text-[24px]" /></div>
+        <li key={p.title} className="flex items-start gap-3"><div className="w-11 h-11 rounded-lg bg-soft-mint text-primary-deep-teal flex items-center justify-center shrink-0"><Icon name={p.icon} className="text-[1.5rem]" /></div>
           <div><h2 className="font-title text-title-md">{p.title}</h2><p className="font-label text-label-md text-secondary-text">{p.body}</p></div></li>))}</ul>
       <div className="mt-auto flex flex-col gap-3">
         <LinkButton to="/register" full>Bắt đầu thiết lập tài khoản</LinkButton>

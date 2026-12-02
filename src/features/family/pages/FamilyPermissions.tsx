@@ -23,7 +23,7 @@ export default function FamilyPermissions() {
     <>
       <SubHeader title="Quyền chia sẻ gia đình" subtitle={m.data ? `${who} — ${m.data.fullName}` : ''} back={`/family/${memberId}`} />
       <main className="px-page-margin flex flex-col gap-section">
-        <div className="bg-soft-mint rounded-lg p-4 flex gap-3"><Icon name="shield_person" className="text-primary-deep-teal text-[24px] shrink-0" /><p className="font-label text-label-md text-on-soft-mint">Các quyền dưới đây do {who} quyết định. Khi quyền bị tắt, mọi màn hình, biểu đồ và báo cáo của bạn ngừng hiển thị dữ liệu đó ngay.</p></div>
+        <div className="bg-soft-mint rounded-lg p-4 flex gap-3"><Icon name="shield_person" className="text-primary-deep-teal text-[1.5rem] shrink-0" /><p className="font-label text-label-md text-on-soft-mint">Các quyền dưới đây do {who} quyết định. Khi quyền bị tắt, mọi màn hình, biểu đồ và báo cáo của bạn ngừng hiển thị dữ liệu đó ngay.</p></div>
         <QueryBoundary q={q}>{(p) => {
           const granted = p.scopes.filter((s) => s.granted).map((s) => s.id as AccessScope); const current = matchPreset(granted)
           return (

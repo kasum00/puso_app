@@ -22,7 +22,7 @@ const wrap = (ui: ReactNode, path = '/') => render(
     <MemoryRouter initialEntries={[path]}><Routes><Route path="*" element={ui} /></Routes></MemoryRouter>
   </QueryClientProvider>)
 
-beforeEach(() => { latencyMs.value = 0; useMockDb.getState().reset(); useUi.setState({ activeMemberId: 'self', demoState: 'default', largeText: false }) })
+beforeEach(() => { latencyMs.value = 0; useMockDb.getState().reset(); useUi.setState({ activeMemberId: 'self', demoState: 'default', textScale: 'normal', simpleMode: false, voiceGuidance: false, highContrast: false }) })
 
 describe('điều hướng', () => {
   it('thanh điều hướng có đúng 5 tab theo thiết kế', () => {
@@ -93,6 +93,6 @@ describe('trợ năng', () => {
   it('chọn cỡ chữ Lớn và bật tương phản cập nhật store', async () => {
     wrap(<AccessibilitySettings />, '/settings/accessibility'); const u = userEvent.setup()
     await u.click(screen.getByRole('radio', { name: 'Lớn' })); await u.click(screen.getByRole('switch', { name: 'Tăng độ tương phản' }))
-    expect(useUi.getState().largeText).toBe(true); expect(useUi.getState().highContrast).toBe(true)
+    expect(useUi.getState().textScale).toBe('large'); expect(useUi.getState().highContrast).toBe(true)
   })
 })

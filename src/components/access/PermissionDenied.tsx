@@ -22,11 +22,11 @@ export function PermissionDenied({ memberId, scope, compact, showSwitchToSelf }:
   const label = scopeLabel(scope).toLowerCase()
   return (
     <section role="status" aria-label="Không có quyền truy cập" data-testid="permission-denied" className={compact ? 'bg-missing-surface text-on-missing-surface rounded-lg p-4 flex flex-col gap-3' : 'bg-missing-surface text-on-missing-surface rounded-xl p-5 flex flex-col gap-3'}>
-      <div className="flex items-start gap-3"><Icon name="lock_person" className="text-[26px] shrink-0" />
+      <div className="flex items-start gap-3"><Icon name="lock_person" className="text-[1.625rem] shrink-0" />
         <div className="flex flex-col gap-1 min-w-0"><h2 className="font-title text-title-md">Chưa được chia sẻ {label}</h2>
           <p className="font-body text-body-md text-pretty">{who} chưa cho phép bạn xem {label}. PUSO không hiển thị dữ liệu này cho bạn.</p></div></div>
       <div className="flex flex-col gap-2">
-        {pending ? <p className="font-label text-label-md flex items-center gap-1.5"><Icon name="schedule" className="text-[18px]" />Đã gửi yêu cầu — đang chờ {who} đồng ý</p>
+        {pending ? <p className="font-label text-label-md flex items-center gap-1.5"><Icon name="schedule" className="text-[1.125rem]" />Đã gửi yêu cầu — đang chờ {who} đồng ý</p>
           : <Button variant="outline" icon="send" disabled={busy} onClick={async () => { setBusy(true); await request(memberId, scope); setBusy(false) }}>Gửi yêu cầu cấp quyền</Button>}
         {showSwitchToSelf && <Button variant="ghost" onClick={() => setActive('self')}>Xem hồ sơ của tôi</Button>}
         {!compact && <Link to={`/family/${memberId}`} className="font-label text-label-lg underline min-h-[48px] inline-flex items-center">Về hồ sơ {who}</Link>}

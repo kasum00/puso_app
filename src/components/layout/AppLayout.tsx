@@ -14,11 +14,13 @@ export const showsNav = (p: string) => !noNavPatterns.some((r) => r.test(p))
 
 export function AppLayout() {
   const { pathname } = useLocation()
-  const { largeText, highContrast, reducedMotion, demoState } = useUi()
+  const { textScale, highContrast, reducedMotion, simpleMode, demoState } = useUi()
   useEffect(() => {
     const r = document.documentElement
-    r.dataset.largeText = String(largeText); r.dataset.highContrast = String(highContrast); r.dataset.reducedMotion = String(reducedMotion)
-  }, [largeText, highContrast, reducedMotion])
+    r.dataset.textScale = textScale; r.dataset.highContrast = String(highContrast); r.dataset.reducedMotion = String(reducedMotion); r.dataset.simple = String(simpleMode)
+  }, [textScale, highContrast, reducedMotion, simpleMode])
+  // Dừng đọc khi đổi màn hình để không đọc tiếp dữ liệu của màn trước.
+  useEffect(() => () => { if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel() }, [pathname])
   const nav = showsNav(pathname)
   return (
     <div className={cn('min-h-screen max-w-[430px] mx-auto bg-app-background flex flex-col relative', nav ? 'pb-24' : 'pb-8')}>

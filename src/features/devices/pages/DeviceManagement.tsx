@@ -26,7 +26,7 @@ export default function DeviceManagement() {
               <>
                 <article className="bg-card-surface border border-border-subtle rounded-xl overflow-hidden">
                   <div className="p-4 flex items-center gap-3">
-                    <div className="w-14 h-14 rounded-lg bg-soft-mint text-primary-deep-teal flex items-center justify-center"><Icon name="watch" className="text-[32px]" /></div>
+                    <div className="w-14 h-14 rounded-lg bg-soft-mint text-primary-deep-teal flex items-center justify-center"><Icon name="watch" className="text-[2rem]" /></div>
                     <div className="flex-1 min-w-0"><h2 className="font-title text-title-md">{w.model}</h2><p className="font-label text-label-sm text-secondary-text tabular-nums">Đồng bộ {w.lastSyncLabel} • Pin {lowBat ? 12 : w.batteryPct}%</p></div>
                     <StatusPill status={connected ? 'stable' : 'missing'} label={connected ? 'Đang kết nối' : 'Ngắt kết nối'} />
                   </div>
@@ -40,7 +40,7 @@ export default function DeviceManagement() {
                 {others.length > 0 && <section className="flex flex-col gap-3"><h2 className="font-title text-title-lg">Thiết bị khác</h2>
                   {others.map((d) => (
                     <div key={d.id} className="bg-missing-surface rounded-xl p-4 flex items-center gap-3">
-                      <Icon name={d.connected ? 'bluetooth_connected' : 'bluetooth_disabled'} className="text-on-missing-surface text-[28px]" />
+                      <Icon name={d.connected ? 'bluetooth_connected' : 'bluetooth_disabled'} className="text-on-missing-surface text-[1.75rem]" />
                       <div className="flex-1"><p className="font-title text-title-md">{d.name}</p><p className="font-label text-label-sm text-on-missing-surface">{d.connected ? `Đang kết nối • Đồng bộ ${d.lastSyncLabel}` : `Ngắt kết nối • Đồng bộ lần cuối ${d.lastSyncLabel}`}</p></div>
                       {!d.connected && <Button variant="outline" className="px-3" disabled={connect.pending} onClick={() => void connect.run(d.id)}>Kết nối lại</Button>}
                     </div>))}

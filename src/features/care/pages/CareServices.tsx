@@ -41,16 +41,16 @@ export default function CareServices() {
         </Section>
         <Section title="Chương trình trọng tâm">
           <Link to="/prevention" className="bg-card-surface border border-border-subtle rounded-xl overflow-hidden flex flex-col hover:border-primary-deep-teal transition-colors duration-state-change">
-            <div className="h-28 bg-soft-mint flex items-center justify-center text-primary-deep-teal"><Icon name="shield_with_heart" className="text-[56px]" /></div>
+            <div className="h-28 bg-soft-mint flex items-center justify-center text-primary-deep-teal"><Icon name="shield_with_heart" className="text-[3.5rem]" /></div>
             <div className="p-4 flex flex-col gap-1.5"><h3 className="font-title text-title-md">Phòng ngừa đột quỵ</h3><p className="font-body text-body-md text-secondary-text">Theo dõi huyết áp, nhịp tim và đánh giá nguy cơ định kỳ cùng bác sĩ chuyên khoa.</p>
-              <span className="font-label text-label-lg text-primary-dark inline-flex items-center gap-1 min-h-[48px]">Tìm hiểu chương trình<Icon name="arrow_forward" className="text-[20px]" /></span></div>
+              <span className="font-label text-label-lg text-primary-dark inline-flex items-center gap-1 min-h-[48px]">Tìm hiểu chương trình<Icon name="arrow_forward" className="text-[1.25rem]" /></span></div>
           </Link>
         </Section>
         <Section title="Dịch vụ y tế">
           <div className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle overflow-hidden">
             {services_.map((s) => (
               <Link key={s.title} to={s.to} className="flex items-center gap-3 p-4 min-h-[72px] hover:bg-app-background transition-colors duration-state-change">
-                <div className="w-11 h-11 rounded-lg bg-soft-mint text-primary-deep-teal flex items-center justify-center shrink-0"><Icon name={s.icon} className="text-[24px]" /></div>
+                <div className="w-11 h-11 rounded-lg bg-soft-mint text-primary-deep-teal flex items-center justify-center shrink-0"><Icon name={s.icon} className="text-[1.5rem]" /></div>
                 <div className="flex-1 min-w-0"><p className="font-title text-title-md">{s.title}</p><p className="font-label text-label-md text-secondary-text">{s.body}</p></div>
                 <Icon name="chevron_right" className="text-secondary-text" />
               </Link>))}

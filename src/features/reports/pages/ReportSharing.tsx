@@ -26,12 +26,12 @@ export default function ReportSharing() {
         <Section title="Nội dung sẽ được chia sẻ">
           <QueryBoundary q={report} skeleton={<div className="skeleton h-24" />}>{(r) => (
             <ul className="bg-card-surface border border-border-subtle rounded-xl p-4 flex flex-col gap-2 font-label text-label-md">
-              {r.sections.filter((s) => s.lines.length && s.title !== 'Lưu ý').map((s) => <li key={s.title} className="flex gap-2"><Icon name="check_circle" className="text-primary-deep-teal text-[20px] shrink-0" />{s.title}</li>)}
-              {r.sections.filter((s) => s.excluded?.length).map((s) => <li key={`${s.title}-x`} className="flex gap-2 text-on-missing-surface"><Icon name="lock" className="text-[20px] shrink-0" />{s.title}: chỉ phần được chia sẻ</li>)}
+              {r.sections.filter((s) => s.lines.length && s.title !== 'Lưu ý').map((s) => <li key={s.title} className="flex gap-2"><Icon name="check_circle" className="text-primary-deep-teal text-[1.25rem] shrink-0" />{s.title}</li>)}
+              {r.sections.filter((s) => s.excluded?.length).map((s) => <li key={`${s.title}-x`} className="flex gap-2 text-on-missing-surface"><Icon name="lock" className="text-[1.25rem] shrink-0" />{s.title}: chỉ phần được chia sẻ</li>)}
             </ul>)}</QueryBoundary>
         </Section>
         <div className="bg-soft-mint rounded-lg p-3 flex gap-2"><Icon name="link" className="text-primary-deep-teal" /><p className="font-label text-label-md">Liên kết 48 giờ, tự động hết hạn. Bản demo chỉ tạo bản ghi mô phỏng — không gửi dữ liệu đi đâu.</p></div>
-        <Button full icon="share" disabled={share.pending} onClick={async () => { await share.run(scope, to, 2); setDone(true) }}>Tạo liên kết chia sẻ (mô phỏng)</Button>
+        <Button full icon="share" disabled={share.pending} onClick={async () => { if (await share.attempt(scope, to, 2)) setDone(true) }}>Tạo liên kết chia sẻ (mô phỏng)</Button>
         {done && <p role="status" className="font-label text-label-md text-on-stable-surface">Đã tạo liên kết mô phỏng cho {to}. Liên kết sẽ hết hạn sau 48 giờ.</p>}
         <QueryBoundary q={list}>{(s) => s.length ? <Section title="Liên kết đã tạo"><ul className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle">{s.map((x) => <li key={x.id} className="p-4 flex justify-between gap-2"><span className="font-title text-title-md min-w-0">{x.recipient}</span><span className="font-label text-label-md text-secondary-text shrink-0">{x.scope} • {x.expiry}</span></li>)}</ul></Section> : null}</QueryBoundary>
       </main>

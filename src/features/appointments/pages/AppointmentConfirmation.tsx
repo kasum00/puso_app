@@ -22,7 +22,7 @@ export default function AppointmentConfirmation() {
   if (!draft && existing.isError) return <><SubHeader title="Xác nhận lịch khám" back="/appointments" /><main className="px-page-margin"><ErrorState message="Không tìm thấy lịch hẹn." /></main></>
   if (draft && (!dateISO || !time || !d)) return <><SubHeader title="Xác nhận lịch khám" back="/care/doctors" /><main className="px-page-margin"><ErrorState message="Thiếu thông tin đặt lịch. Hãy chọn lại ngày giờ." /></main></>
   const dt = new Date(dateISO + 'T00:00:00'); const dateLabel = Number.isNaN(dt.getTime()) ? existing.data?.dateLabel ?? '' : `${WD[dt.getDay()]}, ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/2026`
-  const confirm = async () => { const a = await book.run({ patientId: patient, doctorId, dateISO, dateLabel, time, reason: `Khám ${d?.specialty ?? ''}`.trim() }); if (a) nav('/appointments') }
+  const confirm = async () => { if (await book.attempt({ patientId: patient, doctorId, dateISO, dateLabel, time, reason: `Khám ${d?.specialty ?? ''}`.trim() })) nav('/appointments') }
   return (
     <>
       <SubHeader title={draft ? 'Xác nhận lịch khám' : 'Chi tiết lịch khám'} onBack={() => nav(-1)} />

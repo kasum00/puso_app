@@ -29,7 +29,7 @@ export default function MedicalCard() {
               { k: 'Dị ứng thuốc / Thực phẩm', v: c.allergies.length ? c.allergies.join(', ') : 'Chưa ghi nhận dị ứng' }].map((r) => <div key={r.k}><p className="font-label text-label-sm text-secondary-text">{r.k}</p><p className="font-body text-body-md break-words">{r.v}</p></div>)}
             {c.contact ? (
               <div className="pt-3 border-t border-border-subtle flex items-center justify-between gap-3"><div className="min-w-0"><p className="font-label text-label-sm text-secondary-text">Người thân liên hệ</p><p className="font-title text-title-md">{c.contact.name} ({c.contact.relation})</p><p className="font-label text-label-md text-primary-dark tabular-nums">{c.contact.phone}</p></div>
-                <a href={`tel:${c.contact.phone.replace(/\s/g, '')}`} aria-label={`Gọi ${c.contact.name}`} className="inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-full bg-primary-deep-teal text-white shrink-0"><Icon name="call" className="text-[22px]" /></a></div>
+                <a href={`tel:${c.contact.phone.replace(/\s/g, '')}`} aria-label={`Gọi ${c.contact.name}`} className="inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-full bg-primary-deep-teal text-white shrink-0"><Icon name="call" className="text-[1.375rem]" /></a></div>
             ) : <p className="pt-3 border-t border-border-subtle font-label text-label-md text-secondary-text">Chưa có người liên hệ khẩn cấp.</p>}
           </article>)}</QueryBoundary>
         <p className="font-label text-label-sm text-secondary-text">Thông tin do người dùng/gia đình cung cấp trong bản demo, chưa được cơ sở y tế xác minh. "Chưa ghi nhận" nghĩa là chưa có dữ liệu, không có nghĩa là không có bệnh.</p>

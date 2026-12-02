@@ -24,7 +24,7 @@ function SharedVitals({ m }: { m: FamilyMember }) {
         <div><p className="font-label text-label-sm text-secondary-text">Nhịp tim gần đây</p><p className="font-metric text-metric-md tabular-nums">{bp.hr} <span className="font-label text-label-sm text-secondary-text">bpm</span></p></div>
         <div><p className="font-label text-label-sm text-secondary-text">Huyết áp gần đây</p><p className="font-metric text-metric-md tabular-nums">{bp.sys}/{bp.dia} <span className="font-label text-label-sm text-secondary-text">mmHg</span></p>{bp.bpSource === 'manual' && <p className="font-label text-label-sm text-secondary-text">Người dùng nhập</p>}</div>
       </div>
-      {delta >= 8 ? <div className="bg-attention-surface/60 rounded-md p-3 flex gap-2"><Icon name="trending_up" className="text-on-attention-surface text-[20px] shrink-0" /><p className="font-body text-body-md text-on-attention-surface">Huyết áp gần nhất cao hơn mức nền {delta} mmHg. Nên nhắc {m.relationLabel.toLowerCase()} đo lại sau khi nghỉ ngơi.</p></div>
+      {delta >= 8 ? <div className="bg-attention-surface/60 rounded-md p-3 flex gap-2"><Icon name="trending_up" className="text-on-attention-surface text-[1.25rem] shrink-0" /><p className="font-body text-body-md text-on-attention-surface">Huyết áp gần nhất cao hơn mức nền {delta} mmHg. Nên nhắc {m.relationLabel.toLowerCase()} đo lại sau khi nghỉ ngơi.</p></div>
         : <p className="font-body text-body-md text-secondary-text">Chưa ghi nhận thay đổi lớn so với mức nền. Điều này không đảm bảo sức khỏe hoàn toàn tốt.</p>}
     </>
   )
@@ -32,7 +32,7 @@ function SharedVitals({ m }: { m: FamilyMember }) {
 function NextMed({ m }: { m: FamilyMember }) {
   const meds = useSvc(['meds', m.id], () => services.medication.list(m.id))
   const next = meds.data?.find((x) => x.active)
-  return next ? <div className="flex items-center gap-2 text-secondary-text"><Icon name="medication" className="text-[20px]" /><span className="font-label text-label-md">{next.name} {next.dose}</span><span className="ml-auto font-label text-label-md tabular-nums">{next.slot}</span></div> : null
+  return next ? <div className="flex items-center gap-2 text-secondary-text"><Icon name="medication" className="text-[1.25rem]" /><span className="font-label text-label-md">{next.name} {next.dose}</span><span className="ml-auto font-label text-label-md tabular-nums">{next.slot}</span></div> : null
 }
 
 function MemberCard({ m }: { m: FamilyMember }) {
@@ -46,13 +46,13 @@ function MemberCard({ m }: { m: FamilyMember }) {
         <StatusPill status={m.status} label={m.statusLabel} />
       </header>
       {loading ? <div className="skeleton h-16" /> : can('vitals') ? <SharedVitals m={m} /> : (
-        <div role="status" className="bg-missing-surface text-on-missing-surface rounded-md p-3 flex gap-2"><Icon name="lock_person" className="text-[20px] shrink-0" /><p className="font-body text-body-md">{m.relationLabel} chưa chia sẻ chỉ số sinh tồn với bạn.</p></div>
+        <div role="status" className="bg-missing-surface text-on-missing-surface rounded-md p-3 flex gap-2"><Icon name="lock_person" className="text-[1.25rem] shrink-0" /><p className="font-body text-body-md">{m.relationLabel} chưa chia sẻ chỉ số sinh tồn với bạn.</p></div>
       )}
       {!loading && can('meds') && <NextMed m={m} />}
       <footer className="grid grid-cols-3 gap-2">
         <Button className="px-2 text-label-md whitespace-nowrap" onClick={() => nav(`/family/${m.id}`)}>Xem sức khỏe</Button>
-        {m.phone ? <a href={`tel:${m.phone.replace(/\s/g, '')}`} className="inline-flex items-center justify-center gap-1 min-h-[48px] rounded-md bg-soft-mint text-on-soft-mint font-label text-label-md"><Icon name="call" className="text-[18px]" />Liên hệ</a>
-          : <span className="inline-flex items-center justify-center gap-1 min-h-[48px] rounded-md bg-missing-surface text-on-missing-surface font-label text-label-sm text-center px-1" title="Chưa chia sẻ số điện thoại"><Icon name="lock" className="text-[16px]" />Ẩn SĐT</span>}
+        {m.phone ? <a href={`tel:${m.phone.replace(/\s/g, '')}`} className="inline-flex items-center justify-center gap-1 min-h-[48px] rounded-md bg-soft-mint text-on-soft-mint font-label text-label-md"><Icon name="call" className="text-[1.125rem]" />Liên hệ</a>
+          : <span className="inline-flex items-center justify-center gap-1 min-h-[48px] rounded-md bg-missing-surface text-on-missing-surface font-label text-label-sm text-center px-1" title="Chưa chia sẻ số điện thoại"><Icon name="lock" className="text-[1rem]" />Ẩn SĐT</span>}
         <Button variant="outline" className="px-2 text-label-md" onClick={() => void nudge.run(m.id)}>Nhắc đo</Button>
       </footer>
     </Card>
@@ -72,10 +72,10 @@ export default function FamilyDashboard() {
             if (!others.length) return <EmptyState icon="group_add" title="Chưa có người thân" body="Thêm người thân để cùng theo dõi sức khỏe, khi họ đồng ý." action={<Button onClick={() => nav('/family/add')}>Thêm người thân</Button>} />
             return (
               <>
-                <div className="bg-soft-mint rounded-lg p-4 flex items-center gap-3 text-on-soft-mint"><Icon name="verified_user" filled className="text-[24px]" /><span className="font-label text-label-lg">{others.length} người thân đang được theo dõi</span></div>
+                <div className="bg-soft-mint rounded-lg p-4 flex items-center gap-3 text-on-soft-mint"><Icon name="verified_user" filled className="text-[1.5rem]" /><span className="font-label text-label-lg">{others.length} người thân đang được theo dõi</span></div>
                 {others.map((m) => <MemberCard key={m.id} m={m} />)}
                 <Link to="/settings/privacy/sharing" className="bg-card-surface border border-border-subtle rounded-xl p-4 flex items-center gap-3 min-h-[72px]">
-                  <Icon name="lock_person" className="text-primary-deep-teal text-[24px]" />
+                  <Icon name="lock_person" className="text-primary-deep-teal text-[1.5rem]" />
                   <div className="flex-1"><p className="font-title text-title-md">Quyền chia sẻ được bảo vệ</p><p className="font-label text-label-md text-secondary-text">Chỉ hiển thị dữ liệu người thân đã đồng ý chia sẻ</p></div>
                   <Icon name="chevron_right" className="text-secondary-text" />
                 </Link>

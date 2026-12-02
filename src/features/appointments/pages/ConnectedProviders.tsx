@@ -14,7 +14,7 @@ export default function ConnectedProviders() {
     <>
       <SubHeader title="Cơ sở y tế kết nối" back="/care" right={<LinkButton to="/care/hospitals" variant="soft" className="px-3">Tìm thêm</LinkButton>} />
       <main className="px-page-margin flex flex-col gap-section">
-        {pending.map((r) => <Link key={r.id} to={`/care/providers/${r.providerId}/data-request`} className="bg-attention-surface rounded-xl p-4 flex items-center gap-3 min-h-[64px]"><Icon name="mark_email_unread" className="text-on-attention-surface text-[24px]" /><div className="flex-1"><p className="font-label text-label-md text-on-attention-surface">1 yêu cầu mới chờ duyệt</p><p className="font-title text-title-md">BV Đại học Y Dược xin xem huyết áp 30 ngày</p></div><Icon name="chevron_right" /></Link>)}
+        {pending.map((r) => <Link key={r.id} to={`/care/providers/${r.providerId}/data-request`} className="bg-attention-surface rounded-xl p-4 flex items-center gap-3 min-h-[64px]"><Icon name="mark_email_unread" className="text-on-attention-surface text-[1.5rem]" /><div className="flex-1"><p className="font-label text-label-md text-on-attention-surface">1 yêu cầu mới chờ duyệt</p><p className="font-title text-title-md">BV Đại học Y Dược xin xem huyết áp 30 ngày</p></div><Icon name="chevron_right" /></Link>)}
         <QueryBoundary q={q}>{(all) => { const list = all.filter((p) => p.connected); return (
           <section className="flex flex-col gap-3"><h2 className="font-title text-title-lg">Đang liên kết hồ sơ ({list.length})</h2>
             <div className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle">{list.map((p) => (

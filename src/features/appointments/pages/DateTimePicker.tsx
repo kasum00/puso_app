@@ -23,7 +23,7 @@ export default function DateTimePicker() {
   const who = patient === 'self' ? 'Bạn' : patient === 'father' ? 'Bố' : 'Mẹ'
   const next = async () => {
     if (!time) return
-    if (reschedule) { await resch.run(reschedule, iso(date), label(date), time); nav('/appointments'); return }
+    if (reschedule) { if (await resch.attempt(reschedule, iso(date), label(date), time)) nav('/appointments'); return }
     nav(`/appointments/draft/confirmation?doctor=${doctorId}&patient=${patient}&date=${iso(date)}&time=${time}`)
   }
   return (

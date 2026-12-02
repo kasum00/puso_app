@@ -24,7 +24,7 @@ export default function FamilyReport() {
                 <div className="flex items-center gap-3"><Avatar name={s.title} /><h2 className="flex-1 min-w-0 font-title text-title-md">{s.title}</h2>{s.status && s.status !== 'restricted' && <StatusPill status={s.status} label={s.statusLabel ?? ""} />}</div>
                 {s.lines.length > 0 && <ul className="list-disc pl-5 font-label text-label-md text-secondary-text flex flex-col gap-1">{s.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
                 {!!s.excluded?.length && (
-                  <p className="font-label text-label-md text-on-missing-surface bg-missing-surface rounded-md p-2 flex gap-2"><Icon name="lock" className="text-[18px] shrink-0" />
+                  <p className="font-label text-label-md text-on-missing-surface bg-missing-surface rounded-md p-2 flex gap-2"><Icon name="lock" className="text-[1.125rem] shrink-0" />
                     <span>Không có trong báo cáo vì chưa được chia sẻ: {s.excluded.map((x) => scopeLabel(x).toLowerCase()).join(', ')}.</span></p>)}
               </section>
             ) : <p key={s.title} className="font-label text-label-sm text-secondary-text">{s.lines.join(' ')} <Link to="/settings/privacy/sharing" className="text-primary-dark underline">Quản lý chia sẻ</Link></p>)}

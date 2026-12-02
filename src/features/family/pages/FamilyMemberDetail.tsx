@@ -32,7 +32,7 @@ function Vitals({ id }: { id: MemberId }) {
 }
 function Insight({ id }: { id: MemberId }) {
   const i = useSvc(['insight', id], () => services.ai.getInsight(id))
-  return <QueryBoundary q={i} skeleton={<div className="skeleton h-32" />}>{(x) => <AIInsightCard body={x.body} advice={x.advice} cta={<Link to="/health/risk" className="font-label text-label-lg text-primary-dark inline-flex items-center gap-1 min-h-[48px]">Xem đánh giá nguy cơ<Icon name="arrow_forward" className="text-[20px]" /></Link>} />}</QueryBoundary>
+  return <QueryBoundary q={i} skeleton={<div className="skeleton h-32" />}>{(x) => <AIInsightCard body={x.body} advice={x.advice} cta={<Link to="/health/risk" className="font-label text-label-lg text-primary-dark inline-flex items-center gap-1 min-h-[48px]">Xem đánh giá nguy cơ<Icon name="arrow_forward" className="text-[1.25rem]" /></Link>} />}</QueryBoundary>
 }
 function OpenAlert({ id }: { id: MemberId }) {
   const alerts = useSvc(['alerts'], () => services.alert.list())
@@ -51,7 +51,7 @@ function NextAppointment({ id }: { id: MemberId }) {
   return apt ? <Link to="/appointments" className="flex items-center gap-3 p-4 min-h-[64px]"><Icon name="calendar_month" className="text-primary-deep-teal" /><div className="flex-1"><p className="font-title text-title-md">{apt.reason}</p><p className="font-label text-label-sm text-primary-dark tabular-nums">{apt.dateLabel.replace('/2026', '')} • {apt.time}</p></div></Link>
     : <p className="p-4 font-body text-body-md text-secondary-text">Chưa có lịch hẹn.</p>
 }
-const Locked = ({ text }: { text: string }) => <p className="p-4 font-label text-label-md text-on-missing-surface flex gap-2"><Icon name="lock" className="text-[18px]" />{text}</p>
+const Locked = ({ text }: { text: string }) => <p className="p-4 font-label text-label-md text-on-missing-surface flex gap-2"><Icon name="lock" className="text-[1.125rem]" />{text}</p>
 
 export default function FamilyMemberDetail() {
   const { memberId = 'father' } = useParams()
@@ -60,7 +60,7 @@ export default function FamilyMemberDetail() {
   if (memberId === 'self') return <div className="px-page-margin pt-6"><ErrorState message="Đây là hồ sơ của bạn. Hãy mở tab Sức khỏe." /></div>
   return (
     <>
-      <SubHeader title="Hồ sơ người thân" back="/family" right={<Link to={`/family/${memberId}/permissions`} aria-label="Quyền chia sẻ" className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full bg-card-surface border border-border-subtle"><Icon name="tune" className="text-[22px]" /></Link>} />
+      <SubHeader title="Hồ sơ người thân" back="/family" right={<Link to={`/family/${memberId}/permissions`} aria-label="Quyền chia sẻ" className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full bg-card-surface border border-border-subtle"><Icon name="tune" className="text-[1.375rem]" /></Link>} />
       <main className="px-page-margin flex flex-col gap-section">
         <QueryBoundary q={m}>{(mem) => acc.loading ? <SkeletonList /> : (
           <>
@@ -69,8 +69,8 @@ export default function FamilyMemberDetail() {
                 <p className="font-label text-label-md text-secondary-text tabular-nums">{mem.age} tuổi{can('device') ? ` • PUSO Watch • ${fmtSync(mem.lastSyncMin)}` : ''}</p></div></div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <StatusPill status={mem.status} label={mem.status === 'attention' ? 'Cần theo dõi huyết áp' : mem.statusLabel} />
-              {mem.phone ? <a href={`tel:${mem.phone.replace(/\s/g, '')}`} className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-md bg-primary-deep-teal text-white font-label text-label-lg"><Icon name="call" className="text-[20px]" />Gọi điện</a>
-                : <span className="font-label text-label-md text-on-missing-surface inline-flex items-center gap-1"><Icon name="lock" className="text-[16px]" />Không chia sẻ số điện thoại</span>}
+              {mem.phone ? <a href={`tel:${mem.phone.replace(/\s/g, '')}`} className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-md bg-primary-deep-teal text-white font-label text-label-lg"><Icon name="call" className="text-[1.25rem]" />Gọi điện</a>
+                : <span className="font-label text-label-md text-on-missing-surface inline-flex items-center gap-1"><Icon name="lock" className="text-[1rem]" />Không chia sẻ số điện thoại</span>}
             </div>
             <Section title="Chỉ số được chia sẻ">{can('vitals') ? <Vitals id={memberId} /> : <PermissionDenied memberId={memberId} scope="vitals" compact />}</Section>
             {can('insights') && <Insight id={memberId} />}

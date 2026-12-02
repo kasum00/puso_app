@@ -18,9 +18,9 @@ export default function AiConversation() {
           <div key={m.id} className={cn('flex flex-col gap-2 max-w-[92%]', m.role === 'user' ? 'self-end items-end' : 'self-start')}>
             {m.role === 'user' ? <p className="bg-primary-deep-teal text-white rounded-xl rounded-br-sm px-4 py-3 font-body text-body-md">{m.text}</p> : (
               <div className="bg-ai-surface border border-ai-border rounded-xl rounded-bl-sm p-4 flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-primary-dark"><Icon name="auto_awesome" filled className="text-[18px]" /><span className="font-label text-label-sm">Tổng hợp từ dữ liệu PUSO</span><span className="ml-auto text-secondary-text font-label text-label-sm tabular-nums">{m.time}</span></div>
+                <div className="flex items-center gap-2 text-primary-dark"><Icon name="auto_awesome" filled className="text-[1.125rem]" /><span className="font-label text-label-sm">Tổng hợp từ dữ liệu PUSO</span><span className="ml-auto text-secondary-text font-label text-label-sm tabular-nums">{m.time}</span></div>
                 <p className="font-body text-body-md text-pretty">{m.text}</p>
-                {m.links?.map((l) => <Link key={l.to} to={l.to} className="flex items-center justify-between bg-card-surface border border-border-subtle rounded-md px-3 min-h-[48px] font-label text-label-lg text-primary-dark">{l.label}<Icon name="chevron_right" className="text-[20px]" /></Link>)}
+                {m.links?.map((l) => <Link key={l.to} to={l.to} className="flex items-center justify-between bg-card-surface border border-border-subtle rounded-md px-3 min-h-[48px] font-label text-label-lg text-primary-dark">{l.label}<Icon name="chevron_right" className="text-[1.25rem]" /></Link>)}
               </div>)}
           </div>))}
         {pending && <div role="status" className="self-start bg-ai-surface border border-ai-border rounded-xl px-4 py-3 font-label text-label-md text-secondary-text">PUSO AI đang soạn câu trả lời…</div>}

@@ -24,14 +24,14 @@ export default function FirmwareUpdate() {
       <main className="px-page-margin flex flex-col gap-section">
         <QueryBoundary q={q}>{(list) => {
           const w = list[0]
-          if (!w.latestFirmware) return <Card tone="mint" className="flex items-center gap-3"><Icon name="check_circle" filled className="text-stable text-[28px]" /><div><h2 className="font-title text-title-md">Đã là bản mới nhất</h2><p className="font-body text-body-md text-secondary-text">PUSO OS {w.firmware}</p></div></Card>
+          if (!w.latestFirmware) return <Card tone="mint" className="flex items-center gap-3"><Icon name="check_circle" filled className="text-stable text-[1.75rem]" /><div><h2 className="font-title text-title-md">Đã là bản mới nhất</h2><p className="font-body text-body-md text-secondary-text">PUSO OS {w.firmware}</p></div></Card>
           const lowBattery = (w.batteryPct ?? 0) <= 30
           return (
             <>
               <Card className="flex flex-col gap-1"><div className="flex justify-between"><span className="px-2.5 py-1 rounded-full bg-soft-mint font-label text-label-sm text-on-soft-mint self-start">Bản mới khả dụng</span><span className="font-label text-label-md tabular-nums text-secondary-text">18,4 MB</span></div>
                 <h2 className="font-title text-title-lg mt-2">PUSO OS {w.latestFirmware}</h2><p className="font-label text-label-md text-secondary-text">Phiên bản hiện tại: {w.firmware}</p></Card>
               <section className="flex flex-col gap-3"><h2 className="font-title text-title-lg">Điểm mới trong bản cập nhật</h2>
-                <ul className="flex flex-col gap-3">{['Cải thiện độ ổn định đo SpO₂ khi ngủ và giảm nhiễu chuyển động cổ tay.', 'Tối ưu thời lượng pin thêm khoảng 12 giờ sử dụng.'].map((t) => <li key={t} className="flex gap-2 font-body text-body-md"><Icon name="check_circle" className="text-stable text-[22px] shrink-0" />{t}</li>)}</ul></section>
+                <ul className="flex flex-col gap-3">{['Cải thiện độ ổn định đo SpO₂ khi ngủ và giảm nhiễu chuyển động cổ tay.', 'Tối ưu thời lượng pin thêm khoảng 12 giờ sử dụng.'].map((t) => <li key={t} className="flex gap-2 font-body text-body-md"><Icon name="check_circle" className="text-stable text-[1.375rem] shrink-0" />{t}</li>)}</ul></section>
               <div className="bg-soft-mint rounded-lg p-3 flex gap-2 items-center"><Icon name="battery_charging_80" className="text-primary-deep-teal" /><p className="font-label text-label-md">Pin đồng hồ đạt {w.batteryPct}% (yêu cầu trên 30%)</p></div>
               {pct !== null && <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Tiến trình cập nhật" className="h-2 rounded-full bg-border-subtle overflow-hidden"><div className="h-full bg-primary-deep-teal transition-all" style={{ width: `${pct}%` }} /></div>}
               <Button full disabled={lowBattery || pct !== null} onClick={() => setConfirm(true)}>{pct !== null ? `Đang cập nhật… ${pct}%` : lowBattery ? 'Cần sạc pin trên 30%' : 'Tải về và cài đặt ngay'}</Button>

@@ -27,7 +27,7 @@ export default function Login() {
           <Input label="Số điện thoại" inputMode="tel" autoComplete="username" error={errors.phone?.message} {...register('phone')} />
           <Input label="Mật khẩu" type="password" autoComplete="current-password" hint="Bản demo: nhập bất kỳ mật khẩu từ 6 ký tự." error={errors.password?.message} {...register('password')} />
           <Link to="/register/otp" className="font-label text-label-lg text-primary-dark min-h-[48px] inline-flex items-center self-start">Đăng nhập bằng OTP</Link>
-          {err && <div role="alert" className="bg-urgent-surface text-on-urgent-surface rounded-md p-3 flex gap-2 font-label text-label-md"><Icon name="error" className="text-[20px]" />{err}</div>}
+          {err && <div role="alert" className="bg-urgent-surface text-on-urgent-surface rounded-md p-3 flex gap-2 font-label text-label-md"><Icon name="error" className="text-[1.25rem]" />{err}</div>}
           <Button type="submit" full disabled={isSubmitting}>{isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập'}</Button>
         </form>
         <p className="text-center font-body text-body-md">Chưa có tài khoản? <Link to="/register" className="text-primary-dark font-label text-label-lg underline">Tạo tài khoản mới</Link></p>

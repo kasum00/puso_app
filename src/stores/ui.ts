@@ -12,13 +12,21 @@ export const DEMO_STATES: { id: DemoState; label: string }[] = [
   { id: 'insufficientData', label: 'Thiếu dữ liệu' }, { id: 'outdatedData', label: 'Dữ liệu cũ' },
 ]
 
+export type TextScale = 'normal' | 'large' | 'xlarge'
+export const TEXT_SCALES: { id: TextScale; label: string; pct: number }[] = [{ id: 'normal', label: 'Tiêu chuẩn', pct: 100 }, { id: 'large', label: 'Lớn', pct: 115 }, { id: 'xlarge', label: 'Rất lớn', pct: 130 }]
+
 interface UiState {
   activeMemberId: MemberId
   setActiveMember: (id: MemberId) => void
   demoState: DemoState
   setDemoState: (s: DemoState) => void
-  largeText: boolean; highContrast: boolean; reducedMotion: boolean
-  setA11y: (p: Partial<Pick<UiState, 'largeText' | 'highContrast' | 'reducedMotion'>>) => void
+  /** Cỡ chữ: normal 100% • large 115% • xlarge 130% (token chữ dùng rem nên toàn bộ giao diện co giãn theo). */
+  textScale: TextScale; highContrast: boolean; reducedMotion: boolean
+  /** Chế độ đơn giản: giảm mật độ thông tin, ưu tiên trạng thái và hành động; luôn giữ cảnh báo, quyền riêng tư, SOS. */
+  simpleMode: boolean
+  /** Hiện nút "Đọc to" (chỉ đọc khi người dùng bấm — không tự đọc dữ liệu nhạy cảm). */
+  voiceGuidance: boolean
+  setA11y: (p: Partial<Pick<UiState, 'textScale' | 'highContrast' | 'reducedMotion' | 'simpleMode' | 'voiceGuidance'>>) => void
   toast: { id: number; message: string; tone: 'success' | 'info' | 'error' } | null
   showToast: (message: string, tone?: 'success' | 'info' | 'error') => void
   clearToast: () => void
@@ -31,12 +39,21 @@ export const useUi = create<UiState>()(
       setActiveMember: (activeMemberId) => set({ activeMemberId }),
       demoState: 'default',
       setDemoState: (demoState) => set({ demoState }),
-      largeText: false, highContrast: false, reducedMotion: false,
+      textScale: 'normal', highContrast: false, reducedMotion: false, simpleMode: false, voiceGuidance: false,
       setA11y: (p) => set(p),
       toast: null,
       showToast: (message, tone = 'success') => set({ toast: { id: Date.now(), message, tone } }),
       clearToast: () => set({ toast: null }),
     }),
-    { name: 'puso-ui-v1', partialize: (s) => ({ activeMemberId: s.activeMemberId, largeText: s.largeText, highContrast: s.highContrast, reducedMotion: s.reducedMotion }) },
+    {
+      name: 'puso-ui-v1', version: 2,
+      // Chỉ lưu tùy chọn giao diện (không có dữ liệu sức khỏe) trong localStorage.
+      partialize: (s) => ({ activeMemberId: s.activeMemberId, textScale: s.textScale, highContrast: s.highContrast, reducedMotion: s.reducedMotion, simpleMode: s.simpleMode, voiceGuidance: s.voiceGuidance }),
+      migrate: (old, v) => {
+        const o = (old ?? {}) as Record<string, unknown>
+        if (v < 2) return { ...o, textScale: o.largeText ? 'large' : 'normal', simpleMode: false, voiceGuidance: false }
+        return o
+      },
+    },
   ),
 )

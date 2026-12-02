@@ -20,7 +20,7 @@ export function BottomNavigation() {
           return (
             <NavLink key={t.to} to={t.to} aria-current={active ? 'page' : undefined}
               className={cn('flex flex-col items-center justify-center min-h-[52px] gap-0.5', active ? 'text-primary-deep-teal' : 'text-secondary-text hover:text-dark-ink')}>
-              <Icon name={t.icon} filled={active} className="text-[24px]" />
+              <Icon name={t.icon} filled={active} className="text-[1.5rem]" />
               <span className="font-label text-label-sm">{t.label}</span>
             </NavLink>
           )

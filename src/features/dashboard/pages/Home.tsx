@@ -13,12 +13,14 @@ import { services } from '@/services'
 import { useUi } from '@/stores/ui'
 import { fmtSleep, fmtSync } from '@/utils/format'
 import { USER } from '@/constants/seed'
+import { useSimpleMode } from '@/hooks/useSimpleMode'
+import { ReadAloudButton } from '@/components/a11y/ReadAloudButton'
 
 const dateLabel = 'Thứ Tư, 02 tháng 12'
 
 export default function Home() {
   const { id, member } = useActiveMember()
-  const demo = useUi((s) => s.demoState)
+  const demo = useUi((s) => s.demoState); const simple = useSimpleMode()
   const vitals = useSvc(['latest', id], () => services.health.getLatest(id))
   const insight = useSvc(['insight', id], () => services.ai.getInsight(id))
   const members = useSvc(['members'], () => services.family.listMembers())
@@ -61,34 +63,40 @@ export default function Home() {
                 : 'Chưa ghi nhận thay đổi đáng chú ý từ dữ liệu gần đây.'}
             </p>
             <div className="pt-2 border-t border-ai-border flex items-center justify-between gap-2">
-              {member?.hidden?.includes('device') ? <span className="font-label text-label-md text-on-soft-mint inline-flex items-center gap-1"><Icon name="lock" className="text-[16px]" />Không chia sẻ trạng thái thiết bị</span> : (<>
+              {member?.hidden?.includes('device') ? <span className="font-label text-label-md text-on-soft-mint inline-flex items-center gap-1"><Icon name="lock" className="text-[1rem]" />Không chia sẻ trạng thái thiết bị</span> : (<>
               <div className="flex items-center gap-2"><span className={`inline-block w-2 h-2 rounded-full ${noData ? 'bg-missing-data' : 'bg-stable'}`} /><span className="font-label text-label-md text-on-soft-mint">PUSO Watch • {noData ? 'Mất kết nối' : 'Đã kết nối'}</span></div>
               <span className="font-label text-label-sm text-secondary-text tabular-nums">{fmtSync(member?.lastSyncMin ?? null)}</span></>)}
             </div>
           </Card>
         </section>
 
-        <Section title="Chỉ số nổi bật" action={<Link to="/health" className="inline-flex items-center gap-1 min-h-[48px] px-1 text-primary-dark hover:underline"><span className="font-label text-label-lg">Xem tất cả</span><Icon name="chevron_right" className="text-[20px]" /></Link>}>
+        <Section title="Chỉ số nổi bật" action={<Link to="/health" className="inline-flex items-center gap-1 min-h-[48px] px-1 text-primary-dark hover:underline"><span className="font-label text-label-lg">Xem tất cả</span><Icon name="chevron_right" className="text-[1.25rem]" /></Link>}>
           <QueryBoundary q={vitals} skeleton={<div className="grid grid-cols-2 gap-3"><div className="skeleton h-28" /><div className="skeleton h-28" /><div className="skeleton h-28" /><div className="skeleton h-28" /></div>}>
             {(v) => {
               const bpHigh = v.sys >= 130 || v.dia >= 85
               return (
-                <div className="grid grid-cols-2 gap-3 items-stretch">
+                <div className={simple ? "grid grid-cols-1 gap-3" : "grid grid-cols-2 gap-3 items-stretch"}>
                   <VitalMetricCard icon="favorite" title="Nhịp tim" value={String(v.hr)} unit="bpm" note={`${v.hrNote} • ${v.freshnessMin}p trước`} to="/health/vitals/heartRate" />
                   <VitalMetricCard icon="monitor_heart" title="Huyết áp" value={`${v.sys}/${v.dia}`} unit="mmHg" status={bpHigh ? 'attention' : 'stable'} note={`${bpHigh ? 'Theo dõi' : 'Ổn định'} • ${v.bpTime}`} to="/health/vitals/bloodPressure" />
-                  <VitalMetricCard icon="pulmonology" title="SpO₂" value={String(v.spo2)} unit="%" note={`Tốt • ${v.freshnessMin}p trước`} to="/health/vitals/spo2" />
-                  <VitalMetricCard icon="bedtime" title="Giấc ngủ" value={fmtSleep(v.sleepMin)} note={`Ngủ sâu ${fmtSleep(v.deepSleepMin)}`} to="/health/vitals/sleep" />
+                  {!simple && <VitalMetricCard icon="pulmonology" title="SpO₂" value={String(v.spo2)} unit="%" note={`Tốt • ${v.freshnessMin}p trước`} to="/health/vitals/spo2" />}
+                  {!simple && <VitalMetricCard icon="bedtime" title="Giấc ngủ" value={fmtSleep(v.sleepMin)} note={`Ngủ sâu ${fmtSleep(v.deepSleepMin)}`} to="/health/vitals/sleep" />}
+                  <ReadAloudButton className="col-span-2" text={`${label}. Huyết áp ${v.sys} trên ${v.dia} mi-li-mét thủy ngân${v.bpSource === 'manual' ? ', do người dùng nhập' : ''}. Nhịp tim ${v.hr} nhịp mỗi phút.`} label="Đọc to chỉ số" />
                 </div>
               )
             }}
           </QueryBoundary>
         </Section>
 
-        <section aria-labelledby="ai-insight-title">
+        {simple && (
+          <section aria-label="Thao tác nhanh" className="grid grid-cols-1 gap-3">
+            {[['add_circle', 'Nhập số đo huyết áp', '/health/manual?type=bloodPressure'], ['medication', 'Thuốc hôm nay', '/medications'], ['medical_information', 'Thẻ y tế khẩn cấp', '/emergency/medical-card']].map(([i, t, to]) => (
+              <Link key={to} to={to} className="min-h-[64px] rounded-xl bg-card-surface border border-border-subtle px-4 flex items-center gap-3 font-title text-title-lg"><Icon name={i} className="text-primary-deep-teal text-[1.75rem]" />{t}<Icon name="chevron_right" className="ml-auto text-secondary-text" /></Link>))}
+          </section>)}
+        {!simple && <section aria-labelledby="ai-insight-title">
           <QueryBoundary q={insight} skeleton={<div className="skeleton h-40" />}>
             {(i) => <AIInsightCard body={i.body} advice={i.advice} cta={<LinkButton to="/ai" variant="outline" trailingIcon="arrow_forward" className="self-start">Xem phân tích</LinkButton>} />}
           </QueryBoundary>
-        </section>
+        </section>}
 
         <Section title="Việc cần làm hôm nay">
           {tasks.isLoading ? <SkeletonList rows={2} /> : (
@@ -98,15 +106,15 @@ export default function Home() {
           )}
         </Section>
 
-        <Section title="Gia đình của bạn" action={<Link to="/family" className="inline-flex items-center gap-1 min-h-[48px] px-1 text-primary-dark hover:underline"><span className="font-label text-label-lg">Chi tiết</span><Icon name="chevron_right" className="text-[20px]" /></Link>}>
+        {!simple && <Section title="Gia đình của bạn" action={<Link to="/family" className="inline-flex items-center gap-1 min-h-[48px] px-1 text-primary-dark hover:underline"><span className="font-label text-label-lg">Chi tiết</span><Icon name="chevron_right" className="text-[1.25rem]" /></Link>}>
           <ListCard>{(members.data ?? []).filter((m) => m.id !== 'self').map((m) => <FamilyMemberRow key={m.id} m={m} to="/family" />)}</ListCard>
-        </Section>
+        </Section>}
 
         <Section title="Lịch chăm sóc sắp tới">
           {upcoming ? (
             <Link to="/appointments" className="bg-card-surface border border-border-subtle rounded-xl p-4 flex items-center justify-between gap-3 hover:border-primary-deep-teal transition-colors duration-state-change">
               <div className="flex items-start gap-3">
-                <div className="w-11 h-11 rounded-lg bg-soft-mint text-primary-deep-teal flex items-center justify-center shrink-0"><Icon name="calendar_month" className="text-[24px]" /></div>
+                <div className="w-11 h-11 rounded-lg bg-soft-mint text-primary-deep-teal flex items-center justify-center shrink-0"><Icon name="calendar_month" className="text-[1.5rem]" /></div>
                 <div className="flex flex-col gap-0.5"><span className="font-title text-title-md text-dark-ink">{upcoming.reason}</span><span className="font-label text-label-md text-secondary-text">{docs.data?.find((d) => d.id === upcoming.doctorId)?.name} • {upcoming.patientId === 'self' ? 'Bạn' : upcoming.patientId === 'father' ? 'Bố' : 'Mẹ'}</span><span className="font-label text-label-sm text-primary-dark tabular-nums">{upcoming.dateLabel.replace(/\/2026/, '').replace('Thứ 7, ', 'Thứ 7, ')} • {upcoming.time}</span></div>
               </div>
               <Icon name="chevron_right" className="text-secondary-text" />

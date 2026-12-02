@@ -12,7 +12,7 @@ export const Input = forwardRef<HTMLInputElement, { label: string; error?: strin
       <label htmlFor={fid} className="font-label text-label-lg text-dark-ink">{label}</label>
       <input id={fid} ref={ref} aria-invalid={!!error} aria-describedby={error ? `${fid}-err` : hint ? `${fid}-hint` : undefined} className={cn(field, error && 'border-urgent', className)} {...rest} />
       {hint && !error && <p id={`${fid}-hint`} className="font-label text-label-sm text-secondary-text">{hint}</p>}
-      {error && <p id={`${fid}-err`} role="alert" className="font-label text-label-sm text-on-urgent-surface flex items-center gap-1"><Icon name="error" className="text-[16px]" />{error}</p>}
+      {error && <p id={`${fid}-err`} role="alert" className="font-label text-label-sm text-on-urgent-surface flex items-center gap-1"><Icon name="error" className="text-[1rem]" />{error}</p>}
     </div>
   )
 })
@@ -33,7 +33,7 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       className="inline-flex items-center justify-center min-h-[48px] min-w-[56px] cursor-pointer disabled:opacity-50">
       <span className={cn('relative w-12 h-7 rounded-full transition-colors duration-state-change', checked ? 'bg-primary-deep-teal' : 'bg-missing-data')}>
         <span className={cn('absolute top-0.5 w-6 h-6 rounded-full bg-white flex items-center justify-center transition-all duration-state-change', checked ? 'left-[22px]' : 'left-0.5')}>
-          <Icon name={checked ? 'check' : 'close'} className={cn('text-[14px]', checked ? 'text-primary-deep-teal' : 'text-missing-data')} />
+          <Icon name={checked ? 'check' : 'close'} className={cn('text-[0.875rem]', checked ? 'text-primary-deep-teal' : 'text-missing-data')} />
         </span>
       </span>
     </button>

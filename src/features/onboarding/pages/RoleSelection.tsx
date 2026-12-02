@@ -21,13 +21,13 @@ export default function RoleSelection() {
           return (
             <button key={r.id} type="button" role="radio" aria-checked={on} onClick={() => set({ role: r.id })}
               className={cn('text-left rounded-xl p-4 flex items-start gap-3 border-2 min-h-[88px] cursor-pointer transition-colors duration-state-change', on ? 'bg-soft-mint border-primary-deep-teal' : 'bg-card-surface border-border-subtle hover:border-primary-deep-teal')}>
-              <div className={cn('w-11 h-11 rounded-lg flex items-center justify-center shrink-0', on ? 'bg-primary-deep-teal text-white' : 'bg-soft-mint text-primary-deep-teal')}><Icon name={r.icon} className="text-[24px]" /></div>
+              <div className={cn('w-11 h-11 rounded-lg flex items-center justify-center shrink-0', on ? 'bg-primary-deep-teal text-white' : 'bg-soft-mint text-primary-deep-teal')}><Icon name={r.icon} className="text-[1.5rem]" /></div>
               <div className="flex-1"><p className="font-title text-title-md">{r.title}</p><p className="font-label text-label-md text-secondary-text">{r.body}</p></div>
-              {on && <Icon name="check_circle" filled className="text-primary-deep-teal text-[24px]" />}
+              {on && <Icon name="check_circle" filled className="text-primary-deep-teal text-[1.5rem]" />}
             </button>)
         })}
       </div>
-      <Button full onClick={() => { if (role === 'senior') setA11y({ largeText: true }); nav('/onboarding/profile') }}>Tiếp tục</Button>
+      <Button full onClick={() => { if (role === 'senior') setA11y({ textScale: 'large', simpleMode: true }); nav('/onboarding/profile') }}>Tiếp tục</Button>
     </OnboardingShell>
   )
 }
