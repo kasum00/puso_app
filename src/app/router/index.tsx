@@ -22,6 +22,13 @@ function PendingScreen({ name }: { name: string }) {
     </div>
   )
 }
+function NotFound() {
+  return (
+    <div className="px-page-margin"><SubHeader title="Không tìm thấy trang" back="/home" />
+      <EmptyState icon="link_off" title="Không tìm thấy trang" body="Đường dẫn không tồn tại hoặc đã thay đổi." action={<LinkButton to="/home" variant="soft">Về trang chủ</LinkButton>} />
+    </div>
+  )
+}
 const publicPaths = ['/welcome', '/login', '/register', '/register/otp']
 const guard = (path: string) => () => {
   if (publicPaths.includes(path) || path.startsWith('/dev')) return null
@@ -42,6 +49,8 @@ if (import.meta.env.DEV) {
   if (l) { const P = lazy(l); children.push({ path: 'dev/states', element: <Suspense fallback={null}><P /></Suspense> }) }
 }
 
-export const router = createBrowserRouter([
-  { path: '/', element: <AppLayout />, children: [{ index: true, element: <Navigate to="/home" replace /> }, ...children, { path: '*', element: <PendingScreen name="Không tìm thấy trang" /> }] },
-])
+/** Bảng route dùng chung cho trình duyệt và kiểm thử (createMemoryRouter). */
+export const routes: RouteObject[] = [
+  { path: '/', element: <AppLayout />, children: [{ index: true, element: <Navigate to="/home" replace /> }, ...children, { path: '*', element: <NotFound /> }] },
+]
+export const router = createBrowserRouter(routes)

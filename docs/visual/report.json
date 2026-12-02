@@ -1,0 +1,2756 @@
+{
+  "generatedAt": "2026-12-02T18:44:33.125Z",
+  "base": "http://127.0.0.1:4173",
+  "screens": {
+    "10": {
+      "id": "10",
+      "name": "Chi tiết cảnh báo",
+      "stitch": "10._chi_ti_t_c_nh_b_o_alert_detail",
+      "route": "/alerts/:alertId",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1240,
+      "pending": false,
+      "finalUrl": "/alerts/al-bp-father",
+      "stitchHeight": 1165
+    },
+    "11": {
+      "id": "11",
+      "name": "Gia đình",
+      "stitch": "11._gia_nh_family_dashboard",
+      "route": "/family",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1098,
+      "pending": false,
+      "finalUrl": "/family",
+      "stitchHeight": 1000
+    },
+    "12": {
+      "id": "12",
+      "name": "Sức khỏe người thân",
+      "stitch": "12._s_c_kh_e_ng_i_th_n_family_detail",
+      "route": "/family/:memberId",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1433,
+      "pending": false,
+      "finalUrl": "/family/father",
+      "stitchHeight": 1014
+    },
+    "13": {
+      "id": "13",
+      "name": "Khẩn cấp SOS",
+      "stitch": "13._kh_n_c_p_sos_emergency_sos",
+      "route": "/emergency",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 977,
+      "pending": false,
+      "finalUrl": "/emergency",
+      "stitchHeight": 884
+    },
+    "14": {
+      "id": "14",
+      "name": "Chăm sóc",
+      "stitch": "14._ch_m_s_c_care_services",
+      "route": "/care",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1254,
+      "pending": false,
+      "finalUrl": "/care",
+      "stitchHeight": 1238
+    },
+    "15": {
+      "id": "15",
+      "name": "Tìm bệnh viện",
+      "stitch": "15._t_m_b_nh_vi_n_hospital_discovery",
+      "route": "/care/hospitals",
+      "viewports": {
+        "320x568": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bệnh viện hoặc phòng khám\""
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thần kinh\" right=330"
+          }
+        ],
+        "360x800": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bệnh viện hoặc phòng khám\""
+          }
+        ],
+        "375x812": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bệnh viện hoặc phòng khám\""
+          }
+        ],
+        "390x844": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bệnh viện hoặc phòng khám\""
+          }
+        ],
+        "768x1024": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bệnh viện hoặc phòng khám\""
+          }
+        ],
+        "430x932": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bệnh viện hoặc phòng khám\""
+          }
+        ],
+        "412x915": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bệnh viện hoặc phòng khám\""
+          }
+        ],
+        "1440x900": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bệnh viện hoặc phòng khám\""
+          }
+        ],
+        "320x568@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bệnh viện hoặc phòng khám\""
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thần kinh\" right=421"
+          }
+        ],
+        "390x844@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bệnh viện hoặc phòng khám\""
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thần kinh\" right=421"
+          }
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/care/hospitals",
+      "stitchHeight": 884
+    },
+    "16": {
+      "id": "16",
+      "name": "Kế hoạch sức khỏe cá nhân",
+      "stitch": "16._k_ho_ch_s_c_kh_e_health_plan",
+      "route": "/plan",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 921,
+      "pending": false,
+      "finalUrl": "/plan",
+      "stitchHeight": 884
+    },
+    "17": {
+      "id": "17",
+      "name": "Chương trình phòng ngừa đột quỵ",
+      "stitch": "17._ph_ng_ng_a_t_qu_prevention_program",
+      "route": "/prevention",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1046,
+      "pending": false,
+      "finalUrl": "/prevention",
+      "stitchHeight": 1184
+    },
+    "18": {
+      "id": "18",
+      "name": "Hồ sơ y tế hợp nhất",
+      "stitch": "18._h_s_s_c_kh_e_unified_records",
+      "route": "/records",
+      "viewports": {
+        "360x800": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm trong hồ sơ\""
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị đo\" right=449"
+          }
+        ],
+        "320x568": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm trong hồ sơ\""
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Đơn thuốc\" right=333"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị đo\" right=449"
+          }
+        ],
+        "375x812": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm trong hồ sơ\""
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị đo\" right=449"
+          }
+        ],
+        "390x844": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm trong hồ sơ\""
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị đo\" right=449"
+          }
+        ],
+        "768x1024": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm trong hồ sơ\""
+          }
+        ],
+        "430x932": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm trong hồ sơ\""
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị đo\" right=449"
+          }
+        ],
+        "412x915": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm trong hồ sơ\""
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị đo\" right=449"
+          }
+        ],
+        "1440x900": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm trong hồ sơ\""
+          }
+        ],
+        "320x568@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm trong hồ sơ\""
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Đơn thuốc\" right=425"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị đo\" right=575"
+          }
+        ],
+        "390x844@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm trong hồ sơ\""
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Đơn thuốc\" right=425"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị đo\" right=575"
+          }
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/records",
+      "stitchHeight": 884
+    },
+    "19": {
+      "id": "19",
+      "name": "Quản lý thiết bị",
+      "stitch": "19._qu_n_l_thi_t_b_device_management",
+      "route": "/devices",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/devices",
+      "stitchHeight": 884
+    },
+    "20": {
+      "id": "20",
+      "name": "Cá nhân",
+      "stitch": "20._c_nh_n_profile",
+      "route": "/profile",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1150,
+      "pending": false,
+      "finalUrl": "/profile",
+      "stitchHeight": 972
+    },
+    "21": {
+      "id": "21",
+      "name": "Quyền riêng tư & đồng thuận",
+      "stitch": "21._quy_n_ri_ng_t_ng_thu_n_privacy_center",
+      "route": "/settings/privacy",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/settings/privacy",
+      "stitchHeight": 884
+    },
+    "22": {
+      "id": "22",
+      "name": "Trung tâm thông báo",
+      "stitch": "22._trung_t_m_th_ng_b_o_notification_center",
+      "route": "/notifications",
+      "viewports": {
+        "360x800": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị\" right=437"
+          }
+        ],
+        "320x568": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Lịch khám\" right=343"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị\" right=437"
+          }
+        ],
+        "375x812": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị\" right=437"
+          }
+        ],
+        "390x844": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị\" right=437"
+          }
+        ],
+        "768x1024": [],
+        "430x932": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị\" right=437"
+          }
+        ],
+        "412x915": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị\" right=437"
+          }
+        ],
+        "1440x900": [],
+        "320x568@xlarge": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Lịch khám\" right=438"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị\" right=560"
+          }
+        ],
+        "390x844@xlarge": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Lịch khám\" right=438"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thiết bị\" right=560"
+          }
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/notifications",
+      "stitchHeight": 884
+    },
+    "23": {
+      "id": "23",
+      "name": "Cài đặt trợ năng",
+      "stitch": "23._c_i_t_tr_n_ng_accessibility_settings",
+      "route": "/settings/accessibility",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1124,
+      "pending": false,
+      "finalUrl": "/settings/accessibility",
+      "stitchHeight": 884
+    },
+    "24": {
+      "id": "24",
+      "name": "Quản lý gói dịch vụ",
+      "stitch": "24._qu_n_l_g_i_d_ch_v_subscription",
+      "route": "/settings/subscription",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 917,
+      "pending": false,
+      "finalUrl": "/settings/subscription",
+      "stitchHeight": 948
+    },
+    "25": {
+      "id": "25",
+      "name": "Trợ giúp & hỗ trợ",
+      "stitch": "25._tr_gi_p_h_tr_help_support",
+      "route": "/help",
+      "viewports": {
+        "360x800": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm câu hỏi\""
+          }
+        ],
+        "320x568": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm câu hỏi\""
+          }
+        ],
+        "375x812": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm câu hỏi\""
+          }
+        ],
+        "390x844": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm câu hỏi\""
+          }
+        ],
+        "768x1024": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm câu hỏi\""
+          }
+        ],
+        "430x932": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm câu hỏi\""
+          }
+        ],
+        "412x915": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm câu hỏi\""
+          }
+        ],
+        "1440x900": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm câu hỏi\""
+          }
+        ],
+        "320x568@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm câu hỏi\""
+          }
+        ],
+        "390x844@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm câu hỏi\""
+          }
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/help",
+      "stitchHeight": 884
+    },
+    "66": {
+      "id": "66",
+      "name": "Trung tâm quản lý thuốc",
+      "stitch": "66._trung_t_m_qu_n_l_thu_c_medication_center",
+      "route": "/medications",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/medications",
+      "stitchHeight": 884
+    },
+    "67": {
+      "id": "67",
+      "name": "Thêm thuốc và lịch uống",
+      "stitch": "67._th_m_thu_c_l_ch_u_ng_add_medication",
+      "route": "/medications/new",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/medications/new",
+      "stitchHeight": 884
+    },
+    "68": {
+      "id": "68",
+      "name": "Lịch sử uống thuốc",
+      "stitch": "68._l_ch_s_u_ng_thu_c_adherence_history",
+      "route": "/medications/history",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/medications/history",
+      "stitchHeight": 884
+    },
+    "69": {
+      "id": "69",
+      "name": "Cơ sở y tế đã kết nối",
+      "stitch": "69._c_s_y_t_k_t_n_i_connected_providers",
+      "route": "/care/providers",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/care/providers",
+      "stitchHeight": 884
+    },
+    "70": {
+      "id": "70",
+      "name": "Yêu cầu chia sẻ dữ liệu y tế",
+      "stitch": "70._y_u_c_u_chia_s_d_li_u_data_access_request",
+      "route": "/care/providers/:providerId/data-request",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/care/providers/hosp-ydp/data-request",
+      "stitchHeight": 884
+    },
+    "71": {
+      "id": "71",
+      "name": "Nhập chỉ số thủ công",
+      "stitch": "71._nh_p_ch_s_th_c_ng_manual_entry",
+      "route": "/health/manual",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 898,
+      "pending": false,
+      "finalUrl": "/health/manual",
+      "stitchHeight": 884
+    },
+    "72": {
+      "id": "72",
+      "name": "Báo cáo sức khỏe cá nhân",
+      "stitch": "72._b_o_c_o_s_c_kh_e_c_nh_n_personal_report",
+      "route": "/reports/personal",
+      "viewports": {
+        "360x800": [],
+        "375x812": [],
+        "320x568": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1270,
+      "pending": false,
+      "finalUrl": "/reports/personal",
+      "stitchHeight": 884
+    },
+    "73": {
+      "id": "73",
+      "name": "Báo cáo sức khỏe gia đình",
+      "stitch": "73._b_o_c_o_s_c_kh_e_gia_nh_family_report",
+      "route": "/reports/family",
+      "viewports": {
+        "360x800": [],
+        "375x812": [],
+        "320x568": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 872,
+      "pending": false,
+      "finalUrl": "/reports/family",
+      "stitchHeight": 884
+    },
+    "74": {
+      "id": "74",
+      "name": "Tóm tắt sự kiện cấp cứu",
+      "stitch": "74._t_m_t_t_s_ki_n_c_p_c_u_event_summary",
+      "route": "/emergency/summary",
+      "viewports": {
+        "360x800": [],
+        "375x812": [],
+        "320x568": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/emergency/summary",
+      "stitchHeight": 884
+    },
+    "75": {
+      "id": "75",
+      "name": "Theo dõi sau khám",
+      "stitch": "75._theo_d_i_sau_kh_m_post_appointment_follow_up",
+      "route": "/appointments/:appointmentId/follow-up",
+      "viewports": {
+        "360x800": [],
+        "375x812": [],
+        "320x568": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/appointments/apt-father-cardio/follow-up",
+      "stitchHeight": 884
+    },
+    "01": {
+      "id": "01",
+      "name": "Chào mừng",
+      "stitch": "01._ch_o_m_ng_welcome_screen",
+      "route": "/welcome",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/welcome",
+      "stitchHeight": 884
+    },
+    "02": {
+      "id": "02",
+      "name": "Đăng nhập",
+      "stitch": "02._ng_nh_p_login",
+      "route": "/login",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/login",
+      "stitchHeight": 884
+    },
+    "02a": {
+      "id": "02a",
+      "name": "Đăng ký tài khoản",
+      "stitch": "02a._ng_k_registration",
+      "route": "/register",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/register",
+      "stitchHeight": 884
+    },
+    "02b": {
+      "id": "02b",
+      "name": "Xác thực OTP",
+      "stitch": "02b._x_c_th_c_otp_otp_verification",
+      "route": "/register/otp",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/register/otp",
+      "stitchHeight": 884
+    },
+    "02c": {
+      "id": "02c",
+      "name": "Chọn vai trò sử dụng",
+      "stitch": "02c._ch_n_vai_tr_user_role_selection",
+      "route": "/onboarding/role",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/onboarding/role",
+      "stitchHeight": 884
+    },
+    "02d": {
+      "id": "02d",
+      "name": "Hồ sơ sức khỏe cá nhân",
+      "stitch": "02d._h_s_s_c_kh_e_c_nh_n_health_profile",
+      "route": "/onboarding/profile",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/onboarding/profile",
+      "stitchHeight": 884
+    },
+    "02e": {
+      "id": "02e",
+      "name": "Tiền sử bệnh lý",
+      "stitch": "02e._ti_n_s_b_nh_l_medical_history",
+      "route": "/onboarding/history",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/onboarding/history",
+      "stitchHeight": 884
+    },
+    "02f": {
+      "id": "02f",
+      "name": "Đồng thuận dữ liệu sức khỏe",
+      "stitch": "02f._ng_thu_n_d_li_u_initial_data_consent",
+      "route": "/onboarding/consent",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/onboarding/consent",
+      "stitchHeight": 884
+    },
+    "03": {
+      "id": "03",
+      "name": "Kết nối PUSO Watch",
+      "stitch": "03._k_t_n_i_puso_watch_connect_watch",
+      "route": "/onboarding/watch",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/onboarding/watch",
+      "stitchHeight": 884
+    },
+    "03a": {
+      "id": "03a",
+      "name": "Quét Bluetooth",
+      "stitch": "03a._qu_t_thi_t_b_bluetooth_scanning",
+      "route": "/devices/scan",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/devices/scan",
+      "stitchHeight": 884
+    },
+    "03b": {
+      "id": "03b",
+      "name": "Xác nhận ghép đôi",
+      "stitch": "03b._x_c_nh_n_gh_p_i_pairing_confirmation",
+      "route": "/devices/pair",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/devices/pair",
+      "stitchHeight": 884
+    },
+    "03c": {
+      "id": "03c",
+      "name": "Kết nối thành công",
+      "stitch": "03c._k_t_n_i_th_nh_c_ng_connection_success",
+      "route": "/devices/success",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/devices/success",
+      "stitchHeight": 884
+    },
+    "04": {
+      "id": "04",
+      "name": "Trang chủ",
+      "stitch": "04._trang_ch_home_dashboard",
+      "route": "/home",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1804,
+      "pending": false,
+      "finalUrl": "/home",
+      "stitchHeight": 1740
+    },
+    "05": {
+      "id": "05",
+      "name": "Sức khỏe",
+      "stitch": "05._s_c_kh_e_health_overview",
+      "route": "/health",
+      "viewports": {
+        "320x568": [
+          {
+            "kind": "h-overflow",
+            "detail": "scrollWidth 351 > 320"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "svg \"\" right=351"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "path \"\" right=351"
+          }
+        ],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [
+          {
+            "kind": "h-overflow",
+            "detail": "scrollWidth 357 > 320"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "svg \"\" right=357"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "path \"\" right=357"
+          }
+        ],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1739,
+      "pending": false,
+      "finalUrl": "/health",
+      "stitchHeight": 1605
+    },
+    "06": {
+      "id": "06",
+      "name": "Chi tiết huyết áp",
+      "stitch": "06._chi_ti_t_huy_t_p_blood_pressure",
+      "route": "/health/vitals/bloodPressure",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1357,
+      "pending": false,
+      "finalUrl": "/health/vitals/bloodPressure",
+      "stitchHeight": 1163
+    },
+    "06a": {
+      "id": "06a",
+      "name": "Chi tiết nhịp tim",
+      "stitch": "06a._chi_ti_t_nh_p_tim_heart_rate",
+      "route": "/health/vitals/heartRate",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1465,
+      "pending": false,
+      "finalUrl": "/health/vitals/heartRate",
+      "stitchHeight": 943
+    },
+    "06b": {
+      "id": "06b",
+      "name": "Chi tiết HRV",
+      "stitch": "06b._chi_ti_t_hrv_hrv_detail",
+      "route": "/health/vitals/hrv",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1003,
+      "pending": false,
+      "finalUrl": "/health/vitals/hrv",
+      "stitchHeight": 884
+    },
+    "06c": {
+      "id": "06c",
+      "name": "Chi tiết SpO₂",
+      "stitch": "06c._chi_ti_t_spo_spo_detail",
+      "route": "/health/vitals/spo2",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1335,
+      "pending": false,
+      "finalUrl": "/health/vitals/spo2",
+      "stitchHeight": 884
+    },
+    "06d": {
+      "id": "06d",
+      "name": "Phân tích giấc ngủ",
+      "stitch": "06d._ph_n_t_ch_gi_c_ng_sleep_analysis",
+      "route": "/health/vitals/sleep",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1519,
+      "pending": false,
+      "finalUrl": "/health/vitals/sleep",
+      "stitchHeight": 884
+    },
+    "06e": {
+      "id": "06e",
+      "name": "Chi tiết vận động",
+      "stitch": "06e._chi_ti_t_v_n_ng_physical_activity",
+      "route": "/health/vitals/activity",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1179,
+      "pending": false,
+      "finalUrl": "/health/vitals/activity",
+      "stitchHeight": 884
+    },
+    "07": {
+      "id": "07",
+      "name": "Nguy cơ đột quỵ",
+      "stitch": "07._nguy_c_t_qu_stroke_risk_profile",
+      "route": "/health/risk",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1165,
+      "pending": false,
+      "finalUrl": "/health/risk",
+      "stitchHeight": 1125
+    },
+    "07a": {
+      "id": "07a",
+      "name": "Yếu tố nguy cơ & giải thích AI",
+      "stitch": "07a._y_u_t_nguy_c_gi_i_th_ch_ai",
+      "route": "/health/risk/factors",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 995,
+      "pending": false,
+      "finalUrl": "/health/risk/factors",
+      "stitchHeight": 954
+    },
+    "08": {
+      "id": "08",
+      "name": "PUSO AI — Trợ lý sức khỏe",
+      "stitch": "08._puso_ai_tr_l_s_c_kh_e",
+      "route": "/ai",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [
+          {
+            "kind": "h-overflow",
+            "detail": "scrollWidth 356 > 320"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"send\" right=356"
+          }
+        ],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 846,
+      "pending": false,
+      "finalUrl": "/ai",
+      "stitchHeight": 884
+    },
+    "08a": {
+      "id": "08a",
+      "name": "PUSO AI — Chi tiết hội thoại",
+      "stitch": "08a._chi_ti_t_h_i_tho_i_puso_ai",
+      "route": "/ai/conversation",
+      "viewports": {
+        "360x800": [
+          {
+            "kind": "under-nav",
+            "detail": "button \"send\""
+          }
+        ],
+        "320x568": [
+          {
+            "kind": "under-nav",
+            "detail": "button \"send\""
+          }
+        ],
+        "375x812": [
+          {
+            "kind": "under-nav",
+            "detail": "button \"send\""
+          }
+        ],
+        "390x844": [
+          {
+            "kind": "under-nav",
+            "detail": "button \"send\""
+          }
+        ],
+        "412x915": [
+          {
+            "kind": "under-nav",
+            "detail": "button \"send\""
+          }
+        ],
+        "768x1024": [
+          {
+            "kind": "under-nav",
+            "detail": "button \"send\""
+          }
+        ],
+        "430x932": [
+          {
+            "kind": "under-nav",
+            "detail": "button \"send\""
+          }
+        ],
+        "1440x900": [
+          {
+            "kind": "under-nav",
+            "detail": "button \"send\""
+          }
+        ],
+        "320x568@xlarge": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"send\" right=352"
+          }
+        ],
+        "390x844@xlarge": [
+          {
+            "kind": "under-nav",
+            "detail": "button \"send\""
+          }
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/ai/conversation",
+      "stitchHeight": 884
+    },
+    "09": {
+      "id": "09",
+      "name": "Cảnh báo sức khỏe",
+      "stitch": "09._c_nh_b_o_s_c_kh_e_alerts_center",
+      "route": "/alerts",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 946,
+      "pending": false,
+      "finalUrl": "/alerts",
+      "stitchHeight": 909
+    },
+    "12a": {
+      "id": "12a",
+      "name": "Thêm người thân",
+      "stitch": "12a._th_m_ng_i_th_n_add_member",
+      "route": "/family/add",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/family/add",
+      "stitchHeight": 884
+    },
+    "12b": {
+      "id": "12b",
+      "name": "Lời mời gia đình",
+      "stitch": "12b._l_i_m_i_gia_nh_invitation",
+      "route": "/family/invite",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "412x915": [],
+        "768x1024": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/family/invite",
+      "stitchHeight": 884
+    },
+    "12c": {
+      "id": "12c",
+      "name": "Quyền chia sẻ gia đình",
+      "stitch": "12c._quy_n_chia_s_gia_nh_permissions",
+      "route": "/family/:memberId/permissions",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 2048,
+      "pending": false,
+      "finalUrl": "/family/father/permissions",
+      "stitchHeight": 884
+    },
+    "12d": {
+      "id": "12d",
+      "name": "Việc chăm sóc gia đình",
+      "stitch": "12d._vi_c_ch_m_s_c_gia_nh_care_tasks",
+      "route": "/family/tasks",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/family/tasks",
+      "stitchHeight": 884
+    },
+    "13a": {
+      "id": "13a",
+      "name": "Đếm ngược SOS",
+      "stitch": "13a._m_ng_c_sos_countdown",
+      "route": "/emergency/countdown",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/emergency/countdown",
+      "stitchHeight": 884
+    },
+    "13b": {
+      "id": "13b",
+      "name": "Theo dõi phản hồi SOS",
+      "stitch": "13b._theo_d_i_ph_n_h_i_sos_tracking",
+      "route": "/emergency/tracking",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/emergency/tracking",
+      "stitchHeight": 884
+    },
+    "13c": {
+      "id": "13c",
+      "name": "Thẻ y tế khẩn cấp",
+      "stitch": "13c._th_y_t_kh_n_c_p_medical_card",
+      "route": "/emergency/medical-card",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/emergency/medical-card",
+      "stitchHeight": 884
+    },
+    "15a": {
+      "id": "15a",
+      "name": "Thông tin bệnh viện",
+      "stitch": "15a._th_ng_tin_b_nh_vi_n_hospital_profile",
+      "route": "/care/hospitals/:providerId",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 858,
+      "pending": false,
+      "finalUrl": "/care/hospitals/hosp-ydp",
+      "stitchHeight": 884
+    },
+    "15b": {
+      "id": "15b",
+      "name": "Tìm bác sĩ",
+      "stitch": "15b._t_m_b_c_s_doctor_discovery",
+      "route": "/care/doctors",
+      "viewports": {
+        "320x568": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""
+          }
+        ],
+        "360x800": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""
+          }
+        ],
+        "375x812": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""
+          }
+        ],
+        "390x844": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""
+          }
+        ],
+        "768x1024": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""
+          }
+        ],
+        "430x932": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""
+          }
+        ],
+        "412x915": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""
+          }
+        ],
+        "1440x900": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""
+          }
+        ],
+        "320x568@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""
+          }
+        ],
+        "390x844@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""
+          }
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/care/doctors",
+      "stitchHeight": 884
+    },
+    "15c": {
+      "id": "15c",
+      "name": "Hồ sơ bác sĩ",
+      "stitch": "15c._h_s_b_c_s_doctor_profile",
+      "route": "/care/doctors/:doctorId",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/care/doctors/doc-nam",
+      "stitchHeight": 884
+    },
+    "15d": {
+      "id": "15d",
+      "name": "Chọn ngày giờ khám",
+      "stitch": "15d._ch_n_ng_y_gi_kh_m_date_time",
+      "route": "/appointments/new/:doctorId",
+      "viewports": {
+        "360x800": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 308/12\" right=432"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 3\" right=411"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"08/12\" right=418"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 409/12\" right=516"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 4\" right=495"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"09/12\" right=502"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 510/12\" right=600"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 5\" right=579"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"10/12\" right=584"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 611/12\" right=684"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 6\" right=663"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"11/12\" right=665"
+          }
+        ],
+        "320x568": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 207/12\" right=348"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 2\" right=327"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"07/12\" right=333"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 308/12\" right=432"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 3\" right=411"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"08/12\" right=418"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 409/12\" right=516"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 4\" right=495"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"09/12\" right=502"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 510/12\" right=600"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 5\" right=579"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"10/12\" right=584"
+          }
+        ],
+        "375x812": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 308/12\" right=432"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 3\" right=411"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"08/12\" right=418"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 409/12\" right=516"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 4\" right=495"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"09/12\" right=502"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 510/12\" right=600"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 5\" right=579"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"10/12\" right=584"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 611/12\" right=684"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 6\" right=663"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"11/12\" right=665"
+          }
+        ],
+        "390x844": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 308/12\" right=432"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 3\" right=411"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"08/12\" right=418"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 409/12\" right=516"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 4\" right=495"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"09/12\" right=502"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 510/12\" right=600"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 5\" right=579"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"10/12\" right=584"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 611/12\" right=684"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 6\" right=663"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"11/12\" right=665"
+          }
+        ],
+        "768x1024": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 611/12\" right=853"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 6\" right=832"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"11/12\" right=834"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 712/12\" right=937"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 7\" right=916"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"12/12\" right=920"
+          }
+        ],
+        "430x932": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 308/12\" right=432"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 409/12\" right=516"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 4\" right=495"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"09/12\" right=502"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 510/12\" right=600"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 5\" right=579"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"10/12\" right=584"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 611/12\" right=684"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 6\" right=663"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"11/12\" right=665"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 712/12\" right=768"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 7\" right=747"
+          }
+        ],
+        "412x915": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 308/12\" right=432"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"08/12\" right=418"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 409/12\" right=516"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 4\" right=495"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"09/12\" right=502"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 510/12\" right=600"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 5\" right=579"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"10/12\" right=584"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 611/12\" right=684"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 6\" right=663"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"11/12\" right=665"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 712/12\" right=768"
+          }
+        ],
+        "1440x900": [],
+        "320x568@xlarge": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 207/12\" right=355"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 2\" right=339"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"07/12\" right=347"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 308/12\" right=442"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 3\" right=426"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"08/12\" right=434"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 409/12\" right=528"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 4\" right=512"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"09/12\" right=521"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 510/12\" right=614"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 5\" right=598"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"10/12\" right=605"
+          }
+        ],
+        "390x844@xlarge": [
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 308/12\" right=442"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 3\" right=426"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"08/12\" right=434"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 409/12\" right=528"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 4\" right=512"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"09/12\" right=521"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 510/12\" right=614"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 5\" right=598"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"10/12\" right=605"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "button \"Thứ 611/12\" right=701"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"Thứ 6\" right=685"
+          },
+          {
+            "kind": "off-viewport",
+            "detail": "span \"11/12\" right=688"
+          }
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/appointments/new/doc-nam",
+      "stitchHeight": 884
+    },
+    "15e": {
+      "id": "15e",
+      "name": "Xác nhận lịch khám",
+      "stitch": "15e._x_c_nh_n_l_ch_kh_m_confirmation",
+      "route": "/appointments/:appointmentId/confirmation",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/appointments/apt-father-cardio/confirmation",
+      "stitchHeight": 884
+    },
+    "15f": {
+      "id": "15f",
+      "name": "Quản lý lịch khám",
+      "stitch": "15f._qu_n_l_l_ch_kh_m_management",
+      "route": "/appointments",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/appointments",
+      "stitchHeight": 1073
+    },
+    "16a": {
+      "id": "16a",
+      "name": "Thiết lập mục tiêu",
+      "stitch": "16a._thi_t_l_p_m_c_ti_u_goal_setup",
+      "route": "/plan/goals",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/plan/goals",
+      "stitchHeight": 884
+    },
+    "16b": {
+      "id": "16b",
+      "name": "Tiến độ tuần",
+      "stitch": "16b._ti_n_tu_n_weekly_progress",
+      "route": "/plan/weekly",
+      "viewports": {
+        "360x800": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Đạt mục tiêu\""
+          },
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Chưa đạt mục tiêu\""
+          }
+        ],
+        "320x568": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Đạt mục tiêu\""
+          },
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Chưa đạt mục tiêu\""
+          }
+        ],
+        "375x812": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Đạt mục tiêu\""
+          },
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Chưa đạt mục tiêu\""
+          }
+        ],
+        "390x844": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Đạt mục tiêu\""
+          },
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Chưa đạt mục tiêu\""
+          }
+        ],
+        "768x1024": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Đạt mục tiêu\""
+          },
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Chưa đạt mục tiêu\""
+          }
+        ],
+        "430x932": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Đạt mục tiêu\""
+          },
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Chưa đạt mục tiêu\""
+          }
+        ],
+        "412x915": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Đạt mục tiêu\""
+          },
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Chưa đạt mục tiêu\""
+          }
+        ],
+        "1440x900": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Đạt mục tiêu\""
+          },
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Chưa đạt mục tiêu\""
+          }
+        ],
+        "320x568@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Đạt mục tiêu\""
+          },
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Chưa đạt mục tiêu\""
+          }
+        ],
+        "390x844@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Đạt mục tiêu\""
+          },
+          {
+            "kind": "clipped-text",
+            "detail": "span \"Chưa đạt mục tiêu\""
+          }
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/plan/weekly",
+      "stitchHeight": 884
+    },
+    "17a": {
+      "id": "17a",
+      "name": "Đăng ký chương trình",
+      "stitch": "17a._tham_gia_ch_ng_tr_nh_enrollment",
+      "route": "/prevention/enroll",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/prevention/enroll",
+      "stitchHeight": 884
+    },
+    "17b": {
+      "id": "17b",
+      "name": "Tiến độ chương trình",
+      "stitch": "17b._ti_n_tr_nh_ph_ng_ng_a_program_progress",
+      "route": "/prevention/progress",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/prevention/progress",
+      "stitchHeight": 884
+    },
+    "18a": {
+      "id": "18a",
+      "name": "Chi tiết hồ sơ y tế",
+      "stitch": "18a._chi_ti_t_h_s_y_t_record_detail",
+      "route": "/records/:recordId",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/records/rec-lab-1018",
+      "stitchHeight": 884
+    },
+    "18b": {
+      "id": "18b",
+      "name": "Tải lên tài liệu y tế",
+      "stitch": "18b._t_i_l_n_t_i_li_u_y_t_upload",
+      "route": "/records/upload",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/records/upload",
+      "stitchHeight": 884
+    },
+    "18c": {
+      "id": "18c",
+      "name": "Chia sẻ báo cáo sức khỏe",
+      "stitch": "18c._b_o_c_o_chia_s_y_t_report_sharing",
+      "route": "/reports/share",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 964,
+      "pending": false,
+      "finalUrl": "/reports/share",
+      "stitchHeight": 884
+    },
+    "19a": {
+      "id": "19a",
+      "name": "Chẩn đoán thiết bị",
+      "stitch": "19a._ch_n_o_n_thi_t_b_device_diagnostics",
+      "route": "/devices/diagnostics",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/devices/diagnostics",
+      "stitchHeight": 884
+    },
+    "19b": {
+      "id": "19b",
+      "name": "Cập nhật phần mềm",
+      "stitch": "19b._c_p_nh_t_ph_n_m_m_firmware_update",
+      "route": "/devices/firmware",
+      "viewports": {
+        "360x800": [
+          {
+            "kind": "clipped-text",
+            "detail": "button \"Về quản lý thiết bị\""
+          }
+        ],
+        "320x568": [
+          {
+            "kind": "clipped-text",
+            "detail": "button \"Về quản lý thiết bị\""
+          }
+        ],
+        "375x812": [
+          {
+            "kind": "clipped-text",
+            "detail": "button \"Về quản lý thiết bị\""
+          }
+        ],
+        "390x844": [
+          {
+            "kind": "clipped-text",
+            "detail": "button \"Về quản lý thiết bị\""
+          }
+        ],
+        "768x1024": [
+          {
+            "kind": "clipped-text",
+            "detail": "button \"Về quản lý thiết bị\""
+          }
+        ],
+        "430x932": [
+          {
+            "kind": "clipped-text",
+            "detail": "button \"Về quản lý thiết bị\""
+          }
+        ],
+        "412x915": [
+          {
+            "kind": "clipped-text",
+            "detail": "button \"Về quản lý thiết bị\""
+          }
+        ],
+        "1440x900": [
+          {
+            "kind": "clipped-text",
+            "detail": "button \"Về quản lý thiết bị\""
+          }
+        ],
+        "320x568@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "button \"Về quản lý thiết bị\""
+          }
+        ],
+        "390x844@xlarge": [
+          {
+            "kind": "clipped-text",
+            "detail": "button \"Về quản lý thiết bị\""
+          }
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/devices/firmware",
+      "stitchHeight": 884
+    },
+    "21a": {
+      "id": "21a",
+      "name": "Quản lý chia sẻ dữ liệu",
+      "stitch": "21a._qu_n_l_chia_s_d_li_u_data_sharing",
+      "route": "/settings/privacy/sharing",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1139,
+      "pending": false,
+      "finalUrl": "/settings/privacy/sharing",
+      "stitchHeight": 884
+    },
+    "21b": {
+      "id": "21b",
+      "name": "Lịch sử truy cập dữ liệu",
+      "stitch": "21b._l_ch_s_truy_c_p_d_li_u_access_history",
+      "route": "/settings/privacy/history",
+      "viewports": {
+        "360x800": [],
+        "320x568": [],
+        "375x812": [],
+        "390x844": [],
+        "768x1024": [],
+        "430x932": [],
+        "412x915": [],
+        "1440x900": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/settings/privacy/history",
+      "stitchHeight": 884
+    }
+  }
+}

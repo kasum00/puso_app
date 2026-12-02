@@ -11,7 +11,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint src",
     "test:e2e": "playwright test",
-    "format": "prettier --write src"
+    "format": "prettier --write src",
+    "icons:subset": "python scripts/fonts/subset_icons.py node_modules/material-symbols/material-symbols-outlined.woff2 src/assets/fonts/material-symbols-outlined-subset.woff2 .",
+    "audit:visual": "node scripts/visual-audit.mjs"
   },
   "keywords": [],
   "author": "",

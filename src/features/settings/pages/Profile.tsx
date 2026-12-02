@@ -7,6 +7,8 @@ import { useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import { USER } from '@/constants/seed'
 import { useUi } from '@/stores/ui'
+import { useChat } from '@/stores/chat'
+import { useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
 function Item({ icon, title, sub, to }: { icon: string; title: string; sub?: ReactNode; to: string }) {
@@ -22,6 +24,7 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="flex flex-col gap-3"><h2 className="font-title text-title-lg">{title}</h2><div className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle overflow-hidden">{children}</div></section>
 )
 export default function Profile() {
+  const qc = useQueryClient() // đăng xuất: xóa toàn bộ dữ liệu sức khỏe đã cache để người dùng sau không thấy
   const nav = useNavigate()
   const devices = useSvc(['devices'], () => services.device.list())
   const consents = useSvc(['consents'], () => services.consent.list())
@@ -51,7 +54,7 @@ export default function Profile() {
           <Item icon="accessibility_new" title="Trợ năng" to="/settings/accessibility" sub={a11y} />
           <Item icon="help" title="Trung tâm hỗ trợ" to="/help" />
         </Group>
-        <Button variant="outline" icon="logout" full onClick={async () => { await services.auth.logout(); nav('/welcome', { replace: true }) }}>Đăng xuất</Button>
+        <Button variant="outline" icon="logout" full onClick={async () => { await services.auth.logout(); qc.clear(); useChat.getState().clear(); useUi.getState().setActiveMember('self'); nav('/welcome', { replace: true }) }}>Đăng xuất</Button>
       </main>
     </>
   )

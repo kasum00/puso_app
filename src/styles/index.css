@@ -2,7 +2,8 @@
 @import '@fontsource/be-vietnam-pro/500.css';
 @import '@fontsource/be-vietnam-pro/600.css';
 @import '@fontsource/be-vietnam-pro/700.css';
-@import 'material-symbols/outlined.css';
+/* Material Symbols Outlined — bản rút gọn chỉ gồm icon được dùng (scripts/fonts/subset_icons.py). wght 400 / GRAD 0 / opsz 24, giữ trục FILL. */
+@font-face { font-family: 'Material Symbols Outlined'; font-style: normal; font-weight: 400; font-display: block; src: url('../assets/fonts/material-symbols-outlined-subset.woff2') format('woff2'); }
 
 @tailwind base;
 @tailwind components;
@@ -15,7 +16,7 @@
   button, a { -webkit-tap-highlight-color: transparent; }
 }
 @layer components {
-  .material-symbols-outlined { font-family: 'Material Symbols Outlined'; font-weight: normal; font-style: normal; line-height: 1; display: inline-block; width: 1em; height: 1em; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 400; }
+  .material-symbols-outlined { font-size: 1.5rem; letter-spacing: normal; text-transform: none; word-wrap: normal; -webkit-font-smoothing: antialiased; font-feature-settings: 'liga'; font-family: 'Material Symbols Outlined'; font-weight: normal; font-style: normal; line-height: 1; display: inline-block; width: 1em; height: 1em; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 400; }
   .icon-filled { font-variation-settings: 'FILL' 1, 'wght' 400; }
   .skeleton { @apply bg-missing-surface rounded-md animate-pulse; }
   .screen-enter { animation: screen-in 240ms cubic-bezier(0.2, 0, 0, 1); }

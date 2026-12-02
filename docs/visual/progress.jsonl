@@ -1,0 +1,825 @@
+{"job":"320x568","id":"01","ok":true,"url":"/welcome","finalUrl":"/welcome","issues":[],"errors":[],"ms":3385}
+{"job":"360x800","id":"01","ok":true,"url":"/welcome","finalUrl":"/welcome","issues":[],"errors":[],"ms":3371}
+{"job":"375x812","id":"01","ok":true,"url":"/welcome","finalUrl":"/welcome","issues":[],"errors":[],"ms":3401}
+{"job":"base","id":"01","ok":true,"url":"/welcome","finalUrl":"/welcome","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":3526}
+{"job":"320x568","id":"02","ok":true,"url":"/login","finalUrl":"/login","issues":[],"errors":[],"ms":1330}
+{"job":"360x800","id":"02","ok":true,"url":"/login","finalUrl":"/login","issues":[],"errors":[],"ms":1330}
+{"job":"375x812","id":"02","ok":true,"url":"/login","finalUrl":"/login","issues":[],"errors":[],"ms":1353}
+{"job":"base","id":"02","ok":true,"url":"/login","finalUrl":"/login","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1389}
+{"job":"320x568","id":"02a","ok":true,"url":"/register","finalUrl":"/register","issues":[],"errors":[],"ms":1320}
+{"job":"360x800","id":"02a","ok":true,"url":"/register","finalUrl":"/register","issues":[],"errors":[],"ms":1327}
+{"job":"375x812","id":"02a","ok":true,"url":"/register","finalUrl":"/register","issues":[],"errors":[],"ms":1317}
+{"job":"base","id":"02a","ok":true,"url":"/register","finalUrl":"/register","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1399}
+{"job":"320x568","id":"02b","ok":true,"url":"/register/otp","finalUrl":"/register/otp","issues":[],"errors":[],"ms":1320}
+{"job":"360x800","id":"02b","ok":true,"url":"/register/otp","finalUrl":"/register/otp","issues":[],"errors":[],"ms":1320}
+{"job":"375x812","id":"02b","ok":true,"url":"/register/otp","finalUrl":"/register/otp","issues":[],"errors":[],"ms":1318}
+{"job":"base","id":"02b","ok":true,"url":"/register/otp","finalUrl":"/register/otp","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1372}
+{"job":"320x568","id":"02c","ok":true,"url":"/onboarding/role","finalUrl":"/onboarding/role","issues":[],"errors":[],"ms":1340}
+{"job":"360x800","id":"02c","ok":true,"url":"/onboarding/role","finalUrl":"/onboarding/role","issues":[],"errors":[],"ms":1328}
+{"job":"375x812","id":"02c","ok":true,"url":"/onboarding/role","finalUrl":"/onboarding/role","issues":[],"errors":[],"ms":1351}
+{"job":"base","id":"02c","ok":true,"url":"/onboarding/role","finalUrl":"/onboarding/role","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1365}
+{"job":"320x568","id":"02d","ok":true,"url":"/onboarding/profile","finalUrl":"/onboarding/profile","issues":[],"errors":[],"ms":1339}
+{"job":"360x800","id":"02d","ok":true,"url":"/onboarding/profile","finalUrl":"/onboarding/profile","issues":[],"errors":[],"ms":1349}
+{"job":"375x812","id":"02d","ok":true,"url":"/onboarding/profile","finalUrl":"/onboarding/profile","issues":[],"errors":[],"ms":1333}
+{"job":"base","id":"02d","ok":true,"url":"/onboarding/profile","finalUrl":"/onboarding/profile","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1431}
+{"job":"320x568","id":"02e","ok":true,"url":"/onboarding/history","finalUrl":"/onboarding/history","issues":[],"errors":[],"ms":1311}
+{"job":"360x800","id":"02e","ok":true,"url":"/onboarding/history","finalUrl":"/onboarding/history","issues":[],"errors":[],"ms":1332}
+{"job":"375x812","id":"02e","ok":true,"url":"/onboarding/history","finalUrl":"/onboarding/history","issues":[],"errors":[],"ms":1302}
+{"job":"base","id":"02e","ok":true,"url":"/onboarding/history","finalUrl":"/onboarding/history","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1368}
+{"job":"320x568","id":"02f","ok":true,"url":"/onboarding/consent","finalUrl":"/onboarding/consent","issues":[],"errors":[],"ms":1310}
+{"job":"360x800","id":"02f","ok":true,"url":"/onboarding/consent","finalUrl":"/onboarding/consent","issues":[],"errors":[],"ms":1310}
+{"job":"375x812","id":"02f","ok":true,"url":"/onboarding/consent","finalUrl":"/onboarding/consent","issues":[],"errors":[],"ms":1309}
+{"job":"base","id":"02f","ok":true,"url":"/onboarding/consent","finalUrl":"/onboarding/consent","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1386}
+{"job":"320x568","id":"03","ok":true,"url":"/onboarding/watch","finalUrl":"/onboarding/watch","issues":[],"errors":[],"ms":1326}
+{"job":"360x800","id":"03","ok":true,"url":"/onboarding/watch","finalUrl":"/onboarding/watch","issues":[],"errors":[],"ms":1309}
+{"job":"375x812","id":"03","ok":true,"url":"/onboarding/watch","finalUrl":"/onboarding/watch","issues":[],"errors":[],"ms":1323}
+{"job":"base","id":"03","ok":true,"url":"/onboarding/watch","finalUrl":"/onboarding/watch","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1353}
+{"job":"320x568","id":"03a","ok":true,"url":"/devices/scan","finalUrl":"/devices/scan","issues":[],"errors":[],"ms":1338}
+{"job":"360x800","id":"03a","ok":true,"url":"/devices/scan","finalUrl":"/devices/scan","issues":[],"errors":[],"ms":1324}
+{"job":"375x812","id":"03a","ok":true,"url":"/devices/scan","finalUrl":"/devices/scan","issues":[],"errors":[],"ms":1335}
+{"job":"base","id":"03a","ok":true,"url":"/devices/scan","finalUrl":"/devices/scan","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1370}
+{"job":"320x568","id":"03b","ok":true,"url":"/devices/pair","finalUrl":"/devices/pair","issues":[],"errors":[],"ms":1352}
+{"job":"360x800","id":"03b","ok":true,"url":"/devices/pair","finalUrl":"/devices/pair","issues":[],"errors":[],"ms":1352}
+{"job":"375x812","id":"03b","ok":true,"url":"/devices/pair","finalUrl":"/devices/pair","issues":[],"errors":[],"ms":1361}
+{"job":"base","id":"03b","ok":true,"url":"/devices/pair","finalUrl":"/devices/pair","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1394}
+{"job":"320x568","id":"03c","ok":true,"url":"/devices/success","finalUrl":"/devices/success","issues":[],"errors":[],"ms":1336}
+{"job":"360x800","id":"03c","ok":true,"url":"/devices/success","finalUrl":"/devices/success","issues":[],"errors":[],"ms":1346}
+{"job":"375x812","id":"03c","ok":true,"url":"/devices/success","finalUrl":"/devices/success","issues":[],"errors":[],"ms":1334}
+{"job":"base","id":"03c","ok":true,"url":"/devices/success","finalUrl":"/devices/success","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1370}
+{"job":"320x568","id":"04","ok":true,"url":"/home","finalUrl":"/home","issues":[],"errors":[],"ms":1321}
+{"job":"360x800","id":"04","ok":true,"url":"/home","finalUrl":"/home","issues":[],"errors":[],"ms":1347}
+{"job":"375x812","id":"04","ok":true,"url":"/home","finalUrl":"/home","issues":[],"errors":[],"ms":1313}
+{"job":"base","id":"04","ok":true,"url":"/home","finalUrl":"/home","issues":[],"errors":[],"pageHeight":1804,"pending":false,"ms":1383}
+{"job":"320x568","id":"05","ok":true,"url":"/health","finalUrl":"/health","issues":[{"kind":"h-overflow","detail":"scrollWidth 351 > 320"},{"kind":"off-viewport","detail":"svg \"\" right=351"},{"kind":"off-viewport","detail":"path \"\" right=351"}],"errors":[],"ms":1546}
+{"job":"360x800","id":"05","ok":true,"url":"/health","finalUrl":"/health","issues":[],"errors":[],"ms":1527}
+{"job":"375x812","id":"05","ok":true,"url":"/health","finalUrl":"/health","issues":[],"errors":[],"ms":1534}
+{"job":"base","id":"05","ok":true,"url":"/health","finalUrl":"/health","issues":[],"errors":[],"pageHeight":1739,"pending":false,"ms":1590}
+{"job":"320x568","id":"06","ok":true,"url":"/health/vitals/bloodPressure","finalUrl":"/health/vitals/bloodPressure","issues":[],"errors":[],"ms":1732}
+{"job":"360x800","id":"06","ok":true,"url":"/health/vitals/bloodPressure","finalUrl":"/health/vitals/bloodPressure","issues":[],"errors":[],"ms":1735}
+{"job":"375x812","id":"06","ok":true,"url":"/health/vitals/bloodPressure","finalUrl":"/health/vitals/bloodPressure","issues":[],"errors":[],"ms":1711}
+{"job":"base","id":"06","ok":true,"url":"/health/vitals/bloodPressure","finalUrl":"/health/vitals/bloodPressure","issues":[],"errors":[],"pageHeight":1357,"pending":false,"ms":1762}
+{"job":"320x568","id":"06a","ok":true,"url":"/health/vitals/heartRate","finalUrl":"/health/vitals/heartRate","issues":[],"errors":[],"ms":1706}
+{"job":"360x800","id":"06a","ok":true,"url":"/health/vitals/heartRate","finalUrl":"/health/vitals/heartRate","issues":[],"errors":[],"ms":1700}
+{"job":"375x812","id":"06a","ok":true,"url":"/health/vitals/heartRate","finalUrl":"/health/vitals/heartRate","issues":[],"errors":[],"ms":1732}
+{"job":"base","id":"06a","ok":true,"url":"/health/vitals/heartRate","finalUrl":"/health/vitals/heartRate","issues":[],"errors":[],"pageHeight":1465,"pending":false,"ms":1767}
+{"job":"320x568","id":"06b","ok":true,"url":"/health/vitals/hrv","finalUrl":"/health/vitals/hrv","issues":[],"errors":[],"ms":1701}
+{"job":"360x800","id":"06b","ok":true,"url":"/health/vitals/hrv","finalUrl":"/health/vitals/hrv","issues":[],"errors":[],"ms":1686}
+{"job":"375x812","id":"06b","ok":true,"url":"/health/vitals/hrv","finalUrl":"/health/vitals/hrv","issues":[],"errors":[],"ms":1705}
+{"job":"base","id":"06b","ok":true,"url":"/health/vitals/hrv","finalUrl":"/health/vitals/hrv","issues":[],"errors":[],"pageHeight":1003,"pending":false,"ms":1758}
+{"job":"320x568","id":"06c","ok":true,"url":"/health/vitals/spo2","finalUrl":"/health/vitals/spo2","issues":[],"errors":[],"ms":1533}
+{"job":"360x800","id":"06c","ok":true,"url":"/health/vitals/spo2","finalUrl":"/health/vitals/spo2","issues":[],"errors":[],"ms":1547}
+{"job":"375x812","id":"06c","ok":true,"url":"/health/vitals/spo2","finalUrl":"/health/vitals/spo2","issues":[],"errors":[],"ms":1531}
+{"job":"base","id":"06c","ok":true,"url":"/health/vitals/spo2","finalUrl":"/health/vitals/spo2","issues":[],"errors":[],"pageHeight":1335,"pending":false,"ms":1558}
+{"job":"320x568","id":"06d","ok":true,"url":"/health/vitals/sleep","finalUrl":"/health/vitals/sleep","issues":[],"errors":[],"ms":1508}
+{"job":"360x800","id":"06d","ok":true,"url":"/health/vitals/sleep","finalUrl":"/health/vitals/sleep","issues":[],"errors":[],"ms":1508}
+{"job":"375x812","id":"06d","ok":true,"url":"/health/vitals/sleep","finalUrl":"/health/vitals/sleep","issues":[],"errors":[],"ms":1522}
+{"job":"base","id":"06d","ok":true,"url":"/health/vitals/sleep","finalUrl":"/health/vitals/sleep","issues":[],"errors":[],"pageHeight":1519,"pending":false,"ms":1620}
+{"job":"320x568","id":"06e","ok":true,"url":"/health/vitals/activity","finalUrl":"/health/vitals/activity","issues":[],"errors":[],"ms":1517}
+{"job":"360x800","id":"06e","ok":true,"url":"/health/vitals/activity","finalUrl":"/health/vitals/activity","issues":[],"errors":[],"ms":1516}
+{"job":"375x812","id":"06e","ok":true,"url":"/health/vitals/activity","finalUrl":"/health/vitals/activity","issues":[],"errors":[],"ms":1512}
+{"job":"base","id":"06e","ok":true,"url":"/health/vitals/activity","finalUrl":"/health/vitals/activity","issues":[],"errors":[],"pageHeight":1179,"pending":false,"ms":1583}
+{"job":"320x568","id":"07","ok":true,"url":"/health/risk","finalUrl":"/health/risk","issues":[],"errors":[],"ms":1527}
+{"job":"360x800","id":"07","ok":true,"url":"/health/risk","finalUrl":"/health/risk","issues":[],"errors":[],"ms":1528}
+{"job":"375x812","id":"07","ok":true,"url":"/health/risk","finalUrl":"/health/risk","issues":[],"errors":[],"ms":1523}
+{"job":"base","id":"07","ok":true,"url":"/health/risk","finalUrl":"/health/risk","issues":[],"errors":[],"pageHeight":1165,"pending":false,"ms":1587}
+{"job":"320x568","id":"07a","ok":true,"url":"/health/risk/factors","finalUrl":"/health/risk/factors","issues":[],"errors":[],"ms":1518}
+{"job":"360x800","id":"07a","ok":true,"url":"/health/risk/factors","finalUrl":"/health/risk/factors","issues":[],"errors":[],"ms":1521}
+{"job":"375x812","id":"07a","ok":true,"url":"/health/risk/factors","finalUrl":"/health/risk/factors","issues":[],"errors":[],"ms":1527}
+{"job":"base","id":"07a","ok":true,"url":"/health/risk/factors","finalUrl":"/health/risk/factors","issues":[],"errors":[],"pageHeight":995,"pending":false,"ms":1575}
+{"job":"320x568","id":"08","ok":true,"url":"/ai","finalUrl":"/ai","issues":[],"errors":[],"ms":1338}
+{"job":"360x800","id":"08","ok":true,"url":"/ai","finalUrl":"/ai","issues":[],"errors":[],"ms":1321}
+{"job":"375x812","id":"08","ok":true,"url":"/ai","finalUrl":"/ai","issues":[],"errors":[],"ms":1317}
+{"job":"base","id":"08","ok":true,"url":"/ai","finalUrl":"/ai","issues":[],"errors":[],"pageHeight":846,"pending":false,"ms":1361}
+{"job":"360x800","id":"08a","ok":true,"url":"/ai/conversation","finalUrl":"/ai/conversation","issues":[{"kind":"under-nav","detail":"button \"send\""}],"errors":[],"ms":1336}
+{"job":"320x568","id":"08a","ok":true,"url":"/ai/conversation","finalUrl":"/ai/conversation","issues":[{"kind":"under-nav","detail":"button \"send\""}],"errors":[],"ms":1337}
+{"job":"375x812","id":"08a","ok":true,"url":"/ai/conversation","finalUrl":"/ai/conversation","issues":[{"kind":"under-nav","detail":"button \"send\""}],"errors":[],"ms":1344}
+{"job":"base","id":"08a","ok":true,"url":"/ai/conversation","finalUrl":"/ai/conversation","issues":[{"kind":"under-nav","detail":"button \"send\""}],"errors":[],"pageHeight":844,"pending":false,"ms":1369}
+{"job":"360x800","id":"09","ok":true,"url":"/alerts","finalUrl":"/alerts","issues":[],"errors":[],"ms":1500}
+{"job":"320x568","id":"09","ok":true,"url":"/alerts","finalUrl":"/alerts","issues":[],"errors":[],"ms":1514}
+{"job":"375x812","id":"09","ok":true,"url":"/alerts","finalUrl":"/alerts","issues":[],"errors":[],"ms":1518}
+{"job":"base","id":"09","ok":true,"url":"/alerts","finalUrl":"/alerts","issues":[],"errors":[],"pageHeight":946,"pending":false,"ms":1574}
+{"job":"320x568","id":"10","ok":true,"url":"/alerts/al-bp-father","finalUrl":"/alerts/al-bp-father","issues":[],"errors":[],"ms":1887}
+{"job":"360x800","id":"10","ok":true,"url":"/alerts/al-bp-father","finalUrl":"/alerts/al-bp-father","issues":[],"errors":[],"ms":1901}
+{"job":"375x812","id":"10","ok":true,"url":"/alerts/al-bp-father","finalUrl":"/alerts/al-bp-father","issues":[],"errors":[],"ms":1895}
+{"job":"base","id":"10","ok":true,"url":"/alerts/al-bp-father","finalUrl":"/alerts/al-bp-father","issues":[],"errors":[],"pageHeight":1240,"pending":false,"ms":1958}
+{"job":"360x800","id":"11","ok":true,"url":"/family","finalUrl":"/family","issues":[],"errors":[],"ms":1541}
+{"job":"320x568","id":"11","ok":true,"url":"/family","finalUrl":"/family","issues":[],"errors":[],"ms":1542}
+{"job":"375x812","id":"11","ok":true,"url":"/family","finalUrl":"/family","issues":[],"errors":[],"ms":1548}
+{"job":"360x800","id":"12","ok":true,"url":"/family/father","finalUrl":"/family/father","issues":[],"errors":[],"ms":1328}
+{"job":"320x568","id":"12","ok":true,"url":"/family/father","finalUrl":"/family/father","issues":[],"errors":[],"ms":1343}
+{"job":"375x812","id":"12","ok":true,"url":"/family/father","finalUrl":"/family/father","issues":[],"errors":[],"ms":1340}
+{"job":"base","id":"11","ok":true,"url":"/family","finalUrl":"/family","issues":[],"errors":[],"pageHeight":1098,"pending":false,"ms":1604}
+{"job":"360x800","id":"12a","ok":true,"url":"/family/add","finalUrl":"/family/add","issues":[],"errors":[],"ms":1336}
+{"job":"320x568","id":"12a","ok":true,"url":"/family/add","finalUrl":"/family/add","issues":[],"errors":[],"ms":1329}
+{"job":"375x812","id":"12a","ok":true,"url":"/family/add","finalUrl":"/family/add","issues":[],"errors":[],"ms":1324}
+{"job":"base","id":"12","ok":true,"url":"/family/father","finalUrl":"/family/father","issues":[],"errors":[],"pageHeight":1433,"pending":false,"ms":1409}
+{"job":"360x800","id":"12b","ok":true,"url":"/family/invite","finalUrl":"/family/invite","issues":[],"errors":[],"ms":1350}
+{"job":"320x568","id":"12b","ok":true,"url":"/family/invite","finalUrl":"/family/invite","issues":[],"errors":[],"ms":1350}
+{"job":"375x812","id":"12b","ok":true,"url":"/family/invite","finalUrl":"/family/invite","issues":[],"errors":[],"ms":1363}
+{"job":"base","id":"12a","ok":true,"url":"/family/add","finalUrl":"/family/add","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1413}
+{"job":"360x800","id":"12c","ok":true,"url":"/family/father/permissions","finalUrl":"/family/father/permissions","issues":[],"errors":[],"ms":1337}
+{"job":"320x568","id":"12c","ok":true,"url":"/family/father/permissions","finalUrl":"/family/father/permissions","issues":[],"errors":[],"ms":1344}
+{"job":"375x812","id":"12c","ok":true,"url":"/family/father/permissions","finalUrl":"/family/father/permissions","issues":[],"errors":[],"ms":1326}
+{"job":"base","id":"12b","ok":true,"url":"/family/invite","finalUrl":"/family/invite","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1386}
+{"job":"360x800","id":"12d","ok":true,"url":"/family/tasks","finalUrl":"/family/tasks","issues":[],"errors":[],"ms":1322}
+{"job":"320x568","id":"12d","ok":true,"url":"/family/tasks","finalUrl":"/family/tasks","issues":[],"errors":[],"ms":1322}
+{"job":"375x812","id":"12d","ok":true,"url":"/family/tasks","finalUrl":"/family/tasks","issues":[],"errors":[],"ms":1317}
+{"job":"base","id":"12c","ok":true,"url":"/family/father/permissions","finalUrl":"/family/father/permissions","issues":[],"errors":[],"pageHeight":2048,"pending":false,"ms":1386}
+{"job":"360x800","id":"13","ok":true,"url":"/emergency","finalUrl":"/emergency","issues":[],"errors":[],"ms":1523}
+{"job":"320x568","id":"13","ok":true,"url":"/emergency","finalUrl":"/emergency","issues":[],"errors":[],"ms":1524}
+{"job":"375x812","id":"13","ok":true,"url":"/emergency","finalUrl":"/emergency","issues":[],"errors":[],"ms":1527}
+{"job":"base","id":"12d","ok":true,"url":"/family/tasks","finalUrl":"/family/tasks","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1406}
+{"job":"320x568","id":"13a","ok":true,"url":"/emergency/countdown","finalUrl":"/emergency/countdown","issues":[],"errors":[],"ms":1330}
+{"job":"360x800","id":"13a","ok":true,"url":"/emergency/countdown","finalUrl":"/emergency/countdown","issues":[],"errors":[],"ms":1347}
+{"job":"375x812","id":"13a","ok":true,"url":"/emergency/countdown","finalUrl":"/emergency/countdown","issues":[],"errors":[],"ms":1335}
+{"job":"base","id":"13","ok":true,"url":"/emergency","finalUrl":"/emergency","issues":[],"errors":[],"pageHeight":977,"pending":false,"ms":1586}
+{"job":"320x568","id":"13b","ok":true,"url":"/emergency/tracking","finalUrl":"/emergency/tracking","issues":[],"errors":[],"ms":1351}
+{"job":"360x800","id":"13b","ok":true,"url":"/emergency/tracking","finalUrl":"/emergency/tracking","issues":[],"errors":[],"ms":1352}
+{"job":"375x812","id":"13b","ok":true,"url":"/emergency/tracking","finalUrl":"/emergency/tracking","issues":[],"errors":[],"ms":1330}
+{"job":"base","id":"13a","ok":true,"url":"/emergency/countdown","finalUrl":"/emergency/countdown","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1372}
+{"job":"360x800","id":"13c","ok":true,"url":"/emergency/medical-card","finalUrl":"/emergency/medical-card","issues":[],"errors":[],"ms":1509}
+{"job":"320x568","id":"13c","ok":true,"url":"/emergency/medical-card","finalUrl":"/emergency/medical-card","issues":[],"errors":[],"ms":1525}
+{"job":"375x812","id":"13c","ok":true,"url":"/emergency/medical-card","finalUrl":"/emergency/medical-card","issues":[],"errors":[],"ms":1526}
+{"job":"base","id":"13b","ok":true,"url":"/emergency/tracking","finalUrl":"/emergency/tracking","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1351}
+{"job":"360x800","id":"14","ok":true,"url":"/care","finalUrl":"/care","issues":[],"errors":[],"ms":1346}
+{"job":"320x568","id":"14","ok":true,"url":"/care","finalUrl":"/care","issues":[],"errors":[],"ms":1339}
+{"job":"375x812","id":"14","ok":true,"url":"/care","finalUrl":"/care","issues":[],"errors":[],"ms":1343}
+{"job":"base","id":"13c","ok":true,"url":"/emergency/medical-card","finalUrl":"/emergency/medical-card","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1534}
+{"job":"320x568","id":"15","ok":true,"url":"/care/hospitals","finalUrl":"/care/hospitals","issues":[{"kind":"clipped-text","detail":"span \"Tìm bệnh viện hoặc phòng khám\""},{"kind":"off-viewport","detail":"button \"Thần kinh\" right=330"}],"errors":[],"ms":1513}
+{"job":"360x800","id":"15","ok":true,"url":"/care/hospitals","finalUrl":"/care/hospitals","issues":[{"kind":"clipped-text","detail":"span \"Tìm bệnh viện hoặc phòng khám\""}],"errors":[],"ms":1523}
+{"job":"375x812","id":"15","ok":true,"url":"/care/hospitals","finalUrl":"/care/hospitals","issues":[{"kind":"clipped-text","detail":"span \"Tìm bệnh viện hoặc phòng khám\""}],"errors":[],"ms":1532}
+{"job":"base","id":"14","ok":true,"url":"/care","finalUrl":"/care","issues":[],"errors":[],"pageHeight":1254,"pending":false,"ms":1387}
+{"job":"360x800","id":"15a","ok":true,"url":"/care/hospitals/hosp-ydp","finalUrl":"/care/hospitals/hosp-ydp","issues":[],"errors":[],"ms":1528}
+{"job":"320x568","id":"15a","ok":true,"url":"/care/hospitals/hosp-ydp","finalUrl":"/care/hospitals/hosp-ydp","issues":[],"errors":[],"ms":1529}
+{"job":"375x812","id":"15a","ok":true,"url":"/care/hospitals/hosp-ydp","finalUrl":"/care/hospitals/hosp-ydp","issues":[],"errors":[],"ms":1517}
+{"job":"base","id":"15","ok":true,"url":"/care/hospitals","finalUrl":"/care/hospitals","issues":[{"kind":"clipped-text","detail":"span \"Tìm bệnh viện hoặc phòng khám\""}],"errors":[],"pageHeight":844,"pending":false,"ms":1568}
+{"job":"320x568","id":"15b","ok":true,"url":"/care/doctors","finalUrl":"/care/doctors","issues":[{"kind":"clipped-text","detail":"span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""}],"errors":[],"ms":1517}
+{"job":"360x800","id":"15b","ok":true,"url":"/care/doctors","finalUrl":"/care/doctors","issues":[{"kind":"clipped-text","detail":"span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""}],"errors":[],"ms":1519}
+{"job":"375x812","id":"15b","ok":true,"url":"/care/doctors","finalUrl":"/care/doctors","issues":[{"kind":"clipped-text","detail":"span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""}],"errors":[],"ms":1542}
+{"job":"base","id":"15a","ok":true,"url":"/care/hospitals/hosp-ydp","finalUrl":"/care/hospitals/hosp-ydp","issues":[],"errors":[],"pageHeight":858,"pending":false,"ms":1562}
+{"job":"320x568","id":"15c","ok":true,"url":"/care/doctors/doc-nam","finalUrl":"/care/doctors/doc-nam","issues":[],"errors":[],"ms":1346}
+{"job":"360x800","id":"15c","ok":true,"url":"/care/doctors/doc-nam","finalUrl":"/care/doctors/doc-nam","issues":[],"errors":[],"ms":1362}
+{"job":"375x812","id":"15c","ok":true,"url":"/care/doctors/doc-nam","finalUrl":"/care/doctors/doc-nam","issues":[],"errors":[],"ms":1337}
+{"job":"base","id":"15b","ok":true,"url":"/care/doctors","finalUrl":"/care/doctors","issues":[{"kind":"clipped-text","detail":"span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""}],"errors":[],"pageHeight":844,"pending":false,"ms":1544}
+{"job":"360x800","id":"15d","ok":true,"url":"/appointments/new/doc-nam","finalUrl":"/appointments/new/doc-nam","issues":[{"kind":"off-viewport","detail":"button \"Thứ 308/12\" right=432"},{"kind":"off-viewport","detail":"span \"Thứ 3\" right=411"},{"kind":"off-viewport","detail":"span \"08/12\" right=418"},{"kind":"off-viewport","detail":"button \"Thứ 409/12\" right=516"},{"kind":"off-viewport","detail":"span \"Thứ 4\" right=495"},{"kind":"off-viewport","detail":"span \"09/12\" right=502"},{"kind":"off-viewport","detail":"button \"Thứ 510/12\" right=600"},{"kind":"off-viewport","detail":"span \"Thứ 5\" right=579"},{"kind":"off-viewport","detail":"span \"10/12\" right=584"},{"kind":"off-viewport","detail":"button \"Thứ 611/12\" right=684"},{"kind":"off-viewport","detail":"span \"Thứ 6\" right=663"},{"kind":"off-viewport","detail":"span \"11/12\" right=665"}],"errors":[],"ms":1324}
+{"job":"320x568","id":"15d","ok":true,"url":"/appointments/new/doc-nam","finalUrl":"/appointments/new/doc-nam","issues":[{"kind":"off-viewport","detail":"button \"Thứ 207/12\" right=348"},{"kind":"off-viewport","detail":"span \"Thứ 2\" right=327"},{"kind":"off-viewport","detail":"span \"07/12\" right=333"},{"kind":"off-viewport","detail":"button \"Thứ 308/12\" right=432"},{"kind":"off-viewport","detail":"span \"Thứ 3\" right=411"},{"kind":"off-viewport","detail":"span \"08/12\" right=418"},{"kind":"off-viewport","detail":"button \"Thứ 409/12\" right=516"},{"kind":"off-viewport","detail":"span \"Thứ 4\" right=495"},{"kind":"off-viewport","detail":"span \"09/12\" right=502"},{"kind":"off-viewport","detail":"button \"Thứ 510/12\" right=600"},{"kind":"off-viewport","detail":"span \"Thứ 5\" right=579"},{"kind":"off-viewport","detail":"span \"10/12\" right=584"}],"errors":[],"ms":1342}
+{"job":"375x812","id":"15d","ok":true,"url":"/appointments/new/doc-nam","finalUrl":"/appointments/new/doc-nam","issues":[{"kind":"off-viewport","detail":"button \"Thứ 308/12\" right=432"},{"kind":"off-viewport","detail":"span \"Thứ 3\" right=411"},{"kind":"off-viewport","detail":"span \"08/12\" right=418"},{"kind":"off-viewport","detail":"button \"Thứ 409/12\" right=516"},{"kind":"off-viewport","detail":"span \"Thứ 4\" right=495"},{"kind":"off-viewport","detail":"span \"09/12\" right=502"},{"kind":"off-viewport","detail":"button \"Thứ 510/12\" right=600"},{"kind":"off-viewport","detail":"span \"Thứ 5\" right=579"},{"kind":"off-viewport","detail":"span \"10/12\" right=584"},{"kind":"off-viewport","detail":"button \"Thứ 611/12\" right=684"},{"kind":"off-viewport","detail":"span \"Thứ 6\" right=663"},{"kind":"off-viewport","detail":"span \"11/12\" right=665"}],"errors":[],"ms":1348}
+{"job":"base","id":"15c","ok":true,"url":"/care/doctors/doc-nam","finalUrl":"/care/doctors/doc-nam","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1391}
+{"job":"360x800","id":"15e","ok":true,"url":"/appointments/apt-father-cardio/confirmation","finalUrl":"/appointments/apt-father-cardio/confirmation","issues":[],"errors":[],"ms":1725}
+{"job":"320x568","id":"15e","ok":true,"url":"/appointments/apt-father-cardio/confirmation","finalUrl":"/appointments/apt-father-cardio/confirmation","issues":[],"errors":[],"ms":1738}
+{"job":"375x812","id":"15e","ok":true,"url":"/appointments/apt-father-cardio/confirmation","finalUrl":"/appointments/apt-father-cardio/confirmation","issues":[],"errors":[],"ms":1713}
+{"job":"base","id":"15d","ok":true,"url":"/appointments/new/doc-nam","finalUrl":"/appointments/new/doc-nam","issues":[{"kind":"off-viewport","detail":"button \"Thứ 308/12\" right=432"},{"kind":"off-viewport","detail":"span \"Thứ 3\" right=411"},{"kind":"off-viewport","detail":"span \"08/12\" right=418"},{"kind":"off-viewport","detail":"button \"Thứ 409/12\" right=516"},{"kind":"off-viewport","detail":"span \"Thứ 4\" right=495"},{"kind":"off-viewport","detail":"span \"09/12\" right=502"},{"kind":"off-viewport","detail":"button \"Thứ 510/12\" right=600"},{"kind":"off-viewport","detail":"span \"Thứ 5\" right=579"},{"kind":"off-viewport","detail":"span \"10/12\" right=584"},{"kind":"off-viewport","detail":"button \"Thứ 611/12\" right=684"},{"kind":"off-viewport","detail":"span \"Thứ 6\" right=663"},{"kind":"off-viewport","detail":"span \"11/12\" right=665"}],"errors":[],"pageHeight":844,"pending":false,"ms":1396}
+{"job":"360x800","id":"15f","ok":true,"url":"/appointments","finalUrl":"/appointments","issues":[],"errors":[],"ms":1333}
+{"job":"320x568","id":"15f","ok":true,"url":"/appointments","finalUrl":"/appointments","issues":[],"errors":[],"ms":1316}
+{"job":"375x812","id":"15f","ok":true,"url":"/appointments","finalUrl":"/appointments","issues":[],"errors":[],"ms":1345}
+{"job":"base","id":"15e","ok":true,"url":"/appointments/apt-father-cardio/confirmation","finalUrl":"/appointments/apt-father-cardio/confirmation","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1785}
+{"job":"360x800","id":"16","ok":true,"url":"/plan","finalUrl":"/plan","issues":[],"errors":[],"ms":1518}
+{"job":"320x568","id":"16","ok":true,"url":"/plan","finalUrl":"/plan","issues":[],"errors":[],"ms":1536}
+{"job":"375x812","id":"16","ok":true,"url":"/plan","finalUrl":"/plan","issues":[],"errors":[],"ms":1537}
+{"job":"base","id":"15f","ok":true,"url":"/appointments","finalUrl":"/appointments","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1373}
+{"job":"360x800","id":"16a","ok":true,"url":"/plan/goals","finalUrl":"/plan/goals","issues":[],"errors":[],"ms":1340}
+{"job":"320x568","id":"16a","ok":true,"url":"/plan/goals","finalUrl":"/plan/goals","issues":[],"errors":[],"ms":1357}
+{"job":"375x812","id":"16a","ok":true,"url":"/plan/goals","finalUrl":"/plan/goals","issues":[],"errors":[],"ms":1334}
+{"job":"base","id":"16","ok":true,"url":"/plan","finalUrl":"/plan","issues":[],"errors":[],"pageHeight":921,"pending":false,"ms":1577}
+{"job":"360x800","id":"16b","ok":true,"url":"/plan/weekly","finalUrl":"/plan/weekly","issues":[{"kind":"clipped-text","detail":"span \"Đạt mục tiêu\""},{"kind":"clipped-text","detail":"span \"Chưa đạt mục tiêu\""}],"errors":[],"ms":1313}
+{"job":"320x568","id":"16b","ok":true,"url":"/plan/weekly","finalUrl":"/plan/weekly","issues":[{"kind":"clipped-text","detail":"span \"Đạt mục tiêu\""},{"kind":"clipped-text","detail":"span \"Chưa đạt mục tiêu\""}],"errors":[],"ms":1321}
+{"job":"375x812","id":"16b","ok":true,"url":"/plan/weekly","finalUrl":"/plan/weekly","issues":[{"kind":"clipped-text","detail":"span \"Đạt mục tiêu\""},{"kind":"clipped-text","detail":"span \"Chưa đạt mục tiêu\""}],"errors":[],"ms":1311}
+{"job":"base","id":"16a","ok":true,"url":"/plan/goals","finalUrl":"/plan/goals","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1383}
+{"job":"360x800","id":"17","ok":true,"url":"/prevention","finalUrl":"/prevention","issues":[],"errors":[],"ms":1327}
+{"job":"320x568","id":"17","ok":true,"url":"/prevention","finalUrl":"/prevention","issues":[],"errors":[],"ms":1320}
+{"job":"375x812","id":"17","ok":true,"url":"/prevention","finalUrl":"/prevention","issues":[],"errors":[],"ms":1328}
+{"job":"base","id":"16b","ok":true,"url":"/plan/weekly","finalUrl":"/plan/weekly","issues":[{"kind":"clipped-text","detail":"span \"Đạt mục tiêu\""},{"kind":"clipped-text","detail":"span \"Chưa đạt mục tiêu\""}],"errors":[],"pageHeight":844,"pending":false,"ms":1384}
+{"job":"360x800","id":"17a","ok":true,"url":"/prevention/enroll","finalUrl":"/prevention/enroll","issues":[],"errors":[],"ms":1340}
+{"job":"320x568","id":"17a","ok":true,"url":"/prevention/enroll","finalUrl":"/prevention/enroll","issues":[],"errors":[],"ms":1323}
+{"job":"375x812","id":"17a","ok":true,"url":"/prevention/enroll","finalUrl":"/prevention/enroll","issues":[],"errors":[],"ms":1343}
+{"job":"base","id":"17","ok":true,"url":"/prevention","finalUrl":"/prevention","issues":[],"errors":[],"pageHeight":1046,"pending":false,"ms":1395}
+{"job":"360x800","id":"17b","ok":true,"url":"/prevention/progress","finalUrl":"/prevention/progress","issues":[],"errors":[],"ms":1338}
+{"job":"320x568","id":"17b","ok":true,"url":"/prevention/progress","finalUrl":"/prevention/progress","issues":[],"errors":[],"ms":1337}
+{"job":"375x812","id":"17b","ok":true,"url":"/prevention/progress","finalUrl":"/prevention/progress","issues":[],"errors":[],"ms":1323}
+{"job":"base","id":"17a","ok":true,"url":"/prevention/enroll","finalUrl":"/prevention/enroll","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1397}
+{"job":"360x800","id":"18","ok":true,"url":"/records","finalUrl":"/records","issues":[{"kind":"clipped-text","detail":"span \"Tìm trong hồ sơ\""},{"kind":"off-viewport","detail":"button \"Thiết bị đo\" right=449"}],"errors":[],"ms":1320}
+{"job":"320x568","id":"18","ok":true,"url":"/records","finalUrl":"/records","issues":[{"kind":"clipped-text","detail":"span \"Tìm trong hồ sơ\""},{"kind":"off-viewport","detail":"button \"Đơn thuốc\" right=333"},{"kind":"off-viewport","detail":"button \"Thiết bị đo\" right=449"}],"errors":[],"ms":1319}
+{"job":"375x812","id":"18","ok":true,"url":"/records","finalUrl":"/records","issues":[{"kind":"clipped-text","detail":"span \"Tìm trong hồ sơ\""},{"kind":"off-viewport","detail":"button \"Thiết bị đo\" right=449"}],"errors":[],"ms":1316}
+{"job":"base","id":"17b","ok":true,"url":"/prevention/progress","finalUrl":"/prevention/progress","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1374}
+{"job":"360x800","id":"18a","ok":true,"url":"/records/rec-lab-1018","finalUrl":"/records/rec-lab-1018","issues":[],"errors":[],"ms":1530}
+{"job":"320x568","id":"18a","ok":true,"url":"/records/rec-lab-1018","finalUrl":"/records/rec-lab-1018","issues":[],"errors":[],"ms":1552}
+{"job":"375x812","id":"18a","ok":true,"url":"/records/rec-lab-1018","finalUrl":"/records/rec-lab-1018","issues":[],"errors":[],"ms":1547}
+{"job":"base","id":"18","ok":true,"url":"/records","finalUrl":"/records","issues":[{"kind":"clipped-text","detail":"span \"Tìm trong hồ sơ\""},{"kind":"off-viewport","detail":"button \"Thiết bị đo\" right=449"}],"errors":[],"pageHeight":844,"pending":false,"ms":1382}
+{"job":"360x800","id":"18b","ok":true,"url":"/records/upload","finalUrl":"/records/upload","issues":[],"errors":[],"ms":1335}
+{"job":"320x568","id":"18b","ok":true,"url":"/records/upload","finalUrl":"/records/upload","issues":[],"errors":[],"ms":1322}
+{"job":"375x812","id":"18b","ok":true,"url":"/records/upload","finalUrl":"/records/upload","issues":[],"errors":[],"ms":1315}
+{"job":"360x800","id":"18c","ok":true,"url":"/reports/share","finalUrl":"/reports/share","issues":[],"errors":[],"ms":1309}
+{"job":"320x568","id":"18c","ok":true,"url":"/reports/share","finalUrl":"/reports/share","issues":[],"errors":[],"ms":1315}
+{"job":"375x812","id":"18c","ok":true,"url":"/reports/share","finalUrl":"/reports/share","issues":[],"errors":[],"ms":1315}
+{"job":"base","id":"18a","ok":true,"url":"/records/rec-lab-1018","finalUrl":"/records/rec-lab-1018","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1618}
+{"job":"360x800","id":"19","ok":true,"url":"/devices","finalUrl":"/devices","issues":[],"errors":[],"ms":1524}
+{"job":"base","id":"18b","ok":true,"url":"/records/upload","finalUrl":"/records/upload","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1383}
+{"job":"320x568","id":"19","ok":true,"url":"/devices","finalUrl":"/devices","issues":[],"errors":[],"ms":1538}
+{"job":"375x812","id":"19","ok":true,"url":"/devices","finalUrl":"/devices","issues":[],"errors":[],"ms":1518}
+{"job":"360x800","id":"19a","ok":true,"url":"/devices/diagnostics","finalUrl":"/devices/diagnostics","issues":[],"errors":[],"ms":1317}
+{"job":"320x568","id":"19a","ok":true,"url":"/devices/diagnostics","finalUrl":"/devices/diagnostics","issues":[],"errors":[],"ms":1319}
+{"job":"375x812","id":"19a","ok":true,"url":"/devices/diagnostics","finalUrl":"/devices/diagnostics","issues":[],"errors":[],"ms":1332}
+{"job":"base","id":"18c","ok":true,"url":"/reports/share","finalUrl":"/reports/share","issues":[],"errors":[],"pageHeight":964,"pending":false,"ms":1431}
+{"job":"360x800","id":"19b","ok":true,"url":"/devices/firmware","finalUrl":"/devices/firmware","issues":[{"kind":"clipped-text","detail":"button \"Về quản lý thiết bị\""}],"errors":[],"ms":1513}
+{"job":"320x568","id":"19b","ok":true,"url":"/devices/firmware","finalUrl":"/devices/firmware","issues":[{"kind":"clipped-text","detail":"button \"Về quản lý thiết bị\""}],"errors":[],"ms":1498}
+{"job":"375x812","id":"19b","ok":true,"url":"/devices/firmware","finalUrl":"/devices/firmware","issues":[{"kind":"clipped-text","detail":"button \"Về quản lý thiết bị\""}],"errors":[],"ms":1507}
+{"job":"base","id":"19","ok":true,"url":"/devices","finalUrl":"/devices","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1548}
+{"job":"360x800","id":"20","ok":true,"url":"/profile","finalUrl":"/profile","issues":[],"errors":[],"ms":1314}
+{"job":"320x568","id":"20","ok":true,"url":"/profile","finalUrl":"/profile","issues":[],"errors":[],"ms":1326}
+{"job":"375x812","id":"20","ok":true,"url":"/profile","finalUrl":"/profile","issues":[],"errors":[],"ms":1318}
+{"job":"base","id":"19a","ok":true,"url":"/devices/diagnostics","finalUrl":"/devices/diagnostics","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1389}
+{"job":"360x800","id":"21","ok":true,"url":"/settings/privacy","finalUrl":"/settings/privacy","issues":[],"errors":[],"ms":1333}
+{"job":"320x568","id":"21","ok":true,"url":"/settings/privacy","finalUrl":"/settings/privacy","issues":[],"errors":[],"ms":1320}
+{"job":"375x812","id":"21","ok":true,"url":"/settings/privacy","finalUrl":"/settings/privacy","issues":[],"errors":[],"ms":1317}
+{"job":"base","id":"19b","ok":true,"url":"/devices/firmware","finalUrl":"/devices/firmware","issues":[{"kind":"clipped-text","detail":"button \"Về quản lý thiết bị\""}],"errors":[],"pageHeight":844,"pending":false,"ms":1547}
+{"job":"360x800","id":"21a","ok":true,"url":"/settings/privacy/sharing","finalUrl":"/settings/privacy/sharing","issues":[],"errors":[],"ms":1313}
+{"job":"320x568","id":"21a","ok":true,"url":"/settings/privacy/sharing","finalUrl":"/settings/privacy/sharing","issues":[],"errors":[],"ms":1308}
+{"job":"375x812","id":"21a","ok":true,"url":"/settings/privacy/sharing","finalUrl":"/settings/privacy/sharing","issues":[],"errors":[],"ms":1304}
+{"job":"base","id":"20","ok":true,"url":"/profile","finalUrl":"/profile","issues":[],"errors":[],"pageHeight":1150,"pending":false,"ms":1364}
+{"job":"360x800","id":"21b","ok":true,"url":"/settings/privacy/history","finalUrl":"/settings/privacy/history","issues":[],"errors":[],"ms":1483}
+{"job":"320x568","id":"21b","ok":true,"url":"/settings/privacy/history","finalUrl":"/settings/privacy/history","issues":[],"errors":[],"ms":1502}
+{"job":"375x812","id":"21b","ok":true,"url":"/settings/privacy/history","finalUrl":"/settings/privacy/history","issues":[],"errors":[],"ms":1499}
+{"job":"base","id":"21","ok":true,"url":"/settings/privacy","finalUrl":"/settings/privacy","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1345}
+{"job":"360x800","id":"22","ok":true,"url":"/notifications","finalUrl":"/notifications","issues":[{"kind":"off-viewport","detail":"button \"Thiết bị\" right=437"}],"errors":[],"ms":1495}
+{"job":"320x568","id":"22","ok":true,"url":"/notifications","finalUrl":"/notifications","issues":[{"kind":"off-viewport","detail":"button \"Lịch khám\" right=343"},{"kind":"off-viewport","detail":"button \"Thiết bị\" right=437"}],"errors":[],"ms":1499}
+{"job":"375x812","id":"22","ok":true,"url":"/notifications","finalUrl":"/notifications","issues":[{"kind":"off-viewport","detail":"button \"Thiết bị\" right=437"}],"errors":[],"ms":1512}
+{"job":"base","id":"21a","ok":true,"url":"/settings/privacy/sharing","finalUrl":"/settings/privacy/sharing","issues":[],"errors":[],"pageHeight":1139,"pending":false,"ms":1371}
+{"job":"360x800","id":"23","ok":true,"url":"/settings/accessibility","finalUrl":"/settings/accessibility","issues":[],"errors":[],"ms":1332}
+{"job":"320x568","id":"23","ok":true,"url":"/settings/accessibility","finalUrl":"/settings/accessibility","issues":[],"errors":[],"ms":1318}
+{"job":"375x812","id":"23","ok":true,"url":"/settings/accessibility","finalUrl":"/settings/accessibility","issues":[],"errors":[],"ms":1334}
+{"job":"base","id":"21b","ok":true,"url":"/settings/privacy/history","finalUrl":"/settings/privacy/history","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1620}
+{"job":"360x800","id":"24","ok":true,"url":"/settings/subscription","finalUrl":"/settings/subscription","issues":[],"errors":[],"ms":1314}
+{"job":"320x568","id":"24","ok":true,"url":"/settings/subscription","finalUrl":"/settings/subscription","issues":[],"errors":[],"ms":1313}
+{"job":"375x812","id":"24","ok":true,"url":"/settings/subscription","finalUrl":"/settings/subscription","issues":[],"errors":[],"ms":1326}
+{"job":"base","id":"22","ok":true,"url":"/notifications","finalUrl":"/notifications","issues":[{"kind":"off-viewport","detail":"button \"Thiết bị\" right=437"}],"errors":[],"pageHeight":844,"pending":false,"ms":1555}
+{"job":"360x800","id":"25","ok":true,"url":"/help","finalUrl":"/help","issues":[{"kind":"clipped-text","detail":"span \"Tìm câu hỏi\""}],"errors":[],"ms":1339}
+{"job":"320x568","id":"25","ok":true,"url":"/help","finalUrl":"/help","issues":[{"kind":"clipped-text","detail":"span \"Tìm câu hỏi\""}],"errors":[],"ms":1325}
+{"job":"375x812","id":"25","ok":true,"url":"/help","finalUrl":"/help","issues":[{"kind":"clipped-text","detail":"span \"Tìm câu hỏi\""}],"errors":[],"ms":1318}
+{"job":"base","id":"23","ok":true,"url":"/settings/accessibility","finalUrl":"/settings/accessibility","issues":[],"errors":[],"pageHeight":1124,"pending":false,"ms":1378}
+{"job":"360x800","id":"66","ok":true,"url":"/medications","finalUrl":"/medications","issues":[],"errors":[],"ms":1515}
+{"job":"320x568","id":"66","ok":true,"url":"/medications","finalUrl":"/medications","issues":[],"errors":[],"ms":1515}
+{"job":"375x812","id":"66","ok":true,"url":"/medications","finalUrl":"/medications","issues":[],"errors":[],"ms":1517}
+{"job":"base","id":"24","ok":true,"url":"/settings/subscription","finalUrl":"/settings/subscription","issues":[],"errors":[],"pageHeight":917,"pending":false,"ms":1366}
+{"job":"360x800","id":"67","ok":true,"url":"/medications/new","finalUrl":"/medications/new","issues":[],"errors":[],"ms":1338}
+{"job":"320x568","id":"67","ok":true,"url":"/medications/new","finalUrl":"/medications/new","issues":[],"errors":[],"ms":1323}
+{"job":"375x812","id":"67","ok":true,"url":"/medications/new","finalUrl":"/medications/new","issues":[],"errors":[],"ms":1344}
+{"job":"base","id":"25","ok":true,"url":"/help","finalUrl":"/help","issues":[{"kind":"clipped-text","detail":"span \"Tìm câu hỏi\""}],"errors":[],"pageHeight":844,"pending":false,"ms":1383}
+{"job":"360x800","id":"68","ok":true,"url":"/medications/history","finalUrl":"/medications/history","issues":[],"errors":[],"ms":1335}
+{"job":"320x568","id":"68","ok":true,"url":"/medications/history","finalUrl":"/medications/history","issues":[],"errors":[],"ms":1346}
+{"job":"375x812","id":"68","ok":true,"url":"/medications/history","finalUrl":"/medications/history","issues":[],"errors":[],"ms":1313}
+{"job":"base","id":"66","ok":true,"url":"/medications","finalUrl":"/medications","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1587}
+{"job":"360x800","id":"69","ok":true,"url":"/care/providers","finalUrl":"/care/providers","issues":[],"errors":[],"ms":1323}
+{"job":"320x568","id":"69","ok":true,"url":"/care/providers","finalUrl":"/care/providers","issues":[],"errors":[],"ms":1324}
+{"job":"375x812","id":"69","ok":true,"url":"/care/providers","finalUrl":"/care/providers","issues":[],"errors":[],"ms":1330}
+{"job":"base","id":"67","ok":true,"url":"/medications/new","finalUrl":"/medications/new","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1369}
+{"job":"360x800","id":"70","ok":true,"url":"/care/providers/hosp-ydp/data-request","finalUrl":"/care/providers/hosp-ydp/data-request","issues":[],"errors":[],"ms":1499}
+{"job":"320x568","id":"70","ok":true,"url":"/care/providers/hosp-ydp/data-request","finalUrl":"/care/providers/hosp-ydp/data-request","issues":[],"errors":[],"ms":1516}
+{"job":"375x812","id":"70","ok":true,"url":"/care/providers/hosp-ydp/data-request","finalUrl":"/care/providers/hosp-ydp/data-request","issues":[],"errors":[],"ms":1505}
+{"job":"base","id":"68","ok":true,"url":"/medications/history","finalUrl":"/medications/history","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1367}
+{"job":"360x800","id":"71","ok":true,"url":"/health/manual","finalUrl":"/health/manual","issues":[],"errors":[],"ms":1511}
+{"job":"320x568","id":"71","ok":true,"url":"/health/manual","finalUrl":"/health/manual","issues":[],"errors":[],"ms":1533}
+{"job":"375x812","id":"71","ok":true,"url":"/health/manual","finalUrl":"/health/manual","issues":[],"errors":[],"ms":1498}
+{"job":"base","id":"69","ok":true,"url":"/care/providers","finalUrl":"/care/providers","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1352}
+{"job":"360x800","id":"72","ok":true,"url":"/reports/personal","finalUrl":"/reports/personal","issues":[],"errors":[],"ms":1354}
+{"job":"375x812","id":"72","ok":true,"url":"/reports/personal","finalUrl":"/reports/personal","issues":[],"errors":[],"ms":1344}
+{"job":"320x568","id":"72","ok":true,"url":"/reports/personal","finalUrl":"/reports/personal","issues":[],"errors":[],"ms":1356}
+{"job":"base","id":"70","ok":true,"url":"/care/providers/hosp-ydp/data-request","finalUrl":"/care/providers/hosp-ydp/data-request","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1581}
+{"job":"360x800","id":"73","ok":true,"url":"/reports/family","finalUrl":"/reports/family","issues":[],"errors":[],"ms":1528}
+{"job":"375x812","id":"73","ok":true,"url":"/reports/family","finalUrl":"/reports/family","issues":[],"errors":[],"ms":1508}
+{"job":"320x568","id":"73","ok":true,"url":"/reports/family","finalUrl":"/reports/family","issues":[],"errors":[],"ms":1521}
+{"job":"base","id":"71","ok":true,"url":"/health/manual","finalUrl":"/health/manual","issues":[],"errors":[],"pageHeight":898,"pending":false,"ms":1609}
+{"job":"360x800","id":"74","ok":true,"url":"/emergency/summary","finalUrl":"/emergency/summary","issues":[],"errors":[],"ms":1322}
+{"job":"375x812","id":"74","ok":true,"url":"/emergency/summary","finalUrl":"/emergency/summary","issues":[],"errors":[],"ms":1307}
+{"job":"320x568","id":"74","ok":true,"url":"/emergency/summary","finalUrl":"/emergency/summary","issues":[],"errors":[],"ms":1326}
+{"job":"base","id":"72","ok":true,"url":"/reports/personal","finalUrl":"/reports/personal","issues":[],"errors":[],"pageHeight":1270,"pending":false,"ms":1393}
+{"job":"360x800","id":"75","ok":true,"url":"/appointments/apt-father-cardio/follow-up","finalUrl":"/appointments/apt-father-cardio/follow-up","issues":[],"errors":[],"ms":1904}
+{"job":"375x812","id":"75","ok":true,"url":"/appointments/apt-father-cardio/follow-up","finalUrl":"/appointments/apt-father-cardio/follow-up","issues":[],"errors":[],"ms":1887}
+{"job":"320x568","id":"75","ok":true,"url":"/appointments/apt-father-cardio/follow-up","finalUrl":"/appointments/apt-father-cardio/follow-up","issues":[],"errors":[],"ms":1994}
+{"job":"base","id":"73","ok":true,"url":"/reports/family","finalUrl":"/reports/family","issues":[],"errors":[],"pageHeight":872,"pending":false,"ms":1568}
+{"job":"base","id":"74","ok":true,"url":"/emergency/summary","finalUrl":"/emergency/summary","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1386}
+{"job":"base","id":"75","ok":true,"url":"/appointments/apt-father-cardio/follow-up","finalUrl":"/appointments/apt-father-cardio/follow-up","issues":[],"errors":[],"pageHeight":844,"pending":false,"ms":1959}
+{"job":"412x915","id":"01","ok":true,"url":"/welcome","finalUrl":"/welcome","issues":[],"errors":[],"ms":3330}
+{"job":"768x1024","id":"01","ok":true,"url":"/welcome","finalUrl":"/welcome","issues":[],"errors":[],"ms":3292}
+{"job":"430x932","id":"01","ok":true,"url":"/welcome","finalUrl":"/welcome","issues":[],"errors":[],"ms":3368}
+{"job":"412x915","id":"02","ok":true,"url":"/login","finalUrl":"/login","issues":[],"errors":[],"ms":1327}
+{"job":"768x1024","id":"02","ok":true,"url":"/login","finalUrl":"/login","issues":[],"errors":[],"ms":1324}
+{"job":"430x932","id":"02","ok":true,"url":"/login","finalUrl":"/login","issues":[],"errors":[],"ms":1342}
+{"job":"412x915","id":"02a","ok":true,"url":"/register","finalUrl":"/register","issues":[],"errors":[],"ms":1309}
+{"job":"768x1024","id":"02a","ok":true,"url":"/register","finalUrl":"/register","issues":[],"errors":[],"ms":1309}
+{"job":"430x932","id":"02a","ok":true,"url":"/register","finalUrl":"/register","issues":[],"errors":[],"ms":1323}
+{"job":"1440x900","id":"01","ok":true,"url":"/welcome","finalUrl":"/welcome","issues":[],"errors":[],"ms":3256}
+{"job":"412x915","id":"02b","ok":true,"url":"/register/otp","finalUrl":"/register/otp","issues":[],"errors":[],"ms":1326}
+{"job":"768x1024","id":"02b","ok":true,"url":"/register/otp","finalUrl":"/register/otp","issues":[],"errors":[],"ms":1310}
+{"job":"430x932","id":"02b","ok":true,"url":"/register/otp","finalUrl":"/register/otp","issues":[],"errors":[],"ms":1323}
+{"job":"1440x900","id":"02","ok":true,"url":"/login","finalUrl":"/login","issues":[],"errors":[],"ms":1322}
+{"job":"412x915","id":"02c","ok":true,"url":"/onboarding/role","finalUrl":"/onboarding/role","issues":[],"errors":[],"ms":1322}
+{"job":"768x1024","id":"02c","ok":true,"url":"/onboarding/role","finalUrl":"/onboarding/role","issues":[],"errors":[],"ms":1317}
+{"job":"430x932","id":"02c","ok":true,"url":"/onboarding/role","finalUrl":"/onboarding/role","issues":[],"errors":[],"ms":1313}
+{"job":"1440x900","id":"02a","ok":true,"url":"/register","finalUrl":"/register","issues":[],"errors":[],"ms":1306}
+{"job":"412x915","id":"02d","ok":true,"url":"/onboarding/profile","finalUrl":"/onboarding/profile","issues":[],"errors":[],"ms":1306}
+{"job":"768x1024","id":"02d","ok":true,"url":"/onboarding/profile","finalUrl":"/onboarding/profile","issues":[],"errors":[],"ms":1305}
+{"job":"430x932","id":"02d","ok":true,"url":"/onboarding/profile","finalUrl":"/onboarding/profile","issues":[],"errors":[],"ms":1314}
+{"job":"1440x900","id":"02b","ok":true,"url":"/register/otp","finalUrl":"/register/otp","issues":[],"errors":[],"ms":1308}
+{"job":"412x915","id":"02e","ok":true,"url":"/onboarding/history","finalUrl":"/onboarding/history","issues":[],"errors":[],"ms":1308}
+{"job":"768x1024","id":"02e","ok":true,"url":"/onboarding/history","finalUrl":"/onboarding/history","issues":[],"errors":[],"ms":1321}
+{"job":"430x932","id":"02e","ok":true,"url":"/onboarding/history","finalUrl":"/onboarding/history","issues":[],"errors":[],"ms":1308}
+{"job":"1440x900","id":"02c","ok":true,"url":"/onboarding/role","finalUrl":"/onboarding/role","issues":[],"errors":[],"ms":1320}
+{"job":"412x915","id":"02f","ok":true,"url":"/onboarding/consent","finalUrl":"/onboarding/consent","issues":[],"errors":[],"ms":1307}
+{"job":"768x1024","id":"02f","ok":true,"url":"/onboarding/consent","finalUrl":"/onboarding/consent","issues":[],"errors":[],"ms":1313}
+{"job":"430x932","id":"02f","ok":true,"url":"/onboarding/consent","finalUrl":"/onboarding/consent","issues":[],"errors":[],"ms":1308}
+{"job":"1440x900","id":"02d","ok":true,"url":"/onboarding/profile","finalUrl":"/onboarding/profile","issues":[],"errors":[],"ms":1321}
+{"job":"412x915","id":"03","ok":true,"url":"/onboarding/watch","finalUrl":"/onboarding/watch","issues":[],"errors":[],"ms":1317}
+{"job":"768x1024","id":"03","ok":true,"url":"/onboarding/watch","finalUrl":"/onboarding/watch","issues":[],"errors":[],"ms":1316}
+{"job":"430x932","id":"03","ok":true,"url":"/onboarding/watch","finalUrl":"/onboarding/watch","issues":[],"errors":[],"ms":1313}
+{"job":"1440x900","id":"02e","ok":true,"url":"/onboarding/history","finalUrl":"/onboarding/history","issues":[],"errors":[],"ms":1328}
+{"job":"412x915","id":"03a","ok":true,"url":"/devices/scan","finalUrl":"/devices/scan","issues":[],"errors":[],"ms":1313}
+{"job":"768x1024","id":"03a","ok":true,"url":"/devices/scan","finalUrl":"/devices/scan","issues":[],"errors":[],"ms":1319}
+{"job":"430x932","id":"03a","ok":true,"url":"/devices/scan","finalUrl":"/devices/scan","issues":[],"errors":[],"ms":1332}
+{"job":"1440x900","id":"02f","ok":true,"url":"/onboarding/consent","finalUrl":"/onboarding/consent","issues":[],"errors":[],"ms":1316}
+{"job":"412x915","id":"03b","ok":true,"url":"/devices/pair","finalUrl":"/devices/pair","issues":[],"errors":[],"ms":1314}
+{"job":"768x1024","id":"03b","ok":true,"url":"/devices/pair","finalUrl":"/devices/pair","issues":[],"errors":[],"ms":1315}
+{"job":"430x932","id":"03b","ok":true,"url":"/devices/pair","finalUrl":"/devices/pair","issues":[],"errors":[],"ms":1320}
+{"job":"1440x900","id":"03","ok":true,"url":"/onboarding/watch","finalUrl":"/onboarding/watch","issues":[],"errors":[],"ms":1309}
+{"job":"412x915","id":"03c","ok":true,"url":"/devices/success","finalUrl":"/devices/success","issues":[],"errors":[],"ms":1309}
+{"job":"768x1024","id":"03c","ok":true,"url":"/devices/success","finalUrl":"/devices/success","issues":[],"errors":[],"ms":1304}
+{"job":"430x932","id":"03c","ok":true,"url":"/devices/success","finalUrl":"/devices/success","issues":[],"errors":[],"ms":1305}
+{"job":"1440x900","id":"03a","ok":true,"url":"/devices/scan","finalUrl":"/devices/scan","issues":[],"errors":[],"ms":1309}
+{"job":"412x915","id":"04","ok":true,"url":"/home","finalUrl":"/home","issues":[],"errors":[],"ms":1310}
+{"job":"768x1024","id":"04","ok":true,"url":"/home","finalUrl":"/home","issues":[],"errors":[],"ms":1337}
+{"job":"430x932","id":"04","ok":true,"url":"/home","finalUrl":"/home","issues":[],"errors":[],"ms":1335}
+{"job":"1440x900","id":"03b","ok":true,"url":"/devices/pair","finalUrl":"/devices/pair","issues":[],"errors":[],"ms":1321}
+{"job":"412x915","id":"05","ok":true,"url":"/health","finalUrl":"/health","issues":[],"errors":[],"ms":1543}
+{"job":"768x1024","id":"05","ok":true,"url":"/health","finalUrl":"/health","issues":[],"errors":[],"ms":1522}
+{"job":"430x932","id":"05","ok":true,"url":"/health","finalUrl":"/health","issues":[],"errors":[],"ms":1522}
+{"job":"1440x900","id":"03c","ok":true,"url":"/devices/success","finalUrl":"/devices/success","issues":[],"errors":[],"ms":1328}
+{"job":"412x915","id":"06","ok":true,"url":"/health/vitals/bloodPressure","finalUrl":"/health/vitals/bloodPressure","issues":[],"errors":[],"ms":1748}
+{"job":"768x1024","id":"06","ok":true,"url":"/health/vitals/bloodPressure","finalUrl":"/health/vitals/bloodPressure","issues":[],"errors":[],"ms":1712}
+{"job":"430x932","id":"06","ok":true,"url":"/health/vitals/bloodPressure","finalUrl":"/health/vitals/bloodPressure","issues":[],"errors":[],"ms":1747}
+{"job":"1440x900","id":"04","ok":true,"url":"/home","finalUrl":"/home","issues":[],"errors":[],"ms":1321}
+{"job":"412x915","id":"06a","ok":true,"url":"/health/vitals/heartRate","finalUrl":"/health/vitals/heartRate","issues":[],"errors":[],"ms":1728}
+{"job":"768x1024","id":"06a","ok":true,"url":"/health/vitals/heartRate","finalUrl":"/health/vitals/heartRate","issues":[],"errors":[],"ms":1738}
+{"job":"430x932","id":"06a","ok":true,"url":"/health/vitals/heartRate","finalUrl":"/health/vitals/heartRate","issues":[],"errors":[],"ms":1702}
+{"job":"1440x900","id":"05","ok":true,"url":"/health","finalUrl":"/health","issues":[],"errors":[],"ms":1535}
+{"job":"412x915","id":"06b","ok":true,"url":"/health/vitals/hrv","finalUrl":"/health/vitals/hrv","issues":[],"errors":[],"ms":1709}
+{"job":"768x1024","id":"06b","ok":true,"url":"/health/vitals/hrv","finalUrl":"/health/vitals/hrv","issues":[],"errors":[],"ms":1713}
+{"job":"430x932","id":"06b","ok":true,"url":"/health/vitals/hrv","finalUrl":"/health/vitals/hrv","issues":[],"errors":[],"ms":1711}
+{"job":"1440x900","id":"06","ok":true,"url":"/health/vitals/bloodPressure","finalUrl":"/health/vitals/bloodPressure","issues":[],"errors":[],"ms":1734}
+{"job":"412x915","id":"06c","ok":true,"url":"/health/vitals/spo2","finalUrl":"/health/vitals/spo2","issues":[],"errors":[],"ms":1524}
+{"job":"768x1024","id":"06c","ok":true,"url":"/health/vitals/spo2","finalUrl":"/health/vitals/spo2","issues":[],"errors":[],"ms":1526}
+{"job":"430x932","id":"06c","ok":true,"url":"/health/vitals/spo2","finalUrl":"/health/vitals/spo2","issues":[],"errors":[],"ms":1529}
+{"job":"1440x900","id":"06a","ok":true,"url":"/health/vitals/heartRate","finalUrl":"/health/vitals/heartRate","issues":[],"errors":[],"ms":1739}
+{"job":"412x915","id":"06d","ok":true,"url":"/health/vitals/sleep","finalUrl":"/health/vitals/sleep","issues":[],"errors":[],"ms":1522}
+{"job":"768x1024","id":"06d","ok":true,"url":"/health/vitals/sleep","finalUrl":"/health/vitals/sleep","issues":[],"errors":[],"ms":1524}
+{"job":"430x932","id":"06d","ok":true,"url":"/health/vitals/sleep","finalUrl":"/health/vitals/sleep","issues":[],"errors":[],"ms":1529}
+{"job":"1440x900","id":"06b","ok":true,"url":"/health/vitals/hrv","finalUrl":"/health/vitals/hrv","issues":[],"errors":[],"ms":1697}
+{"job":"412x915","id":"06e","ok":true,"url":"/health/vitals/activity","finalUrl":"/health/vitals/activity","issues":[],"errors":[],"ms":1519}
+{"job":"768x1024","id":"06e","ok":true,"url":"/health/vitals/activity","finalUrl":"/health/vitals/activity","issues":[],"errors":[],"ms":1503}
+{"job":"430x932","id":"06e","ok":true,"url":"/health/vitals/activity","finalUrl":"/health/vitals/activity","issues":[],"errors":[],"ms":1518}
+{"job":"1440x900","id":"06c","ok":true,"url":"/health/vitals/spo2","finalUrl":"/health/vitals/spo2","issues":[],"errors":[],"ms":1518}
+{"job":"768x1024","id":"07","ok":true,"url":"/health/risk","finalUrl":"/health/risk","issues":[],"errors":[],"ms":1536}
+{"job":"412x915","id":"07","ok":true,"url":"/health/risk","finalUrl":"/health/risk","issues":[],"errors":[],"ms":1537}
+{"job":"430x932","id":"07","ok":true,"url":"/health/risk","finalUrl":"/health/risk","issues":[],"errors":[],"ms":1532}
+{"job":"1440x900","id":"06d","ok":true,"url":"/health/vitals/sleep","finalUrl":"/health/vitals/sleep","issues":[],"errors":[],"ms":1516}
+{"job":"768x1024","id":"07a","ok":true,"url":"/health/risk/factors","finalUrl":"/health/risk/factors","issues":[],"errors":[],"ms":1527}
+{"job":"412x915","id":"07a","ok":true,"url":"/health/risk/factors","finalUrl":"/health/risk/factors","issues":[],"errors":[],"ms":1527}
+{"job":"430x932","id":"07a","ok":true,"url":"/health/risk/factors","finalUrl":"/health/risk/factors","issues":[],"errors":[],"ms":1543}
+{"job":"1440x900","id":"06e","ok":true,"url":"/health/vitals/activity","finalUrl":"/health/vitals/activity","issues":[],"errors":[],"ms":1503}
+{"job":"412x915","id":"08","ok":true,"url":"/ai","finalUrl":"/ai","issues":[],"errors":[],"ms":1355}
+{"job":"768x1024","id":"08","ok":true,"url":"/ai","finalUrl":"/ai","issues":[],"errors":[],"ms":1357}
+{"job":"430x932","id":"08","ok":true,"url":"/ai","finalUrl":"/ai","issues":[],"errors":[],"ms":1344}
+{"job":"1440x900","id":"07","ok":true,"url":"/health/risk","finalUrl":"/health/risk","issues":[],"errors":[],"ms":1536}
+{"job":"412x915","id":"08a","ok":true,"url":"/ai/conversation","finalUrl":"/ai/conversation","issues":[{"kind":"under-nav","detail":"button \"send\""}],"errors":[],"ms":1352}
+{"job":"768x1024","id":"08a","ok":true,"url":"/ai/conversation","finalUrl":"/ai/conversation","issues":[{"kind":"under-nav","detail":"button \"send\""}],"errors":[],"ms":1352}
+{"job":"430x932","id":"08a","ok":true,"url":"/ai/conversation","finalUrl":"/ai/conversation","issues":[{"kind":"under-nav","detail":"button \"send\""}],"errors":[],"ms":1343}
+{"job":"1440x900","id":"07a","ok":true,"url":"/health/risk/factors","finalUrl":"/health/risk/factors","issues":[],"errors":[],"ms":1510}
+{"job":"412x915","id":"09","ok":true,"url":"/alerts","finalUrl":"/alerts","issues":[],"errors":[],"ms":1538}
+{"job":"768x1024","id":"09","ok":true,"url":"/alerts","finalUrl":"/alerts","issues":[],"errors":[],"ms":1538}
+{"job":"430x932","id":"09","ok":true,"url":"/alerts","finalUrl":"/alerts","issues":[],"errors":[],"ms":1518}
+{"job":"1440x900","id":"08","ok":true,"url":"/ai","finalUrl":"/ai","issues":[],"errors":[],"ms":1313}
+{"job":"412x915","id":"10","ok":true,"url":"/alerts/al-bp-father","finalUrl":"/alerts/al-bp-father","issues":[],"errors":[],"ms":1892}
+{"job":"768x1024","id":"10","ok":true,"url":"/alerts/al-bp-father","finalUrl":"/alerts/al-bp-father","issues":[],"errors":[],"ms":1892}
+{"job":"430x932","id":"10","ok":true,"url":"/alerts/al-bp-father","finalUrl":"/alerts/al-bp-father","issues":[],"errors":[],"ms":1917}
+{"job":"1440x900","id":"08a","ok":true,"url":"/ai/conversation","finalUrl":"/ai/conversation","issues":[{"kind":"under-nav","detail":"button \"send\""}],"errors":[],"ms":1324}
+{"job":"768x1024","id":"11","ok":true,"url":"/family","finalUrl":"/family","issues":[],"errors":[],"ms":1532}
+{"job":"412x915","id":"11","ok":true,"url":"/family","finalUrl":"/family","issues":[],"errors":[],"ms":1533}
+{"job":"430x932","id":"11","ok":true,"url":"/family","finalUrl":"/family","issues":[],"errors":[],"ms":1522}
+{"job":"1440x900","id":"09","ok":true,"url":"/alerts","finalUrl":"/alerts","issues":[],"errors":[],"ms":1515}
+{"job":"412x915","id":"12","ok":true,"url":"/family/father","finalUrl":"/family/father","issues":[],"errors":[],"ms":1342}
+{"job":"768x1024","id":"12","ok":true,"url":"/family/father","finalUrl":"/family/father","issues":[],"errors":[],"ms":1343}
+{"job":"430x932","id":"12","ok":true,"url":"/family/father","finalUrl":"/family/father","issues":[],"errors":[],"ms":1335}
+{"job":"1440x900","id":"10","ok":true,"url":"/alerts/al-bp-father","finalUrl":"/alerts/al-bp-father","issues":[],"errors":[],"ms":1901}
+{"job":"412x915","id":"12a","ok":true,"url":"/family/add","finalUrl":"/family/add","issues":[],"errors":[],"ms":1337}
+{"job":"768x1024","id":"12a","ok":true,"url":"/family/add","finalUrl":"/family/add","issues":[],"errors":[],"ms":1348}
+{"job":"430x932","id":"12a","ok":true,"url":"/family/add","finalUrl":"/family/add","issues":[],"errors":[],"ms":1353}
+{"job":"1440x900","id":"11","ok":true,"url":"/family","finalUrl":"/family","issues":[],"errors":[],"ms":1511}
+{"job":"412x915","id":"12b","ok":true,"url":"/family/invite","finalUrl":"/family/invite","issues":[],"errors":[],"ms":1329}
+{"job":"768x1024","id":"12b","ok":true,"url":"/family/invite","finalUrl":"/family/invite","issues":[],"errors":[],"ms":1317}
+{"job":"430x932","id":"12b","ok":true,"url":"/family/invite","finalUrl":"/family/invite","issues":[],"errors":[],"ms":1328}
+{"job":"1440x900","id":"12","ok":true,"url":"/family/father","finalUrl":"/family/father","issues":[],"errors":[],"ms":1310}
+{"job":"768x1024","id":"12c","ok":true,"url":"/family/father/permissions","finalUrl":"/family/father/permissions","issues":[],"errors":[],"ms":1338}
+{"job":"412x915","id":"12c","ok":true,"url":"/family/father/permissions","finalUrl":"/family/father/permissions","issues":[],"errors":[],"ms":1339}
+{"job":"430x932","id":"12c","ok":true,"url":"/family/father/permissions","finalUrl":"/family/father/permissions","issues":[],"errors":[],"ms":1358}
+{"job":"1440x900","id":"12a","ok":true,"url":"/family/add","finalUrl":"/family/add","issues":[],"errors":[],"ms":1340}
+{"job":"768x1024","id":"12d","ok":true,"url":"/family/tasks","finalUrl":"/family/tasks","issues":[],"errors":[],"ms":1356}
+{"job":"412x915","id":"12d","ok":true,"url":"/family/tasks","finalUrl":"/family/tasks","issues":[],"errors":[],"ms":1356}
+{"job":"430x932","id":"12d","ok":true,"url":"/family/tasks","finalUrl":"/family/tasks","issues":[],"errors":[],"ms":1328}
+{"job":"1440x900","id":"12b","ok":true,"url":"/family/invite","finalUrl":"/family/invite","issues":[],"errors":[],"ms":1328}
+{"job":"768x1024","id":"13","ok":true,"url":"/emergency","finalUrl":"/emergency","issues":[],"errors":[],"ms":1514}
+{"job":"412x915","id":"13","ok":true,"url":"/emergency","finalUrl":"/emergency","issues":[],"errors":[],"ms":1561}
+{"job":"430x932","id":"13","ok":true,"url":"/emergency","finalUrl":"/emergency","issues":[],"errors":[],"ms":1510}
+{"job":"1440x900","id":"12c","ok":true,"url":"/family/father/permissions","finalUrl":"/family/father/permissions","issues":[],"errors":[],"ms":1325}
+{"job":"768x1024","id":"13a","ok":true,"url":"/emergency/countdown","finalUrl":"/emergency/countdown","issues":[],"errors":[],"ms":1331}
+{"job":"430x932","id":"13a","ok":true,"url":"/emergency/countdown","finalUrl":"/emergency/countdown","issues":[],"errors":[],"ms":1331}
+{"job":"412x915","id":"13a","ok":true,"url":"/emergency/countdown","finalUrl":"/emergency/countdown","issues":[],"errors":[],"ms":1331}
+{"job":"1440x900","id":"12d","ok":true,"url":"/family/tasks","finalUrl":"/family/tasks","issues":[],"errors":[],"ms":1316}
+{"job":"768x1024","id":"13b","ok":true,"url":"/emergency/tracking","finalUrl":"/emergency/tracking","issues":[],"errors":[],"ms":1328}
+{"job":"412x915","id":"13b","ok":true,"url":"/emergency/tracking","finalUrl":"/emergency/tracking","issues":[],"errors":[],"ms":1358}
+{"job":"430x932","id":"13b","ok":true,"url":"/emergency/tracking","finalUrl":"/emergency/tracking","issues":[],"errors":[],"ms":1359}
+{"job":"1440x900","id":"13","ok":true,"url":"/emergency","finalUrl":"/emergency","issues":[],"errors":[],"ms":1510}
+{"job":"768x1024","id":"13c","ok":true,"url":"/emergency/medical-card","finalUrl":"/emergency/medical-card","issues":[],"errors":[],"ms":1498}
+{"job":"412x915","id":"13c","ok":true,"url":"/emergency/medical-card","finalUrl":"/emergency/medical-card","issues":[],"errors":[],"ms":1529}
+{"job":"430x932","id":"13c","ok":true,"url":"/emergency/medical-card","finalUrl":"/emergency/medical-card","issues":[],"errors":[],"ms":1529}
+{"job":"1440x900","id":"13a","ok":true,"url":"/emergency/countdown","finalUrl":"/emergency/countdown","issues":[],"errors":[],"ms":1340}
+{"job":"768x1024","id":"14","ok":true,"url":"/care","finalUrl":"/care","issues":[],"errors":[],"ms":1311}
+{"job":"430x932","id":"14","ok":true,"url":"/care","finalUrl":"/care","issues":[],"errors":[],"ms":1354}
+{"job":"412x915","id":"14","ok":true,"url":"/care","finalUrl":"/care","issues":[],"errors":[],"ms":1357}
+{"job":"1440x900","id":"13b","ok":true,"url":"/emergency/tracking","finalUrl":"/emergency/tracking","issues":[],"errors":[],"ms":1318}
+{"job":"768x1024","id":"15","ok":true,"url":"/care/hospitals","finalUrl":"/care/hospitals","issues":[{"kind":"clipped-text","detail":"span \"Tìm bệnh viện hoặc phòng khám\""}],"errors":[],"ms":1541}
+{"job":"430x932","id":"15","ok":true,"url":"/care/hospitals","finalUrl":"/care/hospitals","issues":[{"kind":"clipped-text","detail":"span \"Tìm bệnh viện hoặc phòng khám\""}],"errors":[],"ms":1543}
+{"job":"412x915","id":"15","ok":true,"url":"/care/hospitals","finalUrl":"/care/hospitals","issues":[{"kind":"clipped-text","detail":"span \"Tìm bệnh viện hoặc phòng khám\""}],"errors":[],"ms":1561}
+{"job":"1440x900","id":"13c","ok":true,"url":"/emergency/medical-card","finalUrl":"/emergency/medical-card","issues":[],"errors":[],"ms":1491}
+{"job":"768x1024","id":"15a","ok":true,"url":"/care/hospitals/hosp-ydp","finalUrl":"/care/hospitals/hosp-ydp","issues":[],"errors":[],"ms":1522}
+{"job":"430x932","id":"15a","ok":true,"url":"/care/hospitals/hosp-ydp","finalUrl":"/care/hospitals/hosp-ydp","issues":[],"errors":[],"ms":1509}
+{"job":"412x915","id":"15a","ok":true,"url":"/care/hospitals/hosp-ydp","finalUrl":"/care/hospitals/hosp-ydp","issues":[],"errors":[],"ms":1525}
+{"job":"1440x900","id":"14","ok":true,"url":"/care","finalUrl":"/care","issues":[],"errors":[],"ms":1332}
+{"job":"768x1024","id":"15b","ok":true,"url":"/care/doctors","finalUrl":"/care/doctors","issues":[{"kind":"clipped-text","detail":"span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""}],"errors":[],"ms":1506}
+{"job":"430x932","id":"15b","ok":true,"url":"/care/doctors","finalUrl":"/care/doctors","issues":[{"kind":"clipped-text","detail":"span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""}],"errors":[],"ms":1505}
+{"job":"412x915","id":"15b","ok":true,"url":"/care/doctors","finalUrl":"/care/doctors","issues":[{"kind":"clipped-text","detail":"span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""}],"errors":[],"ms":1513}
+{"job":"1440x900","id":"15","ok":true,"url":"/care/hospitals","finalUrl":"/care/hospitals","issues":[{"kind":"clipped-text","detail":"span \"Tìm bệnh viện hoặc phòng khám\""}],"errors":[],"ms":1494}
+{"job":"768x1024","id":"15c","ok":true,"url":"/care/doctors/doc-nam","finalUrl":"/care/doctors/doc-nam","issues":[],"errors":[],"ms":1353}
+{"job":"430x932","id":"15c","ok":true,"url":"/care/doctors/doc-nam","finalUrl":"/care/doctors/doc-nam","issues":[],"errors":[],"ms":1319}
+{"job":"412x915","id":"15c","ok":true,"url":"/care/doctors/doc-nam","finalUrl":"/care/doctors/doc-nam","issues":[],"errors":[],"ms":1322}
+{"job":"1440x900","id":"15a","ok":true,"url":"/care/hospitals/hosp-ydp","finalUrl":"/care/hospitals/hosp-ydp","issues":[],"errors":[],"ms":1495}
+{"job":"768x1024","id":"15d","ok":true,"url":"/appointments/new/doc-nam","finalUrl":"/appointments/new/doc-nam","issues":[{"kind":"off-viewport","detail":"button \"Thứ 611/12\" right=853"},{"kind":"off-viewport","detail":"span \"Thứ 6\" right=832"},{"kind":"off-viewport","detail":"span \"11/12\" right=834"},{"kind":"off-viewport","detail":"button \"Thứ 712/12\" right=937"},{"kind":"off-viewport","detail":"span \"Thứ 7\" right=916"},{"kind":"off-viewport","detail":"span \"12/12\" right=920"}],"errors":[],"ms":1327}
+{"job":"430x932","id":"15d","ok":true,"url":"/appointments/new/doc-nam","finalUrl":"/appointments/new/doc-nam","issues":[{"kind":"off-viewport","detail":"button \"Thứ 308/12\" right=432"},{"kind":"off-viewport","detail":"button \"Thứ 409/12\" right=516"},{"kind":"off-viewport","detail":"span \"Thứ 4\" right=495"},{"kind":"off-viewport","detail":"span \"09/12\" right=502"},{"kind":"off-viewport","detail":"button \"Thứ 510/12\" right=600"},{"kind":"off-viewport","detail":"span \"Thứ 5\" right=579"},{"kind":"off-viewport","detail":"span \"10/12\" right=584"},{"kind":"off-viewport","detail":"button \"Thứ 611/12\" right=684"},{"kind":"off-viewport","detail":"span \"Thứ 6\" right=663"},{"kind":"off-viewport","detail":"span \"11/12\" right=665"},{"kind":"off-viewport","detail":"button \"Thứ 712/12\" right=768"},{"kind":"off-viewport","detail":"span \"Thứ 7\" right=747"}],"errors":[],"ms":1326}
+{"job":"412x915","id":"15d","ok":true,"url":"/appointments/new/doc-nam","finalUrl":"/appointments/new/doc-nam","issues":[{"kind":"off-viewport","detail":"button \"Thứ 308/12\" right=432"},{"kind":"off-viewport","detail":"span \"08/12\" right=418"},{"kind":"off-viewport","detail":"button \"Thứ 409/12\" right=516"},{"kind":"off-viewport","detail":"span \"Thứ 4\" right=495"},{"kind":"off-viewport","detail":"span \"09/12\" right=502"},{"kind":"off-viewport","detail":"button \"Thứ 510/12\" right=600"},{"kind":"off-viewport","detail":"span \"Thứ 5\" right=579"},{"kind":"off-viewport","detail":"span \"10/12\" right=584"},{"kind":"off-viewport","detail":"button \"Thứ 611/12\" right=684"},{"kind":"off-viewport","detail":"span \"Thứ 6\" right=663"},{"kind":"off-viewport","detail":"span \"11/12\" right=665"},{"kind":"off-viewport","detail":"button \"Thứ 712/12\" right=768"}],"errors":[],"ms":1313}
+{"job":"1440x900","id":"15b","ok":true,"url":"/care/doctors","finalUrl":"/care/doctors","issues":[{"kind":"clipped-text","detail":"span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""}],"errors":[],"ms":1525}
+{"job":"768x1024","id":"15e","ok":true,"url":"/appointments/apt-father-cardio/confirmation","finalUrl":"/appointments/apt-father-cardio/confirmation","issues":[],"errors":[],"ms":1709}
+{"job":"430x932","id":"15e","ok":true,"url":"/appointments/apt-father-cardio/confirmation","finalUrl":"/appointments/apt-father-cardio/confirmation","issues":[],"errors":[],"ms":1696}
+{"job":"412x915","id":"15e","ok":true,"url":"/appointments/apt-father-cardio/confirmation","finalUrl":"/appointments/apt-father-cardio/confirmation","issues":[],"errors":[],"ms":1681}
+{"job":"1440x900","id":"15c","ok":true,"url":"/care/doctors/doc-nam","finalUrl":"/care/doctors/doc-nam","issues":[],"errors":[],"ms":1325}
+{"job":"768x1024","id":"15f","ok":true,"url":"/appointments","finalUrl":"/appointments","issues":[],"errors":[],"ms":1307}
+{"job":"430x932","id":"15f","ok":true,"url":"/appointments","finalUrl":"/appointments","issues":[],"errors":[],"ms":1323}
+{"job":"412x915","id":"15f","ok":true,"url":"/appointments","finalUrl":"/appointments","issues":[],"errors":[],"ms":1336}
+{"job":"1440x900","id":"15d","ok":true,"url":"/appointments/new/doc-nam","finalUrl":"/appointments/new/doc-nam","issues":[],"errors":[],"ms":1316}
+{"job":"768x1024","id":"16","ok":true,"url":"/plan","finalUrl":"/plan","issues":[],"errors":[],"ms":1537}
+{"job":"430x932","id":"16","ok":true,"url":"/plan","finalUrl":"/plan","issues":[],"errors":[],"ms":1518}
+{"job":"412x915","id":"16","ok":true,"url":"/plan","finalUrl":"/plan","issues":[],"errors":[],"ms":1493}
+{"job":"1440x900","id":"15e","ok":true,"url":"/appointments/apt-father-cardio/confirmation","finalUrl":"/appointments/apt-father-cardio/confirmation","issues":[],"errors":[],"ms":1710}
+{"job":"768x1024","id":"16a","ok":true,"url":"/plan/goals","finalUrl":"/plan/goals","issues":[],"errors":[],"ms":1324}
+{"job":"412x915","id":"16a","ok":true,"url":"/plan/goals","finalUrl":"/plan/goals","issues":[],"errors":[],"ms":1321}
+{"job":"430x932","id":"16a","ok":true,"url":"/plan/goals","finalUrl":"/plan/goals","issues":[],"errors":[],"ms":1329}
+{"job":"1440x900","id":"15f","ok":true,"url":"/appointments","finalUrl":"/appointments","issues":[],"errors":[],"ms":1351}
+{"job":"768x1024","id":"16b","ok":true,"url":"/plan/weekly","finalUrl":"/plan/weekly","issues":[{"kind":"clipped-text","detail":"span \"Đạt mục tiêu\""},{"kind":"clipped-text","detail":"span \"Chưa đạt mục tiêu\""}],"errors":[],"ms":1306}
+{"job":"430x932","id":"16b","ok":true,"url":"/plan/weekly","finalUrl":"/plan/weekly","issues":[{"kind":"clipped-text","detail":"span \"Đạt mục tiêu\""},{"kind":"clipped-text","detail":"span \"Chưa đạt mục tiêu\""}],"errors":[],"ms":1321}
+{"job":"412x915","id":"16b","ok":true,"url":"/plan/weekly","finalUrl":"/plan/weekly","issues":[{"kind":"clipped-text","detail":"span \"Đạt mục tiêu\""},{"kind":"clipped-text","detail":"span \"Chưa đạt mục tiêu\""}],"errors":[],"ms":1323}
+{"job":"1440x900","id":"16","ok":true,"url":"/plan","finalUrl":"/plan","issues":[],"errors":[],"ms":1496}
+{"job":"768x1024","id":"17","ok":true,"url":"/prevention","finalUrl":"/prevention","issues":[],"errors":[],"ms":1323}
+{"job":"430x932","id":"17","ok":true,"url":"/prevention","finalUrl":"/prevention","issues":[],"errors":[],"ms":1321}
+{"job":"412x915","id":"17","ok":true,"url":"/prevention","finalUrl":"/prevention","issues":[],"errors":[],"ms":1329}
+{"job":"1440x900","id":"16a","ok":true,"url":"/plan/goals","finalUrl":"/plan/goals","issues":[],"errors":[],"ms":1309}
+{"job":"768x1024","id":"17a","ok":true,"url":"/prevention/enroll","finalUrl":"/prevention/enroll","issues":[],"errors":[],"ms":1312}
+{"job":"430x932","id":"17a","ok":true,"url":"/prevention/enroll","finalUrl":"/prevention/enroll","issues":[],"errors":[],"ms":1311}
+{"job":"412x915","id":"17a","ok":true,"url":"/prevention/enroll","finalUrl":"/prevention/enroll","issues":[],"errors":[],"ms":1312}
+{"job":"1440x900","id":"16b","ok":true,"url":"/plan/weekly","finalUrl":"/plan/weekly","issues":[{"kind":"clipped-text","detail":"span \"Đạt mục tiêu\""},{"kind":"clipped-text","detail":"span \"Chưa đạt mục tiêu\""}],"errors":[],"ms":1309}
+{"job":"768x1024","id":"17b","ok":true,"url":"/prevention/progress","finalUrl":"/prevention/progress","issues":[],"errors":[],"ms":1306}
+{"job":"430x932","id":"17b","ok":true,"url":"/prevention/progress","finalUrl":"/prevention/progress","issues":[],"errors":[],"ms":1307}
+{"job":"412x915","id":"17b","ok":true,"url":"/prevention/progress","finalUrl":"/prevention/progress","issues":[],"errors":[],"ms":1317}
+{"job":"1440x900","id":"17","ok":true,"url":"/prevention","finalUrl":"/prevention","issues":[],"errors":[],"ms":1339}
+{"job":"768x1024","id":"18","ok":true,"url":"/records","finalUrl":"/records","issues":[{"kind":"clipped-text","detail":"span \"Tìm trong hồ sơ\""}],"errors":[],"ms":1323}
+{"job":"430x932","id":"18","ok":true,"url":"/records","finalUrl":"/records","issues":[{"kind":"clipped-text","detail":"span \"Tìm trong hồ sơ\""},{"kind":"off-viewport","detail":"button \"Thiết bị đo\" right=449"}],"errors":[],"ms":1335}
+{"job":"412x915","id":"18","ok":true,"url":"/records","finalUrl":"/records","issues":[{"kind":"clipped-text","detail":"span \"Tìm trong hồ sơ\""},{"kind":"off-viewport","detail":"button \"Thiết bị đo\" right=449"}],"errors":[],"ms":1328}
+{"job":"1440x900","id":"17a","ok":true,"url":"/prevention/enroll","finalUrl":"/prevention/enroll","issues":[],"errors":[],"ms":1315}
+{"job":"768x1024","id":"18a","ok":true,"url":"/records/rec-lab-1018","finalUrl":"/records/rec-lab-1018","issues":[],"errors":[],"ms":1516}
+{"job":"430x932","id":"18a","ok":true,"url":"/records/rec-lab-1018","finalUrl":"/records/rec-lab-1018","issues":[],"errors":[],"ms":1537}
+{"job":"412x915","id":"18a","ok":true,"url":"/records/rec-lab-1018","finalUrl":"/records/rec-lab-1018","issues":[],"errors":[],"ms":1533}
+{"job":"1440x900","id":"17b","ok":true,"url":"/prevention/progress","finalUrl":"/prevention/progress","issues":[],"errors":[],"ms":1318}
+{"job":"768x1024","id":"18b","ok":true,"url":"/records/upload","finalUrl":"/records/upload","issues":[],"errors":[],"ms":1323}
+{"job":"430x932","id":"18b","ok":true,"url":"/records/upload","finalUrl":"/records/upload","issues":[],"errors":[],"ms":1324}
+{"job":"412x915","id":"18b","ok":true,"url":"/records/upload","finalUrl":"/records/upload","issues":[],"errors":[],"ms":1344}
+{"job":"1440x900","id":"18","ok":true,"url":"/records","finalUrl":"/records","issues":[{"kind":"clipped-text","detail":"span \"Tìm trong hồ sơ\""}],"errors":[],"ms":1309}
+{"job":"768x1024","id":"18c","ok":true,"url":"/reports/share","finalUrl":"/reports/share","issues":[],"errors":[],"ms":1308}
+{"job":"430x932","id":"18c","ok":true,"url":"/reports/share","finalUrl":"/reports/share","issues":[],"errors":[],"ms":1323}
+{"job":"412x915","id":"18c","ok":true,"url":"/reports/share","finalUrl":"/reports/share","issues":[],"errors":[],"ms":1310}
+{"job":"1440x900","id":"18a","ok":true,"url":"/records/rec-lab-1018","finalUrl":"/records/rec-lab-1018","issues":[],"errors":[],"ms":1520}
+{"job":"768x1024","id":"19","ok":true,"url":"/devices","finalUrl":"/devices","issues":[],"errors":[],"ms":1492}
+{"job":"430x932","id":"19","ok":true,"url":"/devices","finalUrl":"/devices","issues":[],"errors":[],"ms":1509}
+{"job":"412x915","id":"19","ok":true,"url":"/devices","finalUrl":"/devices","issues":[],"errors":[],"ms":1504}
+{"job":"1440x900","id":"18b","ok":true,"url":"/records/upload","finalUrl":"/records/upload","issues":[],"errors":[],"ms":1323}
+{"job":"768x1024","id":"19a","ok":true,"url":"/devices/diagnostics","finalUrl":"/devices/diagnostics","issues":[],"errors":[],"ms":1324}
+{"job":"430x932","id":"19a","ok":true,"url":"/devices/diagnostics","finalUrl":"/devices/diagnostics","issues":[],"errors":[],"ms":1353}
+{"job":"412x915","id":"19a","ok":true,"url":"/devices/diagnostics","finalUrl":"/devices/diagnostics","issues":[],"errors":[],"ms":1341}
+{"job":"1440x900","id":"18c","ok":true,"url":"/reports/share","finalUrl":"/reports/share","issues":[],"errors":[],"ms":1337}
+{"job":"768x1024","id":"19b","ok":true,"url":"/devices/firmware","finalUrl":"/devices/firmware","issues":[{"kind":"clipped-text","detail":"button \"Về quản lý thiết bị\""}],"errors":[],"ms":1511}
+{"job":"430x932","id":"19b","ok":true,"url":"/devices/firmware","finalUrl":"/devices/firmware","issues":[{"kind":"clipped-text","detail":"button \"Về quản lý thiết bị\""}],"errors":[],"ms":1528}
+{"job":"412x915","id":"19b","ok":true,"url":"/devices/firmware","finalUrl":"/devices/firmware","issues":[{"kind":"clipped-text","detail":"button \"Về quản lý thiết bị\""}],"errors":[],"ms":1528}
+{"job":"1440x900","id":"19","ok":true,"url":"/devices","finalUrl":"/devices","issues":[],"errors":[],"ms":1523}
+{"job":"768x1024","id":"20","ok":true,"url":"/profile","finalUrl":"/profile","issues":[],"errors":[],"ms":1321}
+{"job":"412x915","id":"20","ok":true,"url":"/profile","finalUrl":"/profile","issues":[],"errors":[],"ms":1335}
+{"job":"430x932","id":"20","ok":true,"url":"/profile","finalUrl":"/profile","issues":[],"errors":[],"ms":1336}
+{"job":"1440x900","id":"19a","ok":true,"url":"/devices/diagnostics","finalUrl":"/devices/diagnostics","issues":[],"errors":[],"ms":1328}
+{"job":"768x1024","id":"21","ok":true,"url":"/settings/privacy","finalUrl":"/settings/privacy","issues":[],"errors":[],"ms":1340}
+{"job":"412x915","id":"21","ok":true,"url":"/settings/privacy","finalUrl":"/settings/privacy","issues":[],"errors":[],"ms":1357}
+{"job":"430x932","id":"21","ok":true,"url":"/settings/privacy","finalUrl":"/settings/privacy","issues":[],"errors":[],"ms":1375}
+{"job":"1440x900","id":"19b","ok":true,"url":"/devices/firmware","finalUrl":"/devices/firmware","issues":[{"kind":"clipped-text","detail":"button \"Về quản lý thiết bị\""}],"errors":[],"ms":1516}
+{"job":"768x1024","id":"21a","ok":true,"url":"/settings/privacy/sharing","finalUrl":"/settings/privacy/sharing","issues":[],"errors":[],"ms":1328}
+{"job":"430x932","id":"21a","ok":true,"url":"/settings/privacy/sharing","finalUrl":"/settings/privacy/sharing","issues":[],"errors":[],"ms":1340}
+{"job":"412x915","id":"21a","ok":true,"url":"/settings/privacy/sharing","finalUrl":"/settings/privacy/sharing","issues":[],"errors":[],"ms":1359}
+{"job":"1440x900","id":"20","ok":true,"url":"/profile","finalUrl":"/profile","issues":[],"errors":[],"ms":1333}
+{"job":"768x1024","id":"21b","ok":true,"url":"/settings/privacy/history","finalUrl":"/settings/privacy/history","issues":[],"errors":[],"ms":1504}
+{"job":"430x932","id":"21b","ok":true,"url":"/settings/privacy/history","finalUrl":"/settings/privacy/history","issues":[],"errors":[],"ms":1511}
+{"job":"412x915","id":"21b","ok":true,"url":"/settings/privacy/history","finalUrl":"/settings/privacy/history","issues":[],"errors":[],"ms":1546}
+{"job":"1440x900","id":"21","ok":true,"url":"/settings/privacy","finalUrl":"/settings/privacy","issues":[],"errors":[],"ms":1326}
+{"job":"768x1024","id":"22","ok":true,"url":"/notifications","finalUrl":"/notifications","issues":[],"errors":[],"ms":1504}
+{"job":"430x932","id":"22","ok":true,"url":"/notifications","finalUrl":"/notifications","issues":[{"kind":"off-viewport","detail":"button \"Thiết bị\" right=437"}],"errors":[],"ms":1511}
+{"job":"412x915","id":"22","ok":true,"url":"/notifications","finalUrl":"/notifications","issues":[{"kind":"off-viewport","detail":"button \"Thiết bị\" right=437"}],"errors":[],"ms":1506}
+{"job":"1440x900","id":"21a","ok":true,"url":"/settings/privacy/sharing","finalUrl":"/settings/privacy/sharing","issues":[],"errors":[],"ms":1325}
+{"job":"768x1024","id":"23","ok":true,"url":"/settings/accessibility","finalUrl":"/settings/accessibility","issues":[],"errors":[],"ms":1334}
+{"job":"430x932","id":"23","ok":true,"url":"/settings/accessibility","finalUrl":"/settings/accessibility","issues":[],"errors":[],"ms":1340}
+{"job":"412x915","id":"23","ok":true,"url":"/settings/accessibility","finalUrl":"/settings/accessibility","issues":[],"errors":[],"ms":1312}
+{"job":"1440x900","id":"21b","ok":true,"url":"/settings/privacy/history","finalUrl":"/settings/privacy/history","issues":[],"errors":[],"ms":1528}
+{"job":"768x1024","id":"24","ok":true,"url":"/settings/subscription","finalUrl":"/settings/subscription","issues":[],"errors":[],"ms":1326}
+{"job":"430x932","id":"24","ok":true,"url":"/settings/subscription","finalUrl":"/settings/subscription","issues":[],"errors":[],"ms":1353}
+{"job":"412x915","id":"24","ok":true,"url":"/settings/subscription","finalUrl":"/settings/subscription","issues":[],"errors":[],"ms":1366}
+{"job":"1440x900","id":"22","ok":true,"url":"/notifications","finalUrl":"/notifications","issues":[],"errors":[],"ms":1513}
+{"job":"768x1024","id":"25","ok":true,"url":"/help","finalUrl":"/help","issues":[{"kind":"clipped-text","detail":"span \"Tìm câu hỏi\""}],"errors":[],"ms":1326}
+{"job":"430x932","id":"25","ok":true,"url":"/help","finalUrl":"/help","issues":[{"kind":"clipped-text","detail":"span \"Tìm câu hỏi\""}],"errors":[],"ms":1355}
+{"job":"412x915","id":"25","ok":true,"url":"/help","finalUrl":"/help","issues":[{"kind":"clipped-text","detail":"span \"Tìm câu hỏi\""}],"errors":[],"ms":1341}
+{"job":"1440x900","id":"23","ok":true,"url":"/settings/accessibility","finalUrl":"/settings/accessibility","issues":[],"errors":[],"ms":1315}
+{"job":"768x1024","id":"66","ok":true,"url":"/medications","finalUrl":"/medications","issues":[],"errors":[],"ms":1533}
+{"job":"430x932","id":"66","ok":true,"url":"/medications","finalUrl":"/medications","issues":[],"errors":[],"ms":1535}
+{"job":"412x915","id":"66","ok":true,"url":"/medications","finalUrl":"/medications","issues":[],"errors":[],"ms":1537}
+{"job":"1440x900","id":"24","ok":true,"url":"/settings/subscription","finalUrl":"/settings/subscription","issues":[],"errors":[],"ms":1336}
+{"job":"768x1024","id":"67","ok":true,"url":"/medications/new","finalUrl":"/medications/new","issues":[],"errors":[],"ms":1359}
+{"job":"430x932","id":"67","ok":true,"url":"/medications/new","finalUrl":"/medications/new","issues":[],"errors":[],"ms":1360}
+{"job":"412x915","id":"67","ok":true,"url":"/medications/new","finalUrl":"/medications/new","issues":[],"errors":[],"ms":1374}
+{"job":"1440x900","id":"25","ok":true,"url":"/help","finalUrl":"/help","issues":[{"kind":"clipped-text","detail":"span \"Tìm câu hỏi\""}],"errors":[],"ms":1324}
+{"job":"768x1024","id":"68","ok":true,"url":"/medications/history","finalUrl":"/medications/history","issues":[],"errors":[],"ms":1304}
+{"job":"430x932","id":"68","ok":true,"url":"/medications/history","finalUrl":"/medications/history","issues":[],"errors":[],"ms":1331}
+{"job":"412x915","id":"68","ok":true,"url":"/medications/history","finalUrl":"/medications/history","issues":[],"errors":[],"ms":1330}
+{"job":"1440x900","id":"66","ok":true,"url":"/medications","finalUrl":"/medications","issues":[],"errors":[],"ms":1527}
+{"job":"768x1024","id":"69","ok":true,"url":"/care/providers","finalUrl":"/care/providers","issues":[],"errors":[],"ms":1340}
+{"job":"430x932","id":"69","ok":true,"url":"/care/providers","finalUrl":"/care/providers","issues":[],"errors":[],"ms":1323}
+{"job":"412x915","id":"69","ok":true,"url":"/care/providers","finalUrl":"/care/providers","issues":[],"errors":[],"ms":1324}
+{"job":"1440x900","id":"67","ok":true,"url":"/medications/new","finalUrl":"/medications/new","issues":[],"errors":[],"ms":1332}
+{"job":"768x1024","id":"70","ok":true,"url":"/care/providers/hosp-ydp/data-request","finalUrl":"/care/providers/hosp-ydp/data-request","issues":[],"errors":[],"ms":1522}
+{"job":"412x915","id":"70","ok":true,"url":"/care/providers/hosp-ydp/data-request","finalUrl":"/care/providers/hosp-ydp/data-request","issues":[],"errors":[],"ms":1525}
+{"job":"430x932","id":"70","ok":true,"url":"/care/providers/hosp-ydp/data-request","finalUrl":"/care/providers/hosp-ydp/data-request","issues":[],"errors":[],"ms":1542}
+{"job":"1440x900","id":"68","ok":true,"url":"/medications/history","finalUrl":"/medications/history","issues":[],"errors":[],"ms":1326}
+{"job":"768x1024","id":"71","ok":true,"url":"/health/manual","finalUrl":"/health/manual","issues":[],"errors":[],"ms":1538}
+{"job":"412x915","id":"71","ok":true,"url":"/health/manual","finalUrl":"/health/manual","issues":[],"errors":[],"ms":1545}
+{"job":"430x932","id":"71","ok":true,"url":"/health/manual","finalUrl":"/health/manual","issues":[],"errors":[],"ms":1545}
+{"job":"1440x900","id":"69","ok":true,"url":"/care/providers","finalUrl":"/care/providers","issues":[],"errors":[],"ms":1307}
+{"job":"768x1024","id":"72","ok":true,"url":"/reports/personal","finalUrl":"/reports/personal","issues":[],"errors":[],"ms":1324}
+{"job":"430x932","id":"72","ok":true,"url":"/reports/personal","finalUrl":"/reports/personal","issues":[],"errors":[],"ms":1362}
+{"job":"412x915","id":"72","ok":true,"url":"/reports/personal","finalUrl":"/reports/personal","issues":[],"errors":[],"ms":1364}
+{"job":"1440x900","id":"70","ok":true,"url":"/care/providers/hosp-ydp/data-request","finalUrl":"/care/providers/hosp-ydp/data-request","issues":[],"errors":[],"ms":1503}
+{"job":"768x1024","id":"73","ok":true,"url":"/reports/family","finalUrl":"/reports/family","issues":[],"errors":[],"ms":1523}
+{"job":"412x915","id":"73","ok":true,"url":"/reports/family","finalUrl":"/reports/family","issues":[],"errors":[],"ms":1536}
+{"job":"430x932","id":"73","ok":true,"url":"/reports/family","finalUrl":"/reports/family","issues":[],"errors":[],"ms":1545}
+{"job":"1440x900","id":"71","ok":true,"url":"/health/manual","finalUrl":"/health/manual","issues":[],"errors":[],"ms":1512}
+{"job":"768x1024","id":"74","ok":true,"url":"/emergency/summary","finalUrl":"/emergency/summary","issues":[],"errors":[],"ms":1324}
+{"job":"412x915","id":"74","ok":true,"url":"/emergency/summary","finalUrl":"/emergency/summary","issues":[],"errors":[],"ms":1330}
+{"job":"430x932","id":"74","ok":true,"url":"/emergency/summary","finalUrl":"/emergency/summary","issues":[],"errors":[],"ms":1324}
+{"job":"1440x900","id":"72","ok":true,"url":"/reports/personal","finalUrl":"/reports/personal","issues":[],"errors":[],"ms":1340}
+{"job":"768x1024","id":"75","ok":true,"url":"/appointments/apt-father-cardio/follow-up","finalUrl":"/appointments/apt-father-cardio/follow-up","issues":[],"errors":[],"ms":1886}
+{"job":"1440x900","id":"73","ok":true,"url":"/reports/family","finalUrl":"/reports/family","issues":[],"errors":[],"ms":1514}
+{"job":"430x932","id":"75","ok":true,"url":"/appointments/apt-father-cardio/follow-up","finalUrl":"/appointments/apt-father-cardio/follow-up","issues":[],"errors":[],"ms":1896}
+{"job":"412x915","id":"75","ok":true,"url":"/appointments/apt-father-cardio/follow-up","finalUrl":"/appointments/apt-father-cardio/follow-up","issues":[],"errors":[],"ms":1898}
+{"job":"1440x900","id":"74","ok":true,"url":"/emergency/summary","finalUrl":"/emergency/summary","issues":[],"errors":[],"ms":1323}
+{"job":"stitch","id":"01","ok":true,"stitch":"01._ch_o_m_ng_welcome_screen","stitchHeight":884,"ms":1815}
+{"job":"1440x900","id":"75","ok":true,"url":"/appointments/apt-father-cardio/follow-up","finalUrl":"/appointments/apt-father-cardio/follow-up","issues":[],"errors":[],"ms":1881}
+{"job":"stitch","id":"02","ok":true,"stitch":"02._ng_nh_p_login","stitchHeight":884,"ms":1187}
+{"job":"xl320","id":"01","ok":true,"url":"/welcome","finalUrl":"/welcome","issues":[],"errors":[],"ms":3297}
+{"job":"xl390","id":"01","ok":true,"url":"/welcome","finalUrl":"/welcome","issues":[],"errors":[],"ms":3265}
+{"job":"stitch","id":"02a","ok":true,"stitch":"02a._ng_k_registration","stitchHeight":884,"ms":1185}
+{"job":"xl320","id":"02","ok":true,"url":"/login","finalUrl":"/login","issues":[],"errors":[],"ms":1302}
+{"job":"xl390","id":"02","ok":true,"url":"/login","finalUrl":"/login","issues":[],"errors":[],"ms":1303}
+{"job":"stitch","id":"02b","ok":true,"stitch":"02b._x_c_th_c_otp_otp_verification","stitchHeight":884,"ms":1180}
+{"job":"xl320","id":"02a","ok":true,"url":"/register","finalUrl":"/register","issues":[],"errors":[],"ms":1326}
+{"job":"xl390","id":"02a","ok":true,"url":"/register","finalUrl":"/register","issues":[],"errors":[],"ms":1326}
+{"job":"stitch","id":"02c","ok":true,"stitch":"02c._ch_n_vai_tr_user_role_selection","stitchHeight":884,"ms":1210}
+{"job":"xl320","id":"02b","ok":true,"url":"/register/otp","finalUrl":"/register/otp","issues":[],"errors":[],"ms":1331}
+{"job":"stitch","id":"02d","ok":true,"stitch":"02d._h_s_s_c_kh_e_c_nh_n_health_profile","stitchHeight":884,"ms":1188}
+{"job":"xl390","id":"02b","ok":true,"url":"/register/otp","finalUrl":"/register/otp","issues":[],"errors":[],"ms":1329}
+{"job":"xl320","id":"02c","ok":true,"url":"/onboarding/role","finalUrl":"/onboarding/role","issues":[],"errors":[],"ms":1321}
+{"job":"stitch","id":"02e","ok":true,"stitch":"02e._ti_n_s_b_nh_l_medical_history","stitchHeight":884,"ms":1152}
+{"job":"xl390","id":"02c","ok":true,"url":"/onboarding/role","finalUrl":"/onboarding/role","issues":[],"errors":[],"ms":1308}
+{"job":"stitch","id":"02f","ok":true,"stitch":"02f._ng_thu_n_d_li_u_initial_data_consent","stitchHeight":884,"ms":1187}
+{"job":"xl320","id":"02d","ok":true,"url":"/onboarding/profile","finalUrl":"/onboarding/profile","issues":[],"errors":[],"ms":1336}
+{"job":"xl390","id":"02d","ok":true,"url":"/onboarding/profile","finalUrl":"/onboarding/profile","issues":[],"errors":[],"ms":1323}
+{"job":"stitch","id":"03","ok":true,"stitch":"03._k_t_n_i_puso_watch_connect_watch","stitchHeight":884,"ms":1185}
+{"job":"xl320","id":"02e","ok":true,"url":"/onboarding/history","finalUrl":"/onboarding/history","issues":[],"errors":[],"ms":1318}
+{"job":"xl390","id":"02e","ok":true,"url":"/onboarding/history","finalUrl":"/onboarding/history","issues":[],"errors":[],"ms":1331}
+{"job":"stitch","id":"03a","ok":true,"stitch":"03a._qu_t_thi_t_b_bluetooth_scanning","stitchHeight":884,"ms":1169}
+{"job":"xl320","id":"02f","ok":true,"url":"/onboarding/consent","finalUrl":"/onboarding/consent","issues":[],"errors":[],"ms":1322}
+{"job":"xl390","id":"02f","ok":true,"url":"/onboarding/consent","finalUrl":"/onboarding/consent","issues":[],"errors":[],"ms":1323}
+{"job":"stitch","id":"03b","ok":true,"stitch":"03b._x_c_nh_n_gh_p_i_pairing_confirmation","stitchHeight":884,"ms":1181}
+{"job":"xl320","id":"03","ok":true,"url":"/onboarding/watch","finalUrl":"/onboarding/watch","issues":[],"errors":[],"ms":1311}
+{"job":"xl390","id":"03","ok":true,"url":"/onboarding/watch","finalUrl":"/onboarding/watch","issues":[],"errors":[],"ms":1308}
+{"job":"stitch","id":"03c","ok":true,"stitch":"03c._k_t_n_i_th_nh_c_ng_connection_success","stitchHeight":884,"ms":1190}
+{"job":"xl320","id":"03a","ok":true,"url":"/devices/scan","finalUrl":"/devices/scan","issues":[],"errors":[],"ms":1338}
+{"job":"xl390","id":"03a","ok":true,"url":"/devices/scan","finalUrl":"/devices/scan","issues":[],"errors":[],"ms":1339}
+{"job":"stitch","id":"04","ok":true,"stitch":"04._trang_ch_home_dashboard","stitchHeight":1740,"ms":1717}
+{"job":"xl320","id":"03b","ok":true,"url":"/devices/pair","finalUrl":"/devices/pair","issues":[],"errors":[],"ms":1320}
+{"job":"xl390","id":"03b","ok":true,"url":"/devices/pair","finalUrl":"/devices/pair","issues":[],"errors":[],"ms":1305}
+{"job":"stitch","id":"05","ok":true,"stitch":"05._s_c_kh_e_health_overview","stitchHeight":1605,"ms":1181}
+{"job":"xl320","id":"03c","ok":true,"url":"/devices/success","finalUrl":"/devices/success","issues":[],"errors":[],"ms":1326}
+{"job":"xl390","id":"03c","ok":true,"url":"/devices/success","finalUrl":"/devices/success","issues":[],"errors":[],"ms":1342}
+{"job":"stitch","id":"06","ok":true,"stitch":"06._chi_ti_t_huy_t_p_blood_pressure","stitchHeight":1163,"ms":1188}
+{"job":"xl320","id":"04","ok":true,"url":"/home","finalUrl":"/home","issues":[],"errors":[],"ms":1369}
+{"job":"xl390","id":"04","ok":true,"url":"/home","finalUrl":"/home","issues":[],"errors":[],"ms":1361}
+{"job":"stitch","id":"06a","ok":true,"stitch":"06a._chi_ti_t_nh_p_tim_heart_rate","stitchHeight":943,"ms":1206}
+{"job":"xl320","id":"05","ok":true,"url":"/health","finalUrl":"/health","issues":[{"kind":"h-overflow","detail":"scrollWidth 357 > 320"},{"kind":"off-viewport","detail":"svg \"\" right=357"},{"kind":"off-viewport","detail":"path \"\" right=357"}],"errors":[],"ms":1536}
+{"job":"stitch","id":"06b","ok":true,"stitch":"06b._chi_ti_t_hrv_hrv_detail","stitchHeight":884,"ms":1168}
+{"job":"xl390","id":"05","ok":true,"url":"/health","finalUrl":"/health","issues":[],"errors":[],"ms":1565}
+{"job":"stitch","id":"06c","ok":true,"stitch":"06c._chi_ti_t_spo_spo_detail","stitchHeight":884,"ms":1191}
+{"job":"xl320","id":"06","ok":true,"url":"/health/vitals/bloodPressure","finalUrl":"/health/vitals/bloodPressure","issues":[],"errors":[],"ms":1740}
+{"job":"xl390","id":"06","ok":true,"url":"/health/vitals/bloodPressure","finalUrl":"/health/vitals/bloodPressure","issues":[],"errors":[],"ms":1737}
+{"job":"stitch","id":"06d","ok":true,"stitch":"06d._ph_n_t_ch_gi_c_ng_sleep_analysis","stitchHeight":884,"ms":1170}
+{"job":"xl320","id":"06a","ok":true,"url":"/health/vitals/heartRate","finalUrl":"/health/vitals/heartRate","issues":[],"errors":[],"ms":1709}
+{"job":"xl390","id":"06a","ok":true,"url":"/health/vitals/heartRate","finalUrl":"/health/vitals/heartRate","issues":[],"errors":[],"ms":1692}
+{"job":"stitch","id":"06e","ok":true,"stitch":"06e._chi_ti_t_v_n_ng_physical_activity","stitchHeight":884,"ms":1200}
+{"job":"stitch","id":"07","ok":true,"stitch":"07._nguy_c_t_qu_stroke_risk_profile","stitchHeight":1125,"ms":1192}
+{"job":"xl320","id":"06b","ok":true,"url":"/health/vitals/hrv","finalUrl":"/health/vitals/hrv","issues":[],"errors":[],"ms":1711}
+{"job":"xl390","id":"06b","ok":true,"url":"/health/vitals/hrv","finalUrl":"/health/vitals/hrv","issues":[],"errors":[],"ms":1694}
+{"job":"stitch","id":"07a","ok":true,"stitch":"07a._y_u_t_nguy_c_gi_i_th_ch_ai","stitchHeight":954,"ms":1189}
+{"job":"xl320","id":"06c","ok":true,"url":"/health/vitals/spo2","finalUrl":"/health/vitals/spo2","issues":[],"errors":[],"ms":1533}
+{"job":"xl390","id":"06c","ok":true,"url":"/health/vitals/spo2","finalUrl":"/health/vitals/spo2","issues":[],"errors":[],"ms":1512}
+{"job":"stitch","id":"08","ok":true,"stitch":"08._puso_ai_tr_l_s_c_kh_e","stitchHeight":884,"ms":1184}
+{"job":"xl320","id":"06d","ok":true,"url":"/health/vitals/sleep","finalUrl":"/health/vitals/sleep","issues":[],"errors":[],"ms":1525}
+{"job":"xl390","id":"06d","ok":true,"url":"/health/vitals/sleep","finalUrl":"/health/vitals/sleep","issues":[],"errors":[],"ms":1523}
+{"job":"stitch","id":"08a","ok":true,"stitch":"08a._chi_ti_t_h_i_tho_i_puso_ai","stitchHeight":884,"ms":1174}
+{"job":"xl320","id":"06e","ok":true,"url":"/health/vitals/activity","finalUrl":"/health/vitals/activity","issues":[],"errors":[],"ms":1498}
+{"job":"stitch","id":"09","ok":true,"stitch":"09._c_nh_b_o_s_c_kh_e_alerts_center","stitchHeight":909,"ms":1183}
+{"job":"xl390","id":"06e","ok":true,"url":"/health/vitals/activity","finalUrl":"/health/vitals/activity","issues":[],"errors":[],"ms":1504}
+{"job":"stitch","id":"10","ok":true,"stitch":"10._chi_ti_t_c_nh_b_o_alert_detail","stitchHeight":1165,"ms":1203}
+{"job":"xl320","id":"07","ok":true,"url":"/health/risk","finalUrl":"/health/risk","issues":[],"errors":[],"ms":1523}
+{"job":"xl390","id":"07","ok":true,"url":"/health/risk","finalUrl":"/health/risk","issues":[],"errors":[],"ms":1525}
+{"job":"stitch","id":"11","ok":true,"stitch":"11._gia_nh_family_dashboard","stitchHeight":1000,"ms":1448}
+{"job":"xl320","id":"07a","ok":true,"url":"/health/risk/factors","finalUrl":"/health/risk/factors","issues":[],"errors":[],"ms":1509}
+{"job":"xl390","id":"07a","ok":true,"url":"/health/risk/factors","finalUrl":"/health/risk/factors","issues":[],"errors":[],"ms":1524}
+{"job":"stitch","id":"12","ok":true,"stitch":"12._s_c_kh_e_ng_i_th_n_family_detail","stitchHeight":1014,"ms":1467}
+{"job":"xl320","id":"08","ok":true,"url":"/ai","finalUrl":"/ai","issues":[{"kind":"h-overflow","detail":"scrollWidth 356 > 320"},{"kind":"off-viewport","detail":"button \"send\" right=356"}],"errors":[],"ms":1326}
+{"job":"xl390","id":"08","ok":true,"url":"/ai","finalUrl":"/ai","issues":[],"errors":[],"ms":1338}
+{"job":"stitch","id":"12a","ok":true,"stitch":"12a._th_m_ng_i_th_n_add_member","stitchHeight":884,"ms":1179}
+{"job":"xl320","id":"08a","ok":true,"url":"/ai/conversation","finalUrl":"/ai/conversation","issues":[{"kind":"off-viewport","detail":"button \"send\" right=352"}],"errors":[],"ms":1324}
+{"job":"xl390","id":"08a","ok":true,"url":"/ai/conversation","finalUrl":"/ai/conversation","issues":[{"kind":"under-nav","detail":"button \"send\""}],"errors":[],"ms":1327}
+{"job":"stitch","id":"12b","ok":true,"stitch":"12b._l_i_m_i_gia_nh_invitation","stitchHeight":884,"ms":1460}
+{"job":"xl320","id":"09","ok":true,"url":"/alerts","finalUrl":"/alerts","issues":[],"errors":[],"ms":1507}
+{"job":"xl390","id":"09","ok":true,"url":"/alerts","finalUrl":"/alerts","issues":[],"errors":[],"ms":1515}
+{"job":"stitch","id":"12c","ok":true,"stitch":"12c._quy_n_chia_s_gia_nh_permissions","stitchHeight":884,"ms":1182}
+{"job":"xl320","id":"10","ok":true,"url":"/alerts/al-bp-father","finalUrl":"/alerts/al-bp-father","issues":[],"errors":[],"ms":1871}
+{"job":"stitch","id":"12d","ok":true,"stitch":"12d._vi_c_ch_m_s_c_gia_nh_care_tasks","stitchHeight":884,"ms":1184}
+{"job":"xl390","id":"10","ok":true,"url":"/alerts/al-bp-father","finalUrl":"/alerts/al-bp-father","issues":[],"errors":[],"ms":1890}
+{"job":"stitch","id":"13","ok":true,"stitch":"13._kh_n_c_p_sos_emergency_sos","stitchHeight":884,"ms":1184}
+{"job":"xl320","id":"11","ok":true,"url":"/family","finalUrl":"/family","issues":[],"errors":[],"ms":1513}
+{"job":"xl390","id":"11","ok":true,"url":"/family","finalUrl":"/family","issues":[],"errors":[],"ms":1514}
+{"job":"stitch","id":"13a","ok":true,"stitch":"13a._m_ng_c_sos_countdown","stitchHeight":884,"ms":1170}
+{"job":"xl320","id":"12","ok":true,"url":"/family/father","finalUrl":"/family/father","issues":[],"errors":[],"ms":1358}
+{"job":"xl390","id":"12","ok":true,"url":"/family/father","finalUrl":"/family/father","issues":[],"errors":[],"ms":1354}
+{"job":"stitch","id":"13b","ok":true,"stitch":"13b._theo_d_i_ph_n_h_i_sos_tracking","stitchHeight":884,"ms":1185}
+{"job":"xl320","id":"12a","ok":true,"url":"/family/add","finalUrl":"/family/add","issues":[],"errors":[],"ms":1304}
+{"job":"xl390","id":"12a","ok":true,"url":"/family/add","finalUrl":"/family/add","issues":[],"errors":[],"ms":1311}
+{"job":"stitch","id":"13c","ok":true,"stitch":"13c._th_y_t_kh_n_c_p_medical_card","stitchHeight":884,"ms":1459}
+{"job":"xl320","id":"12b","ok":true,"url":"/family/invite","finalUrl":"/family/invite","issues":[],"errors":[],"ms":1324}
+{"job":"xl390","id":"12b","ok":true,"url":"/family/invite","finalUrl":"/family/invite","issues":[],"errors":[],"ms":1318}
+{"job":"stitch","id":"14","ok":true,"stitch":"14._ch_m_s_c_care_services","stitchHeight":1238,"ms":1432}
+{"job":"xl320","id":"12c","ok":true,"url":"/family/father/permissions","finalUrl":"/family/father/permissions","issues":[],"errors":[],"ms":1337}
+{"job":"xl390","id":"12c","ok":true,"url":"/family/father/permissions","finalUrl":"/family/father/permissions","issues":[],"errors":[],"ms":1312}
+{"job":"stitch","id":"15","ok":true,"stitch":"15._t_m_b_nh_vi_n_hospital_discovery","stitchHeight":884,"ms":1452}
+{"job":"xl320","id":"12d","ok":true,"url":"/family/tasks","finalUrl":"/family/tasks","issues":[],"errors":[],"ms":1307}
+{"job":"xl390","id":"12d","ok":true,"url":"/family/tasks","finalUrl":"/family/tasks","issues":[],"errors":[],"ms":1323}
+{"job":"stitch","id":"15a","ok":true,"stitch":"15a._th_ng_tin_b_nh_vi_n_hospital_profile","stitchHeight":884,"ms":1452}
+{"job":"xl320","id":"13","ok":true,"url":"/emergency","finalUrl":"/emergency","issues":[],"errors":[],"ms":1512}
+{"job":"xl390","id":"13","ok":true,"url":"/emergency","finalUrl":"/emergency","issues":[],"errors":[],"ms":1537}
+{"job":"stitch","id":"15b","ok":true,"stitch":"15b._t_m_b_c_s_doctor_discovery","stitchHeight":884,"ms":1471}
+{"job":"xl320","id":"13a","ok":true,"url":"/emergency/countdown","finalUrl":"/emergency/countdown","issues":[],"errors":[],"ms":1312}
+{"job":"xl390","id":"13a","ok":true,"url":"/emergency/countdown","finalUrl":"/emergency/countdown","issues":[],"errors":[],"ms":1319}
+{"job":"xl320","id":"13b","ok":true,"url":"/emergency/tracking","finalUrl":"/emergency/tracking","issues":[],"errors":[],"ms":1307}
+{"job":"stitch","id":"15c","ok":true,"stitch":"15c._h_s_b_c_s_doctor_profile","stitchHeight":884,"ms":1459}
+{"job":"xl390","id":"13b","ok":true,"url":"/emergency/tracking","finalUrl":"/emergency/tracking","issues":[],"errors":[],"ms":1305}
+{"job":"stitch","id":"15d","ok":true,"stitch":"15d._ch_n_ng_y_gi_kh_m_date_time","stitchHeight":884,"ms":1164}
+{"job":"xl320","id":"13c","ok":true,"url":"/emergency/medical-card","finalUrl":"/emergency/medical-card","issues":[],"errors":[],"ms":1495}
+{"job":"xl390","id":"13c","ok":true,"url":"/emergency/medical-card","finalUrl":"/emergency/medical-card","issues":[],"errors":[],"ms":1491}
+{"job":"stitch","id":"15e","ok":true,"stitch":"15e._x_c_nh_n_l_ch_kh_m_confirmation","stitchHeight":884,"ms":1163}
+{"job":"xl320","id":"14","ok":true,"url":"/care","finalUrl":"/care","issues":[],"errors":[],"ms":1353}
+{"job":"xl390","id":"14","ok":true,"url":"/care","finalUrl":"/care","issues":[],"errors":[],"ms":1340}
+{"job":"stitch","id":"15f","ok":true,"stitch":"15f._qu_n_l_l_ch_kh_m_management","stitchHeight":1073,"ms":1174}
+{"job":"xl320","id":"15","ok":true,"url":"/care/hospitals","finalUrl":"/care/hospitals","issues":[{"kind":"clipped-text","detail":"span \"Tìm bệnh viện hoặc phòng khám\""},{"kind":"off-viewport","detail":"button \"Thần kinh\" right=421"}],"errors":[],"ms":1509}
+{"job":"xl390","id":"15","ok":true,"url":"/care/hospitals","finalUrl":"/care/hospitals","issues":[{"kind":"clipped-text","detail":"span \"Tìm bệnh viện hoặc phòng khám\""},{"kind":"off-viewport","detail":"button \"Thần kinh\" right=421"}],"errors":[],"ms":1524}
+{"job":"stitch","id":"16","ok":true,"stitch":"16._k_ho_ch_s_c_kh_e_health_plan","stitchHeight":884,"ms":1184}
+{"job":"xl320","id":"15a","ok":true,"url":"/care/hospitals/hosp-ydp","finalUrl":"/care/hospitals/hosp-ydp","issues":[],"errors":[],"ms":1498}
+{"job":"stitch","id":"16a","ok":true,"stitch":"16a._thi_t_l_p_m_c_ti_u_goal_setup","stitchHeight":884,"ms":1161}
+{"job":"xl390","id":"15a","ok":true,"url":"/care/hospitals/hosp-ydp","finalUrl":"/care/hospitals/hosp-ydp","issues":[],"errors":[],"ms":1513}
+{"job":"stitch","id":"16b","ok":true,"stitch":"16b._ti_n_tu_n_weekly_progress","stitchHeight":884,"ms":1185}
+{"job":"xl320","id":"15b","ok":true,"url":"/care/doctors","finalUrl":"/care/doctors","issues":[{"kind":"clipped-text","detail":"span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""}],"errors":[],"ms":1511}
+{"job":"xl390","id":"15b","ok":true,"url":"/care/doctors","finalUrl":"/care/doctors","issues":[{"kind":"clipped-text","detail":"span \"Tìm bác sĩ theo tên hoặc chuyên khoa\""}],"errors":[],"ms":1509}
+{"job":"stitch","id":"17","ok":true,"stitch":"17._ph_ng_ng_a_t_qu_prevention_program","stitchHeight":1184,"ms":1429}
+{"job":"xl320","id":"15c","ok":true,"url":"/care/doctors/doc-nam","finalUrl":"/care/doctors/doc-nam","issues":[],"errors":[],"ms":1326}
+{"job":"xl390","id":"15c","ok":true,"url":"/care/doctors/doc-nam","finalUrl":"/care/doctors/doc-nam","issues":[],"errors":[],"ms":1324}
+{"job":"xl320","id":"15d","ok":true,"url":"/appointments/new/doc-nam","finalUrl":"/appointments/new/doc-nam","issues":[{"kind":"off-viewport","detail":"button \"Thứ 207/12\" right=355"},{"kind":"off-viewport","detail":"span \"Thứ 2\" right=339"},{"kind":"off-viewport","detail":"span \"07/12\" right=347"},{"kind":"off-viewport","detail":"button \"Thứ 308/12\" right=442"},{"kind":"off-viewport","detail":"span \"Thứ 3\" right=426"},{"kind":"off-viewport","detail":"span \"08/12\" right=434"},{"kind":"off-viewport","detail":"button \"Thứ 409/12\" right=528"},{"kind":"off-viewport","detail":"span \"Thứ 4\" right=512"},{"kind":"off-viewport","detail":"span \"09/12\" right=521"},{"kind":"off-viewport","detail":"button \"Thứ 510/12\" right=614"},{"kind":"off-viewport","detail":"span \"Thứ 5\" right=598"},{"kind":"off-viewport","detail":"span \"10/12\" right=605"}],"errors":[],"ms":1306}
+{"job":"stitch","id":"17a","ok":true,"stitch":"17a._tham_gia_ch_ng_tr_nh_enrollment","stitchHeight":884,"ms":1477}
+{"job":"xl390","id":"15d","ok":true,"url":"/appointments/new/doc-nam","finalUrl":"/appointments/new/doc-nam","issues":[{"kind":"off-viewport","detail":"button \"Thứ 308/12\" right=442"},{"kind":"off-viewport","detail":"span \"Thứ 3\" right=426"},{"kind":"off-viewport","detail":"span \"08/12\" right=434"},{"kind":"off-viewport","detail":"button \"Thứ 409/12\" right=528"},{"kind":"off-viewport","detail":"span \"Thứ 4\" right=512"},{"kind":"off-viewport","detail":"span \"09/12\" right=521"},{"kind":"off-viewport","detail":"button \"Thứ 510/12\" right=614"},{"kind":"off-viewport","detail":"span \"Thứ 5\" right=598"},{"kind":"off-viewport","detail":"span \"10/12\" right=605"},{"kind":"off-viewport","detail":"button \"Thứ 611/12\" right=701"},{"kind":"off-viewport","detail":"span \"Thứ 6\" right=685"},{"kind":"off-viewport","detail":"span \"11/12\" right=688"}],"errors":[],"ms":1322}
+{"job":"stitch","id":"17b","ok":true,"stitch":"17b._ti_n_tr_nh_ph_ng_ng_a_program_progress","stitchHeight":884,"ms":1205}
+{"job":"xl320","id":"15e","ok":true,"url":"/appointments/apt-father-cardio/confirmation","finalUrl":"/appointments/apt-father-cardio/confirmation","issues":[],"errors":[],"ms":1689}
+{"job":"xl390","id":"15e","ok":true,"url":"/appointments/apt-father-cardio/confirmation","finalUrl":"/appointments/apt-father-cardio/confirmation","issues":[],"errors":[],"ms":1722}
+{"job":"stitch","id":"18","ok":true,"stitch":"18._h_s_s_c_kh_e_unified_records","stitchHeight":884,"ms":1188}
+{"job":"xl320","id":"15f","ok":true,"url":"/appointments","finalUrl":"/appointments","issues":[],"errors":[],"ms":1340}
+{"job":"xl390","id":"15f","ok":true,"url":"/appointments","finalUrl":"/appointments","issues":[],"errors":[],"ms":1341}
+{"job":"stitch","id":"18a","ok":true,"stitch":"18a._chi_ti_t_h_s_y_t_record_detail","stitchHeight":884,"ms":1176}
+{"job":"xl320","id":"16","ok":true,"url":"/plan","finalUrl":"/plan","issues":[],"errors":[],"ms":1511}
+{"job":"stitch","id":"18b","ok":true,"stitch":"18b._t_i_l_n_t_i_li_u_y_t_upload","stitchHeight":884,"ms":1173}
+{"job":"xl390","id":"16","ok":true,"url":"/plan","finalUrl":"/plan","issues":[],"errors":[],"ms":1517}
+{"job":"xl320","id":"16a","ok":true,"url":"/plan/goals","finalUrl":"/plan/goals","issues":[],"errors":[],"ms":1315}
+{"job":"stitch","id":"18c","ok":true,"stitch":"18c._b_o_c_o_chia_s_y_t_report_sharing","stitchHeight":884,"ms":1176}
+{"job":"xl390","id":"16a","ok":true,"url":"/plan/goals","finalUrl":"/plan/goals","issues":[],"errors":[],"ms":1336}
+{"job":"stitch","id":"19","ok":true,"stitch":"19._qu_n_l_thi_t_b_device_management","stitchHeight":884,"ms":1188}
+{"job":"xl320","id":"16b","ok":true,"url":"/plan/weekly","finalUrl":"/plan/weekly","issues":[{"kind":"clipped-text","detail":"span \"Đạt mục tiêu\""},{"kind":"clipped-text","detail":"span \"Chưa đạt mục tiêu\""}],"errors":[],"ms":1320}
+{"job":"xl390","id":"16b","ok":true,"url":"/plan/weekly","finalUrl":"/plan/weekly","issues":[{"kind":"clipped-text","detail":"span \"Đạt mục tiêu\""},{"kind":"clipped-text","detail":"span \"Chưa đạt mục tiêu\""}],"errors":[],"ms":1322}
+{"job":"stitch","id":"19a","ok":true,"stitch":"19a._ch_n_o_n_thi_t_b_device_diagnostics","stitchHeight":884,"ms":1202}
+{"job":"xl320","id":"17","ok":true,"url":"/prevention","finalUrl":"/prevention","issues":[],"errors":[],"ms":1339}
+{"job":"xl390","id":"17","ok":true,"url":"/prevention","finalUrl":"/prevention","issues":[],"errors":[],"ms":1338}
+{"job":"stitch","id":"19b","ok":true,"stitch":"19b._c_p_nh_t_ph_n_m_m_firmware_update","stitchHeight":884,"ms":1184}
+{"job":"xl320","id":"17a","ok":true,"url":"/prevention/enroll","finalUrl":"/prevention/enroll","issues":[],"errors":[],"ms":1323}
+{"job":"xl390","id":"17a","ok":true,"url":"/prevention/enroll","finalUrl":"/prevention/enroll","issues":[],"errors":[],"ms":1341}
+{"job":"stitch","id":"20","ok":true,"stitch":"20._c_nh_n_profile","stitchHeight":972,"ms":1436}
+{"job":"xl320","id":"17b","ok":true,"url":"/prevention/progress","finalUrl":"/prevention/progress","issues":[],"errors":[],"ms":1315}
+{"job":"xl390","id":"17b","ok":true,"url":"/prevention/progress","finalUrl":"/prevention/progress","issues":[],"errors":[],"ms":1323}
+{"job":"stitch","id":"21","ok":true,"stitch":"21._quy_n_ri_ng_t_ng_thu_n_privacy_center","stitchHeight":884,"ms":1188}
+{"job":"xl320","id":"18","ok":true,"url":"/records","finalUrl":"/records","issues":[{"kind":"clipped-text","detail":"span \"Tìm trong hồ sơ\""},{"kind":"off-viewport","detail":"button \"Đơn thuốc\" right=425"},{"kind":"off-viewport","detail":"button \"Thiết bị đo\" right=575"}],"errors":[],"ms":1331}
+{"job":"xl390","id":"18","ok":true,"url":"/records","finalUrl":"/records","issues":[{"kind":"clipped-text","detail":"span \"Tìm trong hồ sơ\""},{"kind":"off-viewport","detail":"button \"Đơn thuốc\" right=425"},{"kind":"off-viewport","detail":"button \"Thiết bị đo\" right=575"}],"errors":[],"ms":1305}
+{"job":"stitch","id":"21a","ok":true,"stitch":"21a._qu_n_l_chia_s_d_li_u_data_sharing","stitchHeight":884,"ms":1197}
+{"job":"xl320","id":"18a","ok":true,"url":"/records/rec-lab-1018","finalUrl":"/records/rec-lab-1018","issues":[],"errors":[],"ms":1516}
+{"job":"xl390","id":"18a","ok":true,"url":"/records/rec-lab-1018","finalUrl":"/records/rec-lab-1018","issues":[],"errors":[],"ms":1527}
+{"job":"stitch","id":"21b","ok":true,"stitch":"21b._l_ch_s_truy_c_p_d_li_u_access_history","stitchHeight":884,"ms":1183}
+{"job":"xl320","id":"18b","ok":true,"url":"/records/upload","finalUrl":"/records/upload","issues":[],"errors":[],"ms":1332}
+{"job":"stitch","id":"22","ok":true,"stitch":"22._trung_t_m_th_ng_b_o_notification_center","stitchHeight":884,"ms":1167}
+{"job":"xl390","id":"18b","ok":true,"url":"/records/upload","finalUrl":"/records/upload","issues":[],"errors":[],"ms":1337}
+{"job":"xl320","id":"18c","ok":true,"url":"/reports/share","finalUrl":"/reports/share","issues":[],"errors":[],"ms":1320}
+{"job":"stitch","id":"23","ok":true,"stitch":"23._c_i_t_tr_n_ng_accessibility_settings","stitchHeight":884,"ms":1179}
+{"job":"xl390","id":"18c","ok":true,"url":"/reports/share","finalUrl":"/reports/share","issues":[],"errors":[],"ms":1305}
+{"job":"stitch","id":"24","ok":true,"stitch":"24._qu_n_l_g_i_d_ch_v_subscription","stitchHeight":948,"ms":1195}
+{"job":"xl320","id":"19","ok":true,"url":"/devices","finalUrl":"/devices","issues":[],"errors":[],"ms":1495}
+{"job":"xl390","id":"19","ok":true,"url":"/devices","finalUrl":"/devices","issues":[],"errors":[],"ms":1498}
+{"job":"stitch","id":"25","ok":true,"stitch":"25._tr_gi_p_h_tr_help_support","stitchHeight":884,"ms":1180}
+{"job":"xl320","id":"19a","ok":true,"url":"/devices/diagnostics","finalUrl":"/devices/diagnostics","issues":[],"errors":[],"ms":1342}
+{"job":"xl390","id":"19a","ok":true,"url":"/devices/diagnostics","finalUrl":"/devices/diagnostics","issues":[],"errors":[],"ms":1334}
+{"job":"stitch","id":"66","ok":true,"stitch":"66._trung_t_m_qu_n_l_thu_c_medication_center","stitchHeight":884,"ms":1196}
+{"job":"xl320","id":"19b","ok":true,"url":"/devices/firmware","finalUrl":"/devices/firmware","issues":[{"kind":"clipped-text","detail":"button \"Về quản lý thiết bị\""}],"errors":[],"ms":1523}
+{"job":"xl390","id":"19b","ok":true,"url":"/devices/firmware","finalUrl":"/devices/firmware","issues":[{"kind":"clipped-text","detail":"button \"Về quản lý thiết bị\""}],"errors":[],"ms":1511}
+{"job":"stitch","id":"67","ok":true,"stitch":"67._th_m_thu_c_l_ch_u_ng_add_medication","stitchHeight":884,"ms":1183}
+{"job":"xl320","id":"20","ok":true,"url":"/profile","finalUrl":"/profile","issues":[],"errors":[],"ms":1321}
+{"job":"xl390","id":"20","ok":true,"url":"/profile","finalUrl":"/profile","issues":[],"errors":[],"ms":1314}
+{"job":"stitch","id":"68","ok":true,"stitch":"68._l_ch_s_u_ng_thu_c_adherence_history","stitchHeight":884,"ms":1189}
+{"job":"xl320","id":"21","ok":true,"url":"/settings/privacy","finalUrl":"/settings/privacy","issues":[],"errors":[],"ms":1320}
+{"job":"stitch","id":"69","ok":true,"stitch":"69._c_s_y_t_k_t_n_i_connected_providers","stitchHeight":884,"ms":1186}
+{"job":"xl390","id":"21","ok":true,"url":"/settings/privacy","finalUrl":"/settings/privacy","issues":[],"errors":[],"ms":1320}
+{"job":"xl320","id":"21a","ok":true,"url":"/settings/privacy/sharing","finalUrl":"/settings/privacy/sharing","issues":[],"errors":[],"ms":1327}
+{"job":"xl390","id":"21a","ok":true,"url":"/settings/privacy/sharing","finalUrl":"/settings/privacy/sharing","issues":[],"errors":[],"ms":1314}
+{"job":"stitch","id":"70","ok":true,"stitch":"70._y_u_c_u_chia_s_d_li_u_data_access_request","stitchHeight":884,"ms":1511}
+{"job":"xl320","id":"21b","ok":true,"url":"/settings/privacy/history","finalUrl":"/settings/privacy/history","issues":[],"errors":[],"ms":1509}
+{"job":"stitch","id":"71","ok":true,"stitch":"71._nh_p_ch_s_th_c_ng_manual_entry","stitchHeight":884,"ms":1176}
+{"job":"xl390","id":"21b","ok":true,"url":"/settings/privacy/history","finalUrl":"/settings/privacy/history","issues":[],"errors":[],"ms":1492}
+{"job":"stitch","id":"72","ok":true,"stitch":"72._b_o_c_o_s_c_kh_e_c_nh_n_personal_report","stitchHeight":884,"ms":1180}
+{"job":"xl320","id":"22","ok":true,"url":"/notifications","finalUrl":"/notifications","issues":[{"kind":"off-viewport","detail":"button \"Lịch khám\" right=438"},{"kind":"off-viewport","detail":"button \"Thiết bị\" right=560"}],"errors":[],"ms":1508}
+{"job":"xl390","id":"22","ok":true,"url":"/notifications","finalUrl":"/notifications","issues":[{"kind":"off-viewport","detail":"button \"Lịch khám\" right=438"},{"kind":"off-viewport","detail":"button \"Thiết bị\" right=560"}],"errors":[],"ms":1500}
+{"job":"xl320","id":"23","ok":true,"url":"/settings/accessibility","finalUrl":"/settings/accessibility","issues":[],"errors":[],"ms":1314}
+{"job":"stitch","id":"73","ok":true,"stitch":"73._b_o_c_o_s_c_kh_e_gia_nh_family_report","stitchHeight":884,"ms":1470}
+{"job":"xl390","id":"23","ok":true,"url":"/settings/accessibility","finalUrl":"/settings/accessibility","issues":[],"errors":[],"ms":1335}
+{"job":"stitch","id":"74","ok":true,"stitch":"74._t_m_t_t_s_ki_n_c_p_c_u_event_summary","stitchHeight":884,"ms":1165}
+{"job":"xl320","id":"24","ok":true,"url":"/settings/subscription","finalUrl":"/settings/subscription","issues":[],"errors":[],"ms":1319}
+{"job":"xl390","id":"24","ok":true,"url":"/settings/subscription","finalUrl":"/settings/subscription","issues":[],"errors":[],"ms":1329}
+{"job":"stitch","id":"75","ok":true,"stitch":"75._theo_d_i_sau_kh_m_post_appointment_follow_up","stitchHeight":884,"ms":1176}
+{"job":"xl320","id":"25","ok":true,"url":"/help","finalUrl":"/help","issues":[{"kind":"clipped-text","detail":"span \"Tìm câu hỏi\""}],"errors":[],"ms":1320}
+{"job":"xl390","id":"25","ok":true,"url":"/help","finalUrl":"/help","issues":[{"kind":"clipped-text","detail":"span \"Tìm câu hỏi\""}],"errors":[],"ms":1315}
+{"job":"xl320","id":"66","ok":true,"url":"/medications","finalUrl":"/medications","issues":[],"errors":[],"ms":1493}
+{"job":"xl390","id":"66","ok":true,"url":"/medications","finalUrl":"/medications","issues":[],"errors":[],"ms":1523}
+{"job":"xl320","id":"67","ok":true,"url":"/medications/new","finalUrl":"/medications/new","issues":[],"errors":[],"ms":1331}
+{"job":"xl390","id":"67","ok":true,"url":"/medications/new","finalUrl":"/medications/new","issues":[],"errors":[],"ms":1333}
+{"job":"xl320","id":"68","ok":true,"url":"/medications/history","finalUrl":"/medications/history","issues":[],"errors":[],"ms":1309}
+{"job":"xl390","id":"68","ok":true,"url":"/medications/history","finalUrl":"/medications/history","issues":[],"errors":[],"ms":1327}
+{"job":"xl320","id":"69","ok":true,"url":"/care/providers","finalUrl":"/care/providers","issues":[],"errors":[],"ms":1308}
+{"job":"xl390","id":"69","ok":true,"url":"/care/providers","finalUrl":"/care/providers","issues":[],"errors":[],"ms":1320}
+{"job":"xl320","id":"70","ok":true,"url":"/care/providers/hosp-ydp/data-request","finalUrl":"/care/providers/hosp-ydp/data-request","issues":[],"errors":[],"ms":1493}
+{"job":"xl390","id":"70","ok":true,"url":"/care/providers/hosp-ydp/data-request","finalUrl":"/care/providers/hosp-ydp/data-request","issues":[],"errors":[],"ms":1512}
+{"job":"xl320","id":"71","ok":true,"url":"/health/manual","finalUrl":"/health/manual","issues":[],"errors":[],"ms":1539}
+{"job":"xl390","id":"71","ok":true,"url":"/health/manual","finalUrl":"/health/manual","issues":[],"errors":[],"ms":1537}
+{"job":"xl320","id":"72","ok":true,"url":"/reports/personal","finalUrl":"/reports/personal","issues":[],"errors":[],"ms":1317}
+{"job":"xl390","id":"72","ok":true,"url":"/reports/personal","finalUrl":"/reports/personal","issues":[],"errors":[],"ms":1331}
+{"job":"xl320","id":"73","ok":true,"url":"/reports/family","finalUrl":"/reports/family","issues":[],"errors":[],"ms":1522}
+{"job":"xl390","id":"73","ok":true,"url":"/reports/family","finalUrl":"/reports/family","issues":[],"errors":[],"ms":1503}
+{"job":"xl320","id":"74","ok":true,"url":"/emergency/summary","finalUrl":"/emergency/summary","issues":[],"errors":[],"ms":1329}
+{"job":"xl390","id":"74","ok":true,"url":"/emergency/summary","finalUrl":"/emergency/summary","issues":[],"errors":[],"ms":1319}
+{"job":"xl320","id":"75","ok":true,"url":"/appointments/apt-father-cardio/follow-up","finalUrl":"/appointments/apt-father-cardio/follow-up","issues":[],"errors":[],"ms":1891}
+{"job":"xl390","id":"75","ok":true,"url":"/appointments/apt-father-cardio/follow-up","finalUrl":"/appointments/apt-father-cardio/follow-up","issues":[],"errors":[],"ms":1871}

@@ -63,7 +63,7 @@ export default function VitalDetail() {
             <Card className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-baseline gap-1"><span className="font-metric text-metric-lg tabular-nums">{cfg.hero(lv)}</span>{metric !== 'sleep' && <span className="font-label text-label-md text-secondary-text">{metric === 'activity' ? 'bước' : cfg.unit}</span>}</div>
-                <StatusPill status={st.s} label={st.label} /></div>
+                {demo === 'insufficientData' || demo === 'deviceDisconnected' ? <StatusPill status="missing" label="Chưa đủ dữ liệu" /> : <StatusPill status={st.s} label={st.label} />}</div>
               <p className="font-label text-label-md text-secondary-text">{cfg.sub(lv, pr)}</p>
               <ReadAloudButton text={`${cfg.title}: ${cfg.hero(lv).replace('/', ' trên ')} ${metric === 'sleep' ? '' : cfg.unit === 'mmHg' ? 'mi-li-mét thủy ngân' : cfg.unit}. ${st.label}. ${cfg.sub(lv, pr)}.`} />
               <div className="flex flex-wrap justify-between gap-2 pt-2 border-t border-border-subtle font-label text-label-sm text-secondary-text">
