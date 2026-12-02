@@ -12,3 +12,4 @@ coverage/
 .env.*
 !.env.example
 dist-e2e/
+puso-app-v2.zip

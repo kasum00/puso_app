@@ -32,3 +32,5 @@ Thứ tự ưu tiên khi xung đột: tài liệu nghiệp vụ > Stitch > Desig
 25. **Font icon rút gọn**: Material Symbols đầy đủ 4 MB → bản rút gọn ~18 KB chỉ gồm icon đang dùng (`scripts/fonts/subset_icons.py`, test `icons.test.ts` canh gác). Không dùng CDN Google Fonts lúc chạy (quyền riêng tư, offline).
 26. **Router export `routes`** để kiểm thử mọi route bằng `createMemoryRouter`; route không tồn tại hiển thị "Không tìm thấy trang" thay vì màn "đang triển khai".
 27. **Bản trên tablet/desktop** giữ khung di động tối đa 430px ở giữa (mobile-first theo Stitch); không thiết kế layout desktop riêng.
+28. **Kiểm toán hình ảnh tự động có thể chạy tiếp**: mỗi trang có timeout riêng (45 giây, goto/chụp 15 giây), lỗi một trang không chặn cả lượt, tiến độ ghi vào `progress.jsonl` để chạy lại không chụp lại ảnh đã có. So sánh Stitch là đánh giá bằng mắt, không diff pixel (dữ liệu demo khác ảnh minh họa).
+29. **Thanh nhập cố định phía dưới neo trên thanh điều hướng** qua biến CSS `--bottom-nav-h` do `BottomNavigation` cập nhật bằng `ResizeObserver` (chiều cao thay đổi theo cỡ chữ) thay vì giá trị px cố định.

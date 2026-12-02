@@ -63,5 +63,5 @@ export function TrendChart({ data, unit, band, secondary: sec, height = 180, sum
 export function Sparkline({ data, width = 96, height = 32, label }: { data: number[]; width?: number; height?: number; label: string }) {
   const min = Math.min(...data), max = Math.max(...data), r = max - min || 1
   const d = data.map((v, i) => `${i ? 'L' : 'M'}${(i / (data.length - 1)) * width},${height - 2 - ((v - min) / r) * (height - 4)}`).join(' ')
-  return <svg role="img" aria-label={label} width={width} height={height} viewBox={`0 0 ${width} ${height}`}><path d={d} fill="none" stroke="#087F75" strokeWidth="2" strokeLinecap="round" /></svg>
+  return <svg role="img" aria-label={label} width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="max-w-full"><path d={d} fill="none" stroke="#087F75" strokeWidth="2" strokeLinecap="round" /></svg>
 }

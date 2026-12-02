@@ -2,6 +2,8 @@
 
 Sinh từ `src/app/router/screens.ts` và sự tồn tại của file trang. Tổng: **75 màn hình** (+ bảng *Interactive States* `m` → `/dev/states`, chỉ DEV). Đã triển khai: **75/75**.
 
+Kiểm toán hình ảnh từng màn (so với Stitch, 8 kích thước + cỡ chữ Rất lớn): xem `VISUAL_AUDIT.md`. Mọi route được render trong `src/tests/routes.test.tsx`.
+
 Trạng thái triển khai được suy ra từ file: nếu file trang thiếu, router hiển thị `PendingScreen`.
 
 | ID | Màn hình | Route | File | Tab nav | Trạng thái |

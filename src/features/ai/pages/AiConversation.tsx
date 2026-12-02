@@ -12,7 +12,7 @@ export default function AiConversation() {
   return (
     <>
       <SubHeader title="Phân tích từ PUSO AI" subtitle="Hồ sơ của tôi • 02/12/2026" back="/ai" />
-      <main className="px-page-margin flex flex-col gap-4 pb-28" aria-live="polite">
+      <main className="px-page-margin flex flex-col gap-4 pb-20" aria-live="polite">
         {messages.length === 0 && <div className="bg-missing-surface rounded-xl p-5 text-on-missing-surface font-body text-body-md">Chưa có hội thoại. Hãy đặt câu hỏi bên dưới hoặc chọn gợi ý ở màn hình PUSO AI.</div>}
         {messages.map((m) => (
           <div key={m.id} className={cn('flex flex-col gap-2 max-w-[92%]', m.role === 'user' ? 'self-end items-end' : 'self-start')}>
@@ -28,8 +28,8 @@ export default function AiConversation() {
         <p className="font-label text-label-sm text-secondary-text">Đây là giải thích từ PUSO AI dựa trên dữ liệu theo dõi, không phải hồ sơ chẩn đoán y khoa từ bác sĩ.</p>
         <div ref={end} />
       </main>
-      <form onSubmit={(e) => { e.preventDefault(); void send(text); setText('') }} className="fixed bottom-0 inset-x-0 max-w-[430px] mx-auto bg-card-surface border-t border-border-subtle p-3 flex gap-2 z-30 pb-[max(12px,env(safe-area-inset-bottom))]">
-        <input aria-label="Hỏi thêm PUSO AI" value={text} onChange={(e) => setText(e.target.value)} placeholder="Hỏi thêm về chỉ số này..." className="flex-1 min-h-[48px] px-4 rounded-full border border-border-subtle bg-app-background font-body text-body-md outline-none focus:border-primary-deep-teal" />
+      <form onSubmit={(e) => { e.preventDefault(); void send(text); setText('') }} className="fixed bottom-[var(--bottom-nav-h,0px)] inset-x-0 max-w-[430px] mx-auto bg-card-surface border-t border-border-subtle p-3 flex gap-2 z-30">
+        <input aria-label="Hỏi thêm PUSO AI" value={text} onChange={(e) => setText(e.target.value)} placeholder="Hỏi thêm về chỉ số này..." className="flex-1 min-w-0 min-h-[48px] px-4 rounded-full border border-border-subtle bg-app-background font-body text-body-md outline-none focus:border-primary-deep-teal" />
         <IconButton icon="send" label="Gửi" type="submit" className="bg-primary-deep-teal text-white border-0 hover:bg-primary-dark" disabled={pending} />
       </form>
     </>

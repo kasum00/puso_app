@@ -36,3 +36,8 @@ PUSO trong repo này là **prototype frontend** chạy hoàn toàn trên trình 
 - Ứng dụng tối ưu cho di động; trên tablet/desktop hiển thị khung di động tối đa 430px ở giữa (có chủ đích).
 - Font icon là bản rút gọn: thêm icon mới cần chạy `npm run icons:subset` (test `icons.test.ts` sẽ báo).
 - Kiểm thử E2E dùng Chrome/Edge hệ thống (đặt `PW_CHROME` nếu ở vị trí khác).
+
+## 6. Kiểm toán hình ảnh & kiểm thử
+- So sánh với Stitch là đánh giá bằng mắt trên ảnh 390×844, không phải diff pixel; một số màn khác Stitch có chủ đích (12c, 23, 71, 73 — mở rộng ở Phase 11) hoặc do dữ liệu demo (13b, 17b, 66, 69, 74).
+- Chỉ kiểm tra trên Chrome desktop giả lập kích thước; chưa thử thiết bị thật, Safari/iOS, Firefox, hay trình đọc màn hình thật.
+- Bộ đo bố cục tự động là heuristic (có dương tính giả đã xác minh: hàng chip cuộn ngang, nhãn sr-only).

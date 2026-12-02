@@ -25,6 +25,7 @@
 - Chi tiết hồ sơ tải hồ sơ của mọi thành viên rồi lọc ở UI.
 - 11 thao tác báo thành công/điều hướng dù service thất bại.
 - Hàng "Nhiệt độ" ở Sức khỏe dẫn sai sang Nhịp tim; nhãn "Ổn định" cố định khi thiếu dữ liệu hoặc không dựa trên số đo.
+- Giao diện (kiểm toán Phase 12): sparkline Sức khỏe tràn ngang ở 320px; nút Gửi của PUSO AI lệch khỏi màn khi chữ Rất lớn; thanh nhập hỏi tiếp của PUSO AI bị thanh điều hướng che; cảnh báo chưa đọc ở Trung tâm thông báo dùng sai màu trạng thái.
 - Báo cáo chia sẻ nhắc tới "kết quả ECG" không tồn tại; tiến trình SOS ngụ ý đã gửi vị trí/thông báo thật.
 
 ## 1.0.0 — Phase 1–9

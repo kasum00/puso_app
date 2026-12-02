@@ -1,10 +1,9 @@
 # PROGRESS
 
 - 75/75 màn hình có trang thực (xem SCREEN_REGISTRY.md) + bảng Interactive States (DEV).
-- `npm run lint`, `npm run typecheck`/`tsc`, `npm test` (25 test), `npm run build`, `npm run test:e2e` (6 test): đã chạy và đạt.
-- QA hình ảnh 390×844: đã chụp từng nhóm màn hình, không tràn ngang.
+- Kết quả kiểm thử cuối (Phase 15): lint, typecheck, 142 unit, build, 11 E2E — đạt (xem TEST_REPORT.md).
 
-## Việc còn lại / chưa làm
+## Trạng thái sau Phase 9 (lịch sử — các mục dưới đây đã được xử lý ở Phase 11)
 - Chưa so khớp pixel-perfect từng màn hình với Stitch (đã bám bố cục, màu, chữ, nội dung tiếng Việt).
 - Quyền chia sẻ gia đình mới áp dụng cho `vitals` (dashboard, chi tiết, báo cáo) và `records`; các phạm vi `alerts`, `meds`, `sos` chưa chặn ở mọi màn hình.
 - Chỉ nhập tay huyết áp; đường huyết/cân nặng/nhiệt độ chưa hỗ trợ.
@@ -43,4 +42,24 @@
 - OTP "Gửi lại mã" now gives (simulated) feedback; medication banner no longer claims a specific synced prescription for every member.
 - Remaining intentional limitations (backend-required, shown honestly): plan change (Subscription), real BLE pairing, real SMS/OTP, SOS dispatch/115, file upload storage, account deletion.
 
-Tests after Phase 11: 57 unit/integration tests passing (services 25 → +permissions 23, accessibility 9).
+Tests after Phase 11: 57 unit/integration tests passing (services + ui 25, permissions 23, accessibility 9).
+
+## Phase 12 — Visual audit & refinement (03/12/2026)
+- `scripts/visual-audit.mjs`: chụp + đo bố cục 75 màn × 8 kích thước + cỡ chữ Rất lớn, có timeout từng bước, checkpoint `progress.jsonl` để chạy tiếp, 3 worker song song. Lần chạy đầu bị treo trên bản build cũ → dừng, giữ ảnh, viết lại script; lần chạy cuối 825/825, 0 lỗi.
+- So sánh cả 75 cặp ảnh app/Stitch bằng mắt. Sửa 4 lỗi thật: 05 sparkline tràn ở 320px; 08 nút Gửi lệch ở Rất lớn/320; 08a thanh nhập hỏi tiếp bị thanh điều hướng che; 22 cảnh báo chưa đọc dùng sai màu trạng thái. Đo lại 4 màn ở 10 cấu hình: hết phát hiện (trừ dương tính giả đã xác minh).
+- Kết quả: `docs/VISUAL_AUDIT.md`, ảnh `docs/visual/`.
+
+## Phase 13 — Route, journey, negative tests
+- `routes.test.tsx` (84): mọi route render; URL sai → "Không tìm thấy trang"; tham số sai; chuyển hướng khi chưa đăng nhập; URL trực tiếp bị chặn khi không có quyền.
+- 5 E2E mới: nhập tay sửa/xóa, thu hồi quyền khi đang xem + URL trực tiếp + tải lại, cỡ chữ Rất lớn giữ sau tải lại, tải lại/back/forward, đăng xuất.
+
+## Phase 14 — Performance, dependency, security, clinical safety
+- Font icon 4 MB → 18 KB; zod tách chunk riêng.
+- `npm ci` sạch không cần `--legacy-peer-deps`; giữ TypeScript 5.9; không chạy `npm audit fix --force`.
+- Bảo mật frontend (SECURITY_REVIEW.md): đăng xuất xóa cache + chat; dữ liệu demo chuyển sessionStorage; chi tiết hồ sơ không tải hồ sơ mọi thành viên. **Frontend không phải ranh giới bảo mật** — backend phải thực thi.
+- An toàn lâm sàng: nhãn trạng thái suy ra từ số đo; hiển thị thiếu dữ liệu; văn bản SOS nói rõ "chưa gửi thật"; vị trí là mẫu (chưa dùng GPS).
+
+## Phase 15 — Final verification & packaging
+- Lint, typecheck, 142 unit, build, 11 E2E chạy lại trên mã nguồn cuối: đạt.
+- Cập nhật README, CHANGELOG, DECISIONS, RTM, SCREEN_REGISTRY, VISUAL_AUDIT, TEST_REPORT, SECURITY_REVIEW, KNOWN_LIMITATIONS, BACKEND_INTEGRATION_PLAN.
+- Đóng gói `puso-app-v2.zip` (không gồm node_modules, dist, kết quả test, .git, bí mật, cache).

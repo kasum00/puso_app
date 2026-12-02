@@ -28,7 +28,7 @@ export default function AiAssistant() {
           <div className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle">{suggestions.map((s) => (
             <button key={s} type="button" onClick={() => ask(s)} className="w-full text-left flex items-center justify-between gap-2 p-4 min-h-[56px] font-body text-body-md hover:bg-app-background cursor-pointer">{s}<Icon name="arrow_forward" className="text-primary-deep-teal text-[1.25rem]" /></button>))}</div></section>
         <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) ask(text) }} className="flex items-center gap-2">
-          <input aria-label="Nhập câu hỏi về sức khỏe" value={text} onChange={(e) => setText(e.target.value)} placeholder="Hỏi về chỉ số hoặc người thân..." className="flex-1 min-h-[48px] px-4 rounded-full border border-border-subtle bg-card-surface font-body text-body-md outline-none focus:border-primary-deep-teal" />
+          <input aria-label="Nhập câu hỏi về sức khỏe" value={text} onChange={(e) => setText(e.target.value)} placeholder="Hỏi về chỉ số hoặc người thân..." className="flex-1 min-w-0 min-h-[48px] px-4 rounded-full border border-border-subtle bg-card-surface font-body text-body-md outline-none focus:border-primary-deep-teal" />
           <IconButton icon="send" label="Gửi câu hỏi" type="submit" className="bg-primary-deep-teal text-white border-0 hover:bg-primary-dark" />
         </form>
         <p className="font-label text-label-sm text-secondary-text">Nội dung do PUSO AI tổng hợp từ dữ liệu đo (phản hồi mô phỏng có kiểm soát), không thay thế tư vấn hoặc chẩn đoán của bác sĩ.</p>
