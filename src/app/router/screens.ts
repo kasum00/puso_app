@@ -10,8 +10,21 @@ export interface ScreenDef {
   path: string
   file: string
   tab?: 'home' | 'health' | 'family' | 'care' | 'profile'
+  /** Kiểm soát quyền ở route level (xem components/access/ScreenGate). */
+  access?: { scope: AccessScope; owner: 'active' | 'alert' | 'record' | 'appointment'; param?: string; back?: string }
 }
-const S = (id: string, name: string, src: string, module: string, path: string, file: string, tab?: ScreenDef['tab']): ScreenDef => ({ id, name, src, module, path, file, tab })
+import type { AccessScope } from '@/types/domain'
+const ACCESS: Record<string, ScreenDef['access']> = {
+  '06': { scope: 'vitals', owner: 'active' }, '06a': { scope: 'vitals', owner: 'active' }, '06b': { scope: 'vitals', owner: 'active' },
+  '06c': { scope: 'vitals', owner: 'active' }, '06d': { scope: 'vitals', owner: 'active' }, '06e': { scope: 'vitals', owner: 'active' },
+  '71': { scope: 'vitals', owner: 'active' },
+  '07': { scope: 'insights', owner: 'active' }, '07a': { scope: 'insights', owner: 'active' },
+  '10': { scope: 'alerts', owner: 'alert', param: 'alertId', back: '/alerts' },
+  '18a': { scope: 'records', owner: 'record', param: 'recordId', back: '/records' },
+  '15e': { scope: 'appointments', owner: 'appointment', param: 'appointmentId', back: '/appointments' },
+  '75': { scope: 'appointments', owner: 'appointment', param: 'appointmentId', back: '/appointments' },
+}
+const S = (id: string, name: string, src: string, module: string, path: string, file: string, tab?: ScreenDef['tab']): ScreenDef => ({ id, name, src, module, path, file, tab, ...(ACCESS[id] ? { access: ACCESS[id] } : {}) })
 
 export const SCREENS: ScreenDef[] = [
   S('01', 'Chào mừng', '01._ch_o_m_ng_welcome_screen', 'onboarding', '/welcome', 'Welcome'),

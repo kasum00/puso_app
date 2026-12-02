@@ -9,6 +9,7 @@ import { SubHeader } from '@/components/layout/AppHeader'
 import { LinkButton } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/States'
 import { db } from '@/services/mocks/db'
+import { ScreenGate } from '@/components/access/ScreenGate'
 
 type Loader = () => Promise<{ default: ComponentType }>
 const modules = import.meta.glob('/src/features/*/pages/*.tsx') as Record<string, Loader>
@@ -31,7 +32,8 @@ const guard = (path: string) => () => {
 const children: RouteObject[] = SCREENS.map((s) => {
   const loader = findLoader(s.module, s.file)
   const Page = loader ? lazy(loader) : () => <PendingScreen name={s.name} />
-  return { path: s.path.replace(/^\//, ''), loader: guard(s.path), element: <Suspense fallback={<div className="p-page-margin"><SkeletonList /></div>}><Page /></Suspense> }
+  const page = <Suspense fallback={<div className="p-page-margin"><SkeletonList /></div>}><Page /></Suspense>
+  return { path: s.path.replace(/^\//, ''), loader: guard(s.path), element: s.access ? <ScreenGate screen={s}>{page}</ScreenGate> : page }
 })
 // Trang chủ dev: bảng Interactive States (chỉ có trong DEV)
 if (import.meta.env.DEV) {

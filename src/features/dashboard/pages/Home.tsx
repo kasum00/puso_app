@@ -55,11 +55,15 @@ export default function Home() {
               {noData ? <StatusPill status="missing" label="Thiếu dữ liệu" /> : <StatusPill status={member?.status ?? 'stable'} label={member?.statusLabel ?? 'Đang ổn định'} />}
             </div>
             <p className="font-body text-body-lg text-dark-ink text-pretty">
-              {noData ? 'Chưa đủ dữ liệu gần đây để đánh giá. Điều này không có nghĩa là mọi thứ đều ổn.' : id === 'father' ? 'Huyết áp sáng nay cao hơn mức nền. Bạn có thể nhắc bố đo lại sau khi nghỉ ngơi.' : 'Chưa ghi nhận thay đổi đáng chú ý từ dữ liệu gần đây.'}
+              {noData ? 'Chưa đủ dữ liệu gần đây để đánh giá. Điều này không có nghĩa là mọi thứ đều ổn.'
+                : member?.status === 'restricted' ? `${member.relationLabel} chưa chia sẻ trạng thái sức khỏe với bạn.`
+                : member?.status === 'attention' ? (id === 'self' ? 'Một số chỉ số gần đây khác mức nền của bạn. Hãy xem chi tiết và đo lại sau khi nghỉ ngơi.' : `Có chỉ số gần đây khác mức nền. Bạn có thể nhắc ${member.relationLabel.toLowerCase()} đo lại sau khi nghỉ ngơi.`)
+                : 'Chưa ghi nhận thay đổi đáng chú ý từ dữ liệu gần đây.'}
             </p>
             <div className="pt-2 border-t border-ai-border flex items-center justify-between gap-2">
+              {member?.hidden?.includes('device') ? <span className="font-label text-label-md text-on-soft-mint inline-flex items-center gap-1"><Icon name="lock" className="text-[16px]" />Không chia sẻ trạng thái thiết bị</span> : (<>
               <div className="flex items-center gap-2"><span className={`inline-block w-2 h-2 rounded-full ${noData ? 'bg-missing-data' : 'bg-stable'}`} /><span className="font-label text-label-md text-on-soft-mint">PUSO Watch • {noData ? 'Mất kết nối' : 'Đã kết nối'}</span></div>
-              <span className="font-label text-label-sm text-secondary-text tabular-nums">{fmtSync(member?.lastSyncMin ?? null)}</span>
+              <span className="font-label text-label-sm text-secondary-text tabular-nums">{fmtSync(member?.lastSyncMin ?? null)}</span></>)}
             </div>
           </Card>
         </section>
@@ -88,7 +92,7 @@ export default function Home() {
 
         <Section title="Việc cần làm hôm nay">
           {tasks.isLoading ? <SkeletonList rows={2} /> : (
-            <ListCard><ul className="divide-y divide-border-subtle">
+            myTasks.length === 0 ? <p className="font-body text-body-md text-secondary-text">Không có việc nào cho hồ sơ này.</p> : <ListCard><ul className="divide-y divide-border-subtle">
               {myTasks.map((t) => <CareTaskRow key={t.id} icon={t.icon ?? 'task_alt'} title={t.title} meta={id === 'self' ? undefined : `${t.dueLabel} • Phụ trách: ${t.assignee}`} done={t.done} onToggle={() => void toggle.run(t.id)} />)}
             </ul></ListCard>
           )}

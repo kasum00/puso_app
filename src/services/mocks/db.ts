@@ -3,10 +3,14 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import * as S from '@/constants/seed'
 import type {
   Alert, Appointment, CareTask, Consent, Device, DoseLog, FamilyPermission, HealthGoal, HealthRecord, Medication,
-  Notification, PreventionProgram, EmergencyEvent, FamilyMember, DataRequest, DataAccessLogEntry,
+  Notification, PreventionProgram, EmergencyEvent, FamilyMember, DataRequest, DataAccessLogEntry, ManualMeasurement, AccessRequest,
 } from '@/types/domain'
 
-/** "Backend giả lập" trong bộ nhớ. Chỉ lưu dữ liệu demo không nhạy cảm vào localStorage. */
+/**
+ * "Backend giả lập" trong bộ nhớ.
+ * Lưu vào sessionStorage (không phải localStorage) để dữ liệu sức khỏe do người dùng nhập trong bản demo
+ * không tồn tại lâu dài trên máy sau khi đóng tab. Sản phẩm thật không lưu dữ liệu y tế ở web storage.
+ */
 export interface MockDb {
   sessionUserId: string | null
   pendingOtp: boolean
@@ -22,9 +26,9 @@ export interface MockDb {
   program: PreventionProgram
   consents: Consent[]
   permissions: FamilyPermission[]
+  accessRequests: AccessRequest[]
   notifications: Notification[]
-  manualEntries: { id: string; label: string }[]
-  bpOverride: Record<string, { sys: number; dia: number; pulse?: number }>
+  manualMeasurements: ManualMeasurement[]
   shares: { id: string; recipient: string; scope: string; expiry: string }[]
   connectedProviderIds: string[]
   dataRequests: DataRequest[]
@@ -34,7 +38,7 @@ export interface MockDb {
 }
 
 const idle: EmergencyEvent = { id: 'em-demo', startedAt: '', state: 'idle', simulated: true, timeline: [] }
-const seedState = () => ({
+export const seedState = () => ({
   sessionUserId: null as string | null,
   pendingOtp: false,
   members: structuredClone(S.MEMBERS),
@@ -49,9 +53,9 @@ const seedState = () => ({
   program: structuredClone(S.PROGRAM),
   consents: structuredClone(S.CONSENTS),
   permissions: structuredClone(S.PERMISSIONS),
+  accessRequests: [] as AccessRequest[],
   notifications: structuredClone(S.NOTIFICATIONS),
-  manualEntries: [] as { id: string; label: string }[],
-  bpOverride: {} as Record<string, { sys: number; dia: number; pulse?: number }>,
+  manualMeasurements: structuredClone(S.MANUAL_MEASUREMENTS),
   shares: [] as { id: string; recipient: string; scope: string; expiry: string }[],
   connectedProviderIds: S.PROVIDERS.filter((p) => p.connected).map((p) => p.id),
   dataRequests: structuredClone(S.DATA_REQUESTS),
@@ -61,9 +65,13 @@ const seedState = () => ({
 
 export const useMockDb = create<MockDb>()(
   persist(
-    (set) => ({ ...seedState(), reset: () => set(seedState()) }),
-    { name: 'puso-demo-db-v1', storage: createJSONStorage(() => localStorage), version: 1,
-      partialize: (s) => { const { reset: _r, ...rest } = s; void _r; return rest } },
+    (set) => ({ ...seedState(), reset: () => set((s) => ({ ...seedState(), sessionUserId: s.sessionUserId })) }),
+    {
+      name: 'puso-demo-db', storage: createJSONStorage(() => sessionStorage), version: 2,
+      // Dữ liệu phiên bản cũ có cấu trúc quyền khác → bỏ, nạp lại dữ liệu mẫu.
+      migrate: () => seedState() as unknown as MockDb,
+      partialize: (s) => { const { reset: _r, ...rest } = s; void _r; return rest },
+    },
   ),
 )
 export const db = () => useMockDb.getState()

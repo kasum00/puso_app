@@ -5,8 +5,9 @@
 import type {
   Alert, Appointment, CareTask, Consent, DataAccessLogEntry, Device, DataRequest, Doctor, FamilyMember, FamilyPermission,
   HealthGoal, HealthProfile, HealthRecord, HealthcareProvider, Medication, Notification, PreventionProgram,
-  DoseLog, User,
+  DoseLog, User, AccessScope, ManualMeasurement,
 } from '@/types/domain'
+import { SCOPES } from '@/services/access/policy'
 
 export const USER: User = {
   id: 'u-minh-anh', fullName: 'Nguyễn Minh Anh', shortName: 'Minh Anh', age: 36, gender: 'Nữ', bloodType: 'O (Rh+)',
@@ -37,6 +38,10 @@ export interface LatestVitals {
   steps: number; stepsDeltaPct: number
   tempC: number; stress: number
   freshnessMin: number
+  /** Chỉ có khi người dùng nhập tay (không có cảm biến tương ứng trên Watch) */
+  weightKg?: number; glucose?: number
+  /** Nguồn & thời điểm của từng chỉ số khi khác mặc định (ví dụ số đo nhập tay mới hơn số đo thiết bị) */
+  sources?: Partial<Record<'heartRate' | 'spo2' | 'temperature' | 'sleep' | 'weight' | 'glucose', { source: 'watch' | 'cuff' | 'manual'; timeLabel: string }>>
 }
 export const LATEST: Record<string, LatestVitals> = {
   self: { hr: 72, hrNote: 'Đều', sys: 128, dia: 82, bpTime: '07:15', bpSource: 'cuff', spo2: 98, hrv: 42, sleepMin: 444, deepSleepMin: 108, steps: 4820, stepsDeltaPct: -12, tempC: 36.5, stress: 24, freshnessMin: 5 },
@@ -140,16 +145,18 @@ export const CONSENTS: Consent[] = [
   { id: 'c-family', label: 'Chia sẻ với người thân', description: 'Cho phép người thân bạn chọn xem các chỉ số được cấp quyền.', granted: true, expiry: 'Cho đến khi bạn thu hồi' },
   { id: 'c-hospital', label: 'Chia sẻ với cơ sở y tế', description: 'Chỉ chia sẻ khi bạn gửi yêu cầu hoặc đồng ý cho từng lần.', granted: false, expiry: '30 ngày' },
 ]
-const scopes = (meds: boolean) => [
-  { id: 'vitals', label: 'Chỉ số sinh tồn hàng ngày', description: 'Huyết áp, nhịp tim, SpO₂', granted: true },
-  { id: 'alerts', label: 'Cảnh báo bất thường', description: 'Thông báo khi chỉ số vượt ngưỡng', granted: true },
-  { id: 'meds', label: 'Lịch uống thuốc & tái khám', description: 'Nhắc uống thuốc và lịch hẹn', granted: meds },
-  { id: 'sos', label: 'Vị trí khi kích hoạt SOS', description: 'Chỉ chia sẻ khi có tình huống khẩn cấp', granted: true },
-  { id: 'records', label: 'Hồ sơ bệnh án chi tiết', description: 'Kết quả xét nghiệm và đơn thuốc', granted: false },
-]
+/** Quyền chia sẻ ban đầu (mô phỏng lựa chọn của Bố/Mẹ). Danh mục phạm vi: services/access/policy.ts */
+const scopes = (off: AccessScope[]): FamilyPermission['scopes'] =>
+  SCOPES.map((s) => ({ id: s.id, label: s.label, description: s.description, granted: !off.includes(s.id) }))
 export const PERMISSIONS: FamilyPermission[] = [
-  { memberId: 'father', viewer: 'Minh Anh', scopes: scopes(true) },
-  { memberId: 'mother', viewer: 'Minh Anh', scopes: scopes(false) },
+  { memberId: 'father', viewer: 'Minh Anh', scopes: scopes(['records']) },
+  { memberId: 'mother', viewer: 'Minh Anh', scopes: scopes(['records', 'meds', 'appointments']) },
+]
+
+/** Số đo nhập tay mẫu (nguồn luôn là 'manual'). */
+export const MANUAL_MEASUREMENTS: ManualMeasurement[] = [
+  { id: 'mm-self-weight-1128', memberId: 'self', metric: 'weight', value: 52.4, unit: 'kg', measuredAt: '2026-11-28T07:00', source: 'manual', createdAt: '2026-11-28T07:02' },
+  { id: 'mm-father-weight-1130', memberId: 'father', metric: 'weight', value: 70.5, unit: 'kg', measuredAt: '2026-11-30T06:45', source: 'manual', note: 'Cân ở nhà, buổi sáng', createdAt: '2026-11-30T06:50' },
 ]
 export const ACCESS_LOG: DataAccessLogEntry[] = [
   { id: 'al1', who: 'BS. CKII Lê Hoàng Nam', what: 'Đã xem báo cáo huyết áp 30 ngày', whenLabel: 'Hôm nay • 08:12' },
@@ -157,7 +164,7 @@ export const ACCESS_LOG: DataAccessLogEntry[] = [
   { id: 'al3', who: 'Bạn (Nguyễn Minh Anh)', what: 'Đã tạo liên kết chia sẻ báo cáo y tế', whenLabel: '28/11/2026 • 10:15' },
 ]
 export const NOTIFICATIONS: Notification[] = [
-  { id: 'n-bp', title: 'Huyết áp của Bố tăng nhẹ', body: 'Mức đo 142/88 mmHg lúc 07:15.', timeLabel: '07:15', read: false, category: 'alert', linkTo: '/alerts/al-bp-father' },
-  { id: 'n-dev', title: 'Đồng hồ của Mẹ ngắt kết nối', body: 'Cần sạc pin để tiếp tục đồng bộ.', timeLabel: '06:30', read: false, category: 'device', linkTo: '/devices' },
-  { id: 'n-apt', title: 'Nhắc lịch khám Tim mạch', body: 'Thứ 7, 05/12 • 09:30 cùng Bố.', timeLabel: 'Hôm qua', read: true, category: 'appointment', linkTo: '/appointments' },
+  { id: 'n-bp', title: 'Huyết áp của Bố tăng nhẹ', body: 'Mức đo 142/88 mmHg lúc 07:15.', timeLabel: '07:15', read: false, category: 'alert', linkTo: '/alerts/al-bp-father', memberId: 'father', scope: 'alerts' },
+  { id: 'n-dev', title: 'Đồng hồ của Mẹ ngắt kết nối', body: 'Cần sạc pin để tiếp tục đồng bộ.', timeLabel: '06:30', read: false, category: 'device', linkTo: '/family/mother', memberId: 'mother', scope: 'device' },
+  { id: 'n-apt', title: 'Nhắc lịch khám Tim mạch', body: 'Thứ 7, 05/12 • 09:30 cùng Bố.', timeLabel: 'Hôm qua', read: true, category: 'appointment', linkTo: '/appointments', memberId: 'father', scope: 'appointments' },
 ]

@@ -6,7 +6,9 @@ import type {
   Alert, Appointment, CareTask, Consent, DataAccessLogEntry, Device, Doctor, FamilyMember, FamilyPermission, HealthGoal,
   HealthInsight, HealthProfile, HealthRecord, HealthReport, HealthcareProvider, Medication, MedicationAdherence, DoseLog,
   DataRequest, MemberId, MetricKey, MetricPoint, Notification, PreventionProgram, Range, RiskAssessment, User, DoseStatus, EmergencyEvent,
+  AccessScope, AccessRequest, ManualMeasurement, ManualMetric,
 } from '@/types/domain'
+import type { ManualInput } from '@/utils/manualMetrics'
 import type { LatestVitals } from '@/constants/seed'
 
 export interface AuthService {
@@ -23,8 +25,11 @@ export interface UserService {
 export interface HealthService {
   getLatest(memberId: MemberId): Promise<LatestVitals>
   getSeries(memberId: MemberId, metric: MetricKey, range: Range): Promise<MetricPoint[]>
-  addManualMeasurement(memberId: MemberId, sys: number, dia: number, pulse?: number): Promise<void>
-  getManualEntries(memberId: MemberId): Promise<{ id: string; label: string }[]>
+  /** Số đo nhập tay (mới nhất trước). Yêu cầu quyền `vitals` với người thân. */
+  listManual(memberId: MemberId, metric?: ManualMetric): Promise<ManualMeasurement[]>
+  addManual(memberId: MemberId, metric: ManualMetric, input: ManualInput): Promise<ManualMeasurement>
+  updateManual(id: string, input: ManualInput): Promise<ManualMeasurement>
+  deleteManual(id: string): Promise<void>
 }
 export interface DeviceService {
   list(): Promise<Device[]>
@@ -39,11 +44,21 @@ export interface FamilyService {
   getMember(id: MemberId): Promise<FamilyMember>
   invite(input: { name: string; relation: string; contact: string }): Promise<void>
   getPermissions(memberId: MemberId): Promise<FamilyPermission>
-  setPermission(memberId: MemberId, scopeId: string, granted: boolean): Promise<void>
+  setPermission(memberId: MemberId, scopeId: AccessScope, granted: boolean): Promise<void>
+  applyPreset(memberId: MemberId, presetId: string): Promise<void>
+  /** Gửi yêu cầu cấp quyền tới người thân (mô phỏng — không tự cấp quyền). */
+  requestAccess(memberId: MemberId, scope: AccessScope): Promise<void>
+  listAccessRequests(): Promise<AccessRequest[]>
   listTasks(): Promise<CareTask[]>
   toggleTask(id: string): Promise<void>
   addTask(t: { memberId: MemberId; title: string; assignee: string; dueLabel: string }): Promise<void>
   sendNudge(memberId: MemberId): Promise<void>
+}
+/** Truy vấn quyết định truy cập. Không trả nội dung dữ liệu — chỉ trả có/không. */
+export interface AccessService {
+  getAccess(memberId: MemberId): Promise<{ memberId: MemberId; scopes: Record<AccessScope, boolean> }>
+  /** Tìm chủ sở hữu của một tài nguyên (để route guard quyết định) mà không tiết lộ nội dung. null = không tồn tại. */
+  resolveOwner(kind: 'alert' | 'record' | 'appointment' | 'medicationLog', id: string): Promise<MemberId | null>
 }
 export interface RiskService {
   get(memberId: MemberId): Promise<RiskAssessment>
@@ -70,6 +85,13 @@ export interface EmergencyService {
   activate(): Promise<void>
   complete(): Promise<void>
   reset(): Promise<void>
+  /** Thẻ y tế khẩn cấp. Với người thân cần quyền `sos`. */
+  getMedicalCard(memberId: MemberId): Promise<MedicalCardData>
+}
+export interface MedicalCardData {
+  memberId: MemberId; fullName: string; age: number; sex: string; bloodType: string
+  conditions: string[]; allergies: string[]; medications: string[]
+  contact: { name: string; relation: string; phone: string } | null
 }
 export interface AppointmentService {
   providers(): Promise<HealthcareProvider[]>
@@ -91,6 +113,7 @@ export interface MedicationService {
 }
 export interface RecordService {
   list(memberId: MemberId): Promise<HealthRecord[]>
+  get(id: string): Promise<HealthRecord>
   upload(memberId: MemberId, title: string): Promise<void>
 }
 export interface ReportService {
@@ -110,7 +133,7 @@ export interface NotificationService {
 }
 
 export interface Services {
-  auth: AuthService; user: UserService; health: HealthService; device: DeviceService; family: FamilyService
+  auth: AuthService; access: AccessService; user: UserService; health: HealthService; device: DeviceService; family: FamilyService
   risk: RiskService; ai: AIService; alert: AlertService; emergency: EmergencyService; appointment: AppointmentService
   medication: MedicationService; record: RecordService; report: ReportService; consent: ConsentService
   notification: NotificationService

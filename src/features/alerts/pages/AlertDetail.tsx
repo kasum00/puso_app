@@ -9,29 +9,36 @@ import { StatusPill } from '@/components/ui/Status'
 import { Sparkline } from '@/components/charts/TrendChart'
 import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
+import { useAccess } from '@/hooks/useAccess'
+import { useUi } from '@/stores/ui'
 
 const stateLabel = { new: 'Chưa xác nhận', acknowledged: 'Đã xác nhận', followUp: 'Đang theo dõi', resolved: 'Đã xử lý' }
 export default function AlertDetail() {
   const { alertId = '' } = useParams(); const nav = useNavigate()
-  const q = useSvc(['alert', alertId], () => services.alert.get(alertId)); const prof = useSvc(['profile', q.data?.memberId ?? 'self'], () => services.user.getProfile(q.data?.memberId ?? 'self'))
-  const series = useSvc(['series', q.data?.memberId ?? 'self', 'bloodPressure', '7d'], () => services.health.getSeries(q.data?.memberId ?? 'self', 'bloodPressure', '7d'))
+  const q = useSvc(['alert', alertId], () => services.alert.get(alertId))
+  const owner = q.data?.memberId ?? 'self'; const acc = useAccess(owner); const vitalsOk = !!q.data && !acc.loading && acc.can('vitals')
+  // Cảnh báo có thể được chia sẻ trong khi chỉ số chi tiết thì không: chỉ tải mức nền/biểu đồ khi có quyền "vitals".
+  const prof = useSvc(['profile', owner], () => services.user.getProfile(owner), { enabled: vitalsOk })
+  const series = useSvc(['series', owner, 'bloodPressure', '7d'], () => services.health.getSeries(owner, 'bloodPressure', '7d'), { enabled: vitalsOk })
+  const mem = useSvc(['member', owner], () => services.family.getMember(owner), { enabled: !!q.data })
+  const setActive = useUi((s) => s.setActiveMember)
   const mark = useAct(services.alert.markRead); const set = useAct(services.alert.setState, { success: 'Đã cập nhật trạng thái cảnh báo' })
   const markRun = mark.run; const needsMark = !!q.data && !q.data.read
   useEffect(() => { if (needsMark) void markRun(alertId) }, [needsMark, alertId]) // eslint-disable-line react-hooks/exhaustive-deps -- markRun không ổn định; chỉ chạy khi trạng thái đọc đổi
   const isBp = q.data?.title.includes('Huyết áp')
   return (
     <>
-      <SubHeader title="Chi tiết cảnh báo" subtitle={q.data ? (q.data.memberId === 'self' ? 'Của tôi' : q.data.memberId === 'father' ? 'Bố — Nguyễn Văn Minh' : 'Mẹ — Trần Thị Lan') : ''} back="/alerts" />
+      <SubHeader title="Chi tiết cảnh báo" subtitle={q.data ? (owner === 'self' ? 'Của tôi' : mem.data ? `${mem.data.relationLabel} — ${mem.data.fullName}` : '') : ''} back="/alerts" />
       <main className="px-page-margin flex flex-col gap-section">
         <QueryBoundary q={q}>{(a) => {
-          const who = a.memberId === 'father' ? 'bố' : a.memberId === 'mother' ? 'mẹ' : 'bạn'
+          const who = a.memberId === 'self' ? 'bạn' : (mem.data?.relationLabel ?? 'người thân').toLowerCase()
           const base = prof.data ? `${prof.data.baselineBp.sys}/${prof.data.baselineBp.dia}` : '—'
           return (
             <>
               <Card className="flex flex-col gap-3">
                 <div className="flex justify-between items-center gap-2"><StatusPill status={a.state === 'resolved' ? 'stable' : 'attention'} label={a.state === 'resolved' ? 'Đã xử lý' : a.title.includes('kết nối') ? 'Thiếu dữ liệu' : 'Nên kiểm tra'} /><span className="font-label text-label-sm text-secondary-text">{stateLabel[a.state]}</span></div>
                 <h2 className="font-title text-title-lg">{a.title}</h2><p className="font-label text-label-sm text-secondary-text tabular-nums">Cập nhật: {a.timeLabel}{isBp ? ' • Độ tin cậy cao' : ''}</p>
-                {a.readingLabel && <div className="flex items-end justify-between"><div><p className="font-metric text-metric-lg-mobile tabular-nums">{a.readingLabel}</p><p className="font-label text-label-sm text-secondary-text">Nền: {base} mmHg</p></div>{series.data && <Sparkline data={series.data.map((d) => d.value)} label="Xu hướng 7 ngày" />}</div>}
+                {a.readingLabel && <div className="flex items-end justify-between"><div><p className="font-metric text-metric-lg-mobile tabular-nums">{a.readingLabel}</p><p className="font-label text-label-sm text-secondary-text">{vitalsOk ? `Nền: ${base} mmHg` : 'Mức nền và biểu đồ chưa được chia sẻ'}</p></div>{vitalsOk && series.data && <Sparkline data={series.data.map((d) => d.value)} label="Xu hướng 7 ngày" />}</div>}
               </Card>
               {isBp ? (
                 <div className="flex flex-col gap-4">{[
@@ -47,7 +54,7 @@ export default function AlertDetail() {
                   <Button variant={a.state === 'resolved' ? 'primary' : 'outline'} className="px-1 text-label-md" onClick={() => void set.run(a.id, 'resolved')}>Đã xử lý</Button></div>
               </Section>
               <div className="flex flex-col gap-3">
-                {isBp && <Button icon="monitor_heart" full onClick={() => nav('/health/manual')}>Kiểm tra lại huyết áp</Button>}
+                {isBp && vitalsOk && <Button icon="monitor_heart" full onClick={() => { setActive(a.memberId); nav('/health/manual?type=bloodPressure') }}>Nhập số đo huyết áp mới</Button>}
                 {a.memberId !== 'self' && <LinkButton to={`/family/${a.memberId}`} variant="soft" icon="call" full>Liên hệ {who}</LinkButton>}
                 <LinkButton to={`/care/doctors`} variant="outline" icon="calendar_month" full>Đặt lịch khám</LinkButton>
                 <Link to="/emergency" className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-md bg-urgent-surface text-on-urgent-surface border border-urgent/20 font-label text-label-lg"><Icon name="local_hospital" className="text-[20px]" />Liên hệ cơ sở y tế</Link>

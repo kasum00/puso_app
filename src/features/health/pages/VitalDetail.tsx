@@ -14,6 +14,7 @@ import { useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import { useUi } from '@/stores/ui'
 import { fmtSleep } from '@/utils/format'
+import { fmtManualValue, fmtMeasuredAt, isManualMetric, unitOf } from '@/utils/manualMetrics'
 import type { HealthProfile, MetricKey, Range } from '@/types/domain'
 import type { LatestVitals } from '@/constants/seed'
 
@@ -42,12 +43,14 @@ export default function VitalDetail() {
   const demo = useUi((s) => s.demoState)
   const l = useSvc(['latest', id], () => services.health.getLatest(id)); const p = useSvc(['profile', id], () => services.user.getProfile(id))
   const series = useSvc(['series', id, metric, range], () => services.health.getSeries(id, metric as MetricKey, range))
-  const manual = useSvc(['manual', id], () => services.health.getManualEntries(id))
+  const mm = isManualMetric(metric) ? metric : null
+  const manual = useSvc(['manual', id, mm], () => (mm ? services.health.listManual(id, mm) : Promise.resolve([])))
+  const week = useSvc(['series', id, metric, '7d'], () => services.health.getSeries(id, metric as MetricKey, '7d'))
   if (!cfg) return <ErrorState message="Chỉ số không tồn tại." onRetry={() => nav('/health')} />
   const who = id === 'self' ? 'Của tôi • Nguyễn Minh Anh' : `${member?.relationLabel ?? ''} • ${member?.fullName ?? ''}`
   return (
     <>
-      <SubHeader title={cfg.title} subtitle={who} back="/health" right={metric === 'bloodPressure' ? <Button variant="ghost" icon="add" className="px-3" onClick={() => nav('/health/manual')}>Nhập số đo</Button> : undefined} />
+      <SubHeader title={cfg.title} subtitle={who} back="/health" right={mm ? <Button variant="ghost" icon="add" className="px-3" onClick={() => nav(`/health/manual?type=${mm}`)}>Nhập số đo</Button> : undefined} />
       <main className="px-page-margin flex flex-col gap-section">
         {demo === 'insufficientData' && <NoticeBanner tone="missing" icon="query_stats" title="Chưa đủ dữ liệu" body="Cần thêm dữ liệu để so sánh với mức nền. Giá trị hiển thị chỉ mang tính tham khảo." />}
         {demo === 'outdatedData' && <NoticeBanner tone="attention" icon="schedule" title="Dữ liệu đã cũ" body="Số đo gần nhất cách đây hơn 6 giờ." />}
@@ -62,7 +65,7 @@ export default function VitalDetail() {
                 <StatusPill status={st.s} label={st.label} /></div>
               <p className="font-label text-label-md text-secondary-text">{cfg.sub(lv, pr)}</p>
               <div className="flex flex-wrap justify-between gap-2 pt-2 border-t border-border-subtle font-label text-label-sm text-secondary-text">
-                <span>Cập nhật: {metric === 'bloodPressure' ? `${lv.bpTime} hôm nay` : `${lv.freshnessMin} phút trước`}</span><span>Nguồn: {metric === 'bloodPressure' ? sourceLabel[lv.bpSource] : cfg.source}</span>
+                <span>Cập nhật: {metric === 'bloodPressure' ? `${lv.bpTime} hôm nay` : `${lv.freshnessMin} phút trước`}</span><span>Nguồn: {metric === 'bloodPressure' ? sourceLabel[lv.bpSource] : lv.sources?.[metric as 'heartRate'] ? 'Người dùng nhập' : cfg.source}</span>
                 <span className="inline-flex items-center gap-1"><Icon name={poor ? 'warning' : 'verified'} className="text-[16px]" />{poor ? 'Độ tin cậy thấp' : 'Độ tin cậy cao'}</span></div>
             </Card>)
         }}</QueryBoundary>
@@ -73,14 +76,17 @@ export default function VitalDetail() {
               summary={`Biểu đồ ${LABEL[metric]} ${ranges.find((r) => r.id === range)?.label}: giá trị gần nhất ${data[data.length - 1].value}`} />)}</QueryBoundary>
         </Card>
         {l.data && p.data && <AIInsightCard title={metric === 'sleep' ? 'Nhận xét từ PUSO AI' : 'Điều gì đã thay đổi?'} body={cfg.explain(l.data, p.data)} />}
-        {metric === 'bloodPressure' && l.data && (
+        {mm && l.data && (
           <Section title="Lịch sử đo gần đây">
-            <div className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle">
-              {(manual.data ?? []).map((m) => <div key={m.id} className="p-4 min-h-[64px] flex justify-between items-center"><div><p className="font-title text-title-md tabular-nums">{m.label.split(' • ')[0]}</p><p className="font-label text-label-sm text-secondary-text">{m.label.split(' • ').slice(1).join(' • ')}</p></div><span className="font-label text-label-sm text-secondary-text">Chưa xác minh</span></div>)}
-              {[{ v: `${l.data.sys}/${l.data.dia}`, w: `Hôm nay, ${l.data.bpTime} • ${sourceLabel[l.data.bpSource]}`, hi: l.data.sys >= 130 }, { v: '125/80', w: 'Hôm qua, 19:40 • PUSO Watch', hi: false }, { v: '122/78', w: '30/11, 07:30 • Máy đo huyết áp', hi: false }].map((r) => (
-                <div key={r.w} className="p-4 min-h-[64px] flex justify-between items-center"><div><p className="font-title text-title-md tabular-nums">{r.v} <span className="font-label text-label-sm text-secondary-text">mmHg</span></p><p className="font-label text-label-sm text-secondary-text">{r.w}</p></div>
-                  <span className={r.hi ? 'font-label text-label-sm text-on-attention-surface' : 'font-label text-label-sm text-stable'}>{r.hi ? 'Theo dõi' : 'Ổn định'}</span></div>))}
-            </div>
+            <ul className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle">
+              {(manual.data ?? []).slice(0, 5).map((m) => (
+                <li key={m.id} className="p-4 min-h-[64px] flex justify-between items-center gap-2"><div className="min-w-0"><p className="font-title text-title-md tabular-nums">{fmtManualValue(m)} <span className="font-label text-label-sm text-secondary-text">{unitOf(m.metric)}</span></p><p className="font-label text-label-sm text-secondary-text">{fmtMeasuredAt(m.measuredAt)} • Người dùng nhập</p></div>
+                  <span className="font-label text-label-sm text-on-missing-surface shrink-0">Chưa xác minh</span></li>))}
+              {(week.data ?? []).filter((x) => x.source !== 'manual').slice(-3).reverse().map((x) => (
+                <li key={x.label} className="p-4 min-h-[64px] flex justify-between items-center gap-2"><div><p className="font-title text-title-md tabular-nums">{cfg.fmt ? cfg.fmt(x.value) : x.value2 !== undefined ? `${x.value}/${x.value2}` : x.value} {!cfg.fmt && <span className="font-label text-label-sm text-secondary-text">{cfg.unit}</span>}</p><p className="font-label text-label-sm text-secondary-text">{x.label} • Trung bình ngày • PUSO Watch</p></div>
+                  <span className="font-label text-label-sm text-secondary-text shrink-0">Thiết bị</span></li>))}
+            </ul>
+            <Link to={`/health/manual?type=${mm}`} className="font-label text-label-lg text-primary-dark min-h-[44px] inline-flex items-center gap-1"><Icon name="edit_note" className="text-[20px]" />Quản lý số đo nhập tay</Link>
           </Section>)}
         {metric === 'heartRate' && <Section title="Phân bổ nhịp tim"><div className="grid grid-cols-2 gap-3">{[['Nhịp tim khi nghỉ', '69'], ['Nhịp tim khi đi bộ', '96']].map(([k, v]) => <Card key={k} className="p-4"><p className="font-label text-label-sm text-secondary-text">{k}</p><p className="font-metric text-metric-md tabular-nums">{v} <span className="font-label text-label-sm">bpm</span></p></Card>)}</div></Section>}
         {metric === 'sleep' && (

@@ -1,7 +1,8 @@
 /** Domain models của PUSO. Tất cả dữ liệu hiện tại là DỮ LIỆU GIẢ LẬP. */
 
 export type MemberId = 'self' | 'father' | 'mother' | (string & {})
-export type HealthStatus = 'stable' | 'attention' | 'urgent' | 'missing'
+/** 'restricted' = người dùng không được cấp quyền xem trạng thái (khác 'missing' = thiếu dữ liệu). */
+export type HealthStatus = 'stable' | 'attention' | 'urgent' | 'missing' | 'restricted'
 export type DataQualityLevel = 'good' | 'fair' | 'poor' | 'insufficient' | 'outdated'
 /** Phân biệt dữ liệu do người dùng nhập, thiết bị và hồ sơ y tế đã xác minh */
 export type MeasurementSource = 'watch' | 'cuff' | 'manual' | 'verified_record'
@@ -45,7 +46,16 @@ export interface FamilyMember {
   lastSyncMin: number | null // phút trước; null = chưa từng đồng bộ
   avatarUrl?: string
   phone?: string
+  /** Các phạm vi dữ liệu đã bị ẩn khỏi bản ghi này do người xem không có quyền (selector-level redaction). */
+  hidden?: AccessScope[]
 }
+
+/**
+ * Phạm vi dữ liệu có thể chia sẻ trong gia đình. Danh mục này là hợp đồng giữa UI và (tương lai) backend.
+ * Frontend chỉ MÔ PHỎNG việc thực thi — backend phải tự kiểm tra quyền ở phía máy chủ.
+ */
+export type AccessScope = 'summary' | 'vitals' | 'insights' | 'alerts' | 'meds' | 'appointments' | 'records' | 'sos' | 'device' | 'contact'
+export interface AccessRequest { id: string; memberId: MemberId; scope: AccessScope; status: 'pending'; createdLabel: string }
 
 export interface DataQuality {
   level: DataQualityLevel
@@ -68,6 +78,32 @@ export interface MetricPoint {
   label: string
   value: number
   value2?: number
+  /** Điểm do người dùng nhập tay (không phải thiết bị) */
+  source?: 'manual'
+}
+
+/** Các chỉ số được phép nhập thủ công. HRV, căng thẳng, số bước chỉ đến từ thiết bị nên KHÔNG có ở đây. */
+export type ManualMetric = 'bloodPressure' | 'heartRate' | 'spo2' | 'weight' | 'temperature' | 'glucose' | 'sleep'
+export interface ManualMeasurement {
+  id: string
+  memberId: MemberId
+  metric: ManualMetric
+  /** Giá trị chính theo đơn vị chuẩn: mmHg (tâm thu), bpm, %, kg, °C, mmol/L, phút ngủ */
+  value: number
+  /** Tâm trương (chỉ huyết áp) */
+  value2?: number
+  /** Nhịp tim đi kèm khi đo huyết áp */
+  pulse?: number
+  unit: string
+  /** Thời điểm đo, định dạng YYYY-MM-DDTHH:mm (giờ địa phương) */
+  measuredAt: string
+  /** Luôn là 'manual' — dữ liệu nhập tay không bao giờ được gắn nhãn thiết bị/đã xác minh */
+  source: 'manual'
+  /** Bối cảnh đo đường huyết */
+  context?: 'fasting' | 'postMeal' | 'random'
+  note?: string
+  createdAt: string
+  updatedAt?: string
 }
 
 export type Range = '1d' | '7d' | '30d' | '90d'
@@ -274,11 +310,24 @@ export interface Notification {
   read: boolean
   category: 'alert' | 'appointment' | 'device' | 'medication' | 'system'
   linkTo?: string
+  /** Thông báo về dữ liệu của người thân: chỉ hiển thị khi người xem có quyền tương ứng */
+  memberId?: MemberId
+  scope?: AccessScope
 }
 export interface HealthReport {
   id: string
   scope: 'personal' | 'family'
   title: string
   periodLabel: string
-  sections: { title: string; lines: string[] }[]
+  generatedFrom: string
+  sections: ReportSection[]
+}
+export interface ReportSection {
+  title: string
+  lines: string[]
+  /** Báo cáo gia đình: thông tin thành viên và các phạm vi bị loại khỏi báo cáo vì chưa được chia sẻ */
+  memberId?: MemberId
+  status?: HealthStatus
+  statusLabel?: string
+  excluded?: AccessScope[]
 }

@@ -1,14 +1,27 @@
 import * as S from '@/constants/seed'
 import { buildSeries } from '@/utils/series'
 import { db, patchDb } from './db'
-import type { Services } from '../interfaces'
-import type { MemberId, RiskAssessment } from '@/types/domain'
+import type { MedicalCardData, Services } from '../interfaces'
+import type { AccessScope, ManualMeasurement, ManualMetric, MemberId, MetricKey, MetricPoint, RiskAssessment, ReportSection } from '@/types/domain'
+import type { LatestVitals } from '@/constants/seed'
+import {
+  AccessDeniedError, PRESETS, SCOPES, canAccess, filterAlerts, filterAppointments, filterNotifications, filterTasks, redactMember, scopeLabel,
+} from '@/services/access/policy'
+import { DEMO_NOW, MANUAL_METRICS, fmtManualValue, fmtMeasuredAt, unitOf, validateManual } from '@/utils/manualMetrics'
+import type { ManualInput } from '@/utils/manualMetrics'
+import { fmtSleep } from '@/utils/format'
 
 export const latencyMs = { value: import.meta.env?.MODE === 'test' ? 0 : 180 }
 const wait = <T,>(v: T): Promise<T> => new Promise((r) => setTimeout(() => r(structuredClone(v)), latencyMs.value))
 const fail = (msg: string) => new Promise<never>((_, rej) => setTimeout(() => rej(new Error(msg)), latencyMs.value))
 const uid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`
 const must = <T,>(v: T | undefined, msg: string): T => { if (v === undefined) throw new Error(msg); return v }
+
+/* ───────── Thực thi quyền ở SERVICE LEVEL (mô phỏng cho backend) ───────── */
+const can = (m: MemberId, s: AccessScope) => canAccess(db().permissions, m, s)
+/** Từ chối bằng lỗi có mã PERMISSION_DENIED; UI hiển thị trạng thái "Không có quyền". */
+const guard = (m: MemberId, s: AccessScope) => { if (!can(m, s)) throw new AccessDeniedError(m, s) }
+const knownMember = (m: MemberId) => must(db().members.find((x) => x.id === m), 'Không tìm thấy người thân')
 
 const riskFor = (id: MemberId): RiskAssessment => {
   if (id === 'father')
@@ -31,6 +44,70 @@ const riskFor = (id: MemberId): RiskAssessment => {
     trend: [{ label: 'T10', levelIndex: 0 }, { label: 'T11', levelIndex: 0 }, { label: 'T12', levelIndex: 0 }] }
 }
 
+/* ───────── Số đo nhập tay ───────── */
+const minusMin = (iso: string, min: number) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - min); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}` }
+const manualOf = (m: MemberId, metric?: ManualMetric) =>
+  db().manualMeasurements.filter((x) => x.memberId === m && (!metric || x.metric === metric)).sort((a, b) => b.measuredAt.localeCompare(a.measuredAt))
+const today = DEMO_NOW.slice(0, 10)
+
+/** Gộp số đo nhập tay MỚI HƠN số đo thiết bị vào "giá trị mới nhất", có ghi rõ nguồn. */
+function latestWithManual(m: MemberId): LatestVitals {
+  const base = structuredClone(must(S.LATEST[m], 'Không có dữ liệu'))
+  const out: LatestVitals = { ...base, sources: {} }
+  const deviceAt = { bp: `${today}T${base.bpTime}`, other: minusMin(DEMO_NOW, base.freshnessMin), sleep: `${today}T06:09` }
+  const newest = (metric: ManualMetric) => manualOf(m, metric)[0]
+  const bp = newest('bloodPressure')
+  if (bp && bp.measuredAt > deviceAt.bp) { out.sys = bp.value; out.dia = bp.value2 ?? out.dia; out.bpTime = fmtMeasuredAt(bp.measuredAt).replace('Hôm nay • ', ''); out.bpSource = 'manual'; if (bp.pulse && bp.measuredAt > deviceAt.other) { out.hr = bp.pulse; out.sources!.heartRate = { source: 'manual', timeLabel: fmtMeasuredAt(bp.measuredAt) } } }
+  const apply = (metric: 'heartRate' | 'spo2' | 'temperature' | 'sleep', key: 'hr' | 'spo2' | 'tempC' | 'sleepMin', since: string) => {
+    const x = newest(metric); if (x && x.measuredAt > since) { out[key] = x.value; out.sources![metric] = { source: 'manual', timeLabel: fmtMeasuredAt(x.measuredAt) } }
+  }
+  apply('heartRate', 'hr', deviceAt.other); apply('spo2', 'spo2', deviceAt.other); apply('temperature', 'tempC', deviceAt.other); apply('sleep', 'sleepMin', deviceAt.sleep)
+  const w = newest('weight'); if (w) { out.weightKg = w.value; out.sources!.weight = { source: 'manual', timeLabel: fmtMeasuredAt(w.measuredAt) } }
+  const g = newest('glucose'); if (g) { out.glucose = g.value; out.sources!.glucose = { source: 'manual', timeLabel: fmtMeasuredAt(g.measuredAt) } }
+  return out
+}
+const seriesMetric: Partial<Record<MetricKey, ManualMetric>> = { bloodPressure: 'bloodPressure', heartRate: 'heartRate', spo2: 'spo2', sleep: 'sleep', temperature: 'temperature' }
+function mergeManual(pts: MetricPoint[], list: ManualMeasurement[], hourly: boolean): MetricPoint[] {
+  for (const x of [...list].reverse()) { // cũ → mới, bản mới nhất trong cùng ô sẽ thắng
+    const [d, t] = x.measuredAt.split('T'); const [, mo, da] = d.split('-')
+    if (hourly && d !== today) continue
+    const label = hourly ? `${t.slice(0, 2)}:00` : `${da}/${mo}`
+    const p = pts.find((y) => y.label === label); if (!p) continue
+    p.value = x.value; if (x.value2 !== undefined) p.value2 = x.value2; p.source = 'manual'
+  }
+  return pts
+}
+const toMeasurement = (memberId: MemberId, metric: ManualMetric, i: ManualInput, id = uid('mm'), createdAt = DEMO_NOW): ManualMeasurement => ({
+  id, memberId, metric, value: i.value, unit: MANUAL_METRICS[metric].unit, measuredAt: i.measuredAt, source: 'manual', createdAt,
+  ...(metric === 'bloodPressure' ? { value2: i.value2, ...(i.pulse !== undefined ? { pulse: i.pulse } : {}) } : {}),
+  ...(metric === 'glucose' && i.context ? { context: i.context } : {}),
+  ...(i.note?.trim() ? { note: i.note.trim() } : {}),
+})
+const validationError = (metric: ManualMetric, i: ManualInput) => { const e = validateManual(metric, i); const first = Object.values(e)[0]; return first ? new Error(first) : null }
+
+/* ───────── Báo cáo được tạo động — chỉ chứa phạm vi được phép ───────── */
+function memberReport(m: MemberId): ReportSection {
+  const mem = redactMember(knownMember(m), db().permissions); const excluded: AccessScope[] = []
+  const lines: string[] = []
+  const l = S.LATEST[m]; const p = S.PROFILES.find((x) => x.memberId === m)
+  if (can(m, 'vitals') && l && p) {
+    const v = latestWithManual(m)
+    lines.push(`Huyết áp mới nhất ${v.sys}/${v.dia} mmHg (nền ${p.baselineBp.sys}/${p.baselineBp.dia})${v.bpSource === 'manual' ? ' — người dùng nhập' : ''}`, `Nhịp tim ${v.hr} bpm • SpO₂ ${v.spo2}% • Ngủ ${fmtSleep(v.sleepMin)}`)
+    const man = manualOf(m); if (man.length) lines.push(`${man.length} số đo nhập tay (chưa xác minh), gần nhất: ${MANUAL_METRICS[man[0].metric].short} ${fmtManualValue(man[0])} ${unitOf(man[0].metric)}`.trim())
+  } else excluded.push('vitals')
+  if (can(m, 'meds')) {
+    const meds = db().medications.filter((x) => x.memberId === m && x.active)
+    lines.push(meds.length ? `Thuốc đang dùng: ${meds.map((x) => `${x.name} ${x.dose}`).join(', ')}` : 'Chưa ghi nhận thuốc đang dùng')
+  } else excluded.push('meds')
+  if (can(m, 'appointments')) {
+    const a = db().appointments.filter((x) => x.patientId === m && (x.status === 'upcoming' || x.status === 'pending')).sort((x, y) => x.dateISO.localeCompare(y.dateISO))[0]
+    lines.push(a ? `Lịch khám tiếp theo: ${a.dateLabel} • ${a.time}` : 'Chưa có lịch khám sắp tới')
+  } else excluded.push('appointments')
+  if (can(m, 'alerts')) { const open = db().alerts.filter((x) => x.memberId === m && x.state !== 'resolved'); lines.push(open.length ? `${open.length} cảnh báo chưa xử lý: ${open.map((x) => x.title).join('; ')}` : 'Không có cảnh báo chưa xử lý') } else excluded.push('alerts')
+  if (!can(m, 'summary')) excluded.push('summary')
+  return { title: `${mem.relationLabel} — ${mem.fullName}`, lines, memberId: m, status: mem.status, statusLabel: mem.statusLabel, excluded }
+}
+
 export const mockServices: Services = {
   auth: {
     getSession: async () => { const id = db().sessionUserId; return wait(id ? { user: S.USER } : null) },
@@ -45,17 +122,31 @@ export const mockServices: Services = {
     },
     logout: async () => { patchDb({ sessionUserId: null }); return wait(undefined) },
   },
+  access: {
+    getAccess: async (m) => { knownMember(m); return wait({ memberId: m, scopes: Object.fromEntries(SCOPES.map((s) => [s.id, can(m, s.id)])) as Record<AccessScope, boolean> }) },
+    resolveOwner: async (kind, id) => {
+      const s = db()
+      const owner = kind === 'alert' ? s.alerts.find((a) => a.id === id)?.memberId
+        : kind === 'record' ? s.records.find((r) => r.id === id)?.memberId
+          : kind === 'appointment' ? s.appointments.find((a) => a.id === id)?.patientId
+            : s.medications.find((m) => m.id === s.doseLogs.find((l) => l.id === id)?.medicationId)?.memberId
+      return wait(owner ?? null)
+    },
+  },
   user: {
-    getProfile: async (id) => wait(must(S.PROFILES.find((p) => p.memberId === id), 'Không tìm thấy hồ sơ')),
-    updateProfile: async (id, patch) => wait({ ...must(S.PROFILES.find((p) => p.memberId === id), 'Không tìm thấy hồ sơ'), ...patch }),
+    getProfile: async (id) => {
+      const p = structuredClone(must(S.PROFILES.find((x) => x.memberId === id), 'Không tìm thấy hồ sơ'))
+      guard(id, 'vitals') // mức nền dùng cho biểu đồ thuộc phạm vi chỉ số
+      if (!can(id, 'records')) { p.conditions = []; p.allergies = [] } // bệnh nền/dị ứng thuộc hồ sơ bệnh án
+      return wait(p)
+    },
+    updateProfile: async (id, patch) => { if (id !== 'self') return fail('Chỉ có thể sửa hồ sơ của chính bạn.'); return wait({ ...must(S.PROFILES.find((p) => p.memberId === id), 'Không tìm thấy hồ sơ'), ...patch }) },
   },
   health: {
-    getLatest: async (id) => {
-      const base = must(S.LATEST[id], 'Không có dữ liệu'); const o = db().bpOverride[id]
-      return wait(o ? { ...base, sys: o.sys, dia: o.dia, hr: o.pulse ?? base.hr, bpTime: 'Vừa xong', bpSource: 'manual' as const } : base)
-    },
+    getLatest: async (id) => { guard(id, 'vitals'); return wait(latestWithManual(id)) },
     getSeries: async (id, metric, range) => {
-      const l = must(S.LATEST[id], 'Không có dữ liệu'); const p = must(S.PROFILES.find((x) => x.memberId === id), 'Không có hồ sơ')
+      guard(id, 'vitals')
+      const l = latestWithManual(id); const p = must(S.PROFILES.find((x) => x.memberId === id), 'Không có hồ sơ')
       const mk = {
         heartRate: () => buildSeries(id, metric, range, p.baselineHr, l.hr, 4),
         hrv: () => buildSeries(id, metric, range, 45, l.hrv, 5),
@@ -66,14 +157,28 @@ export const mockServices: Services = {
         temperature: () => buildSeries(id, metric, range, 36.5, l.tempC, 0.15),
         stress: () => buildSeries(id, metric, range, 30, l.stress, 6),
       }[metric]
-      return wait(mk())
+      const mm = seriesMetric[metric]
+      return wait(mm ? mergeManual(mk(), manualOf(id, mm), range === '1d') : mk())
     },
-    addManualMeasurement: async (id, sys, dia, pulse) => {
-      if (sys < 60 || sys > 260 || dia < 30 || dia > 160) return fail('Giá trị ngoài khoảng hợp lệ. Hãy kiểm tra lại số đo.')
-      patchDb((s) => ({ manualEntries: [{ id: uid('man'), label: `${sys}/${dia} mmHg${pulse ? ` • ${pulse} bpm` : ''} • Nhập tay, vừa xong` }, ...s.manualEntries], bpOverride: { ...s.bpOverride, [id]: { sys, dia, pulse } } }))
-      return wait(undefined)
+    listManual: async (id, metric) => { guard(id, 'vitals'); return wait(manualOf(id, metric)) },
+    addManual: async (id, metric, input) => {
+      knownMember(id); guard(id, 'vitals')
+      const err = validationError(metric, input); if (err) return fail(err.message)
+      const m = toMeasurement(id, metric, input)
+      patchDb((s) => ({ manualMeasurements: [m, ...s.manualMeasurements] })); return wait(m)
     },
-    getManualEntries: async () => wait(db().manualEntries),
+    updateManual: async (mid, input) => {
+      const cur = db().manualMeasurements.find((x) => x.id === mid); if (!cur) return fail('Không tìm thấy số đo.')
+      guard(cur.memberId, 'vitals')
+      const err = validationError(cur.metric, input); if (err) return fail(err.message)
+      const next = { ...toMeasurement(cur.memberId, cur.metric, input, cur.id, cur.createdAt), updatedAt: DEMO_NOW }
+      patchDb((s) => ({ manualMeasurements: s.manualMeasurements.map((x) => (x.id === mid ? next : x)) })); return wait(next)
+    },
+    deleteManual: async (mid) => {
+      const cur = db().manualMeasurements.find((x) => x.id === mid); if (!cur) return fail('Không tìm thấy số đo.')
+      guard(cur.memberId, 'vitals')
+      patchDb((s) => ({ manualMeasurements: s.manualMeasurements.filter((x) => x.id !== mid) })); return wait(undefined)
+    },
   },
   device: {
     list: async () => wait(db().devices),
@@ -89,8 +194,8 @@ export const mockServices: Services = {
     },
   },
   family: {
-    listMembers: async () => wait(db().members),
-    getMember: async (id) => wait(must(db().members.find((m) => m.id === id), 'Không tìm thấy người thân')),
+    listMembers: async () => wait(db().members.map((m) => redactMember(m, db().permissions))),
+    getMember: async (id) => wait(redactMember(knownMember(id), db().permissions)),
     invite: async ({ name, relation, contact }) => {
       if (!name.trim() || !contact.trim()) return fail('Vui lòng nhập đủ tên và liên hệ.')
       patchDb((s) => ({ notifications: [{ id: uid('n'), title: 'Đã gửi lời mời (mô phỏng)', body: `${name} (${relation}) • ${contact}`, timeLabel: 'Vừa xong', read: false, category: 'system' as const }, ...s.notifications] }))
@@ -98,20 +203,46 @@ export const mockServices: Services = {
     },
     getPermissions: async (id) => wait(must(db().permissions.find((p) => p.memberId === id), 'Chưa có quyền chia sẻ')),
     setPermission: async (id, scope, granted) => {
-      patchDb((s) => ({ permissions: s.permissions.map((p) => p.memberId === id ? { ...p, scopes: p.scopes.map((x) => x.id === scope ? { ...x, granted } : x) } : p) }))
+      must(db().permissions.find((p) => p.memberId === id), 'Chưa có quyền chia sẻ')
+      patchDb((s) => ({
+        permissions: s.permissions.map((p) => p.memberId === id ? { ...p, scopes: p.scopes.map((x) => x.id === scope ? { ...x, granted } : x) } : p),
+        accessRequests: granted ? s.accessRequests.filter((r) => !(r.memberId === id && r.scope === scope)) : s.accessRequests,
+      }))
       return wait(undefined)
     },
-    listTasks: async () => wait(db().tasks),
-    toggleTask: async (id) => { patchDb((s) => ({ tasks: s.tasks.map((t) => t.id === id ? { ...t, done: !t.done } : t) })); return wait(undefined) },
-    addTask: async (t) => { patchDb((s) => ({ tasks: [{ ...t, id: uid('ct'), done: false }, ...s.tasks] })); return wait(undefined) },
+    applyPreset: async (id, presetId) => {
+      const preset = PRESETS.find((p) => p.id === presetId); if (!preset) return fail('Mức quyền không hợp lệ.')
+      patchDb((s) => ({
+        permissions: s.permissions.map((p) => p.memberId === id ? { ...p, scopes: p.scopes.map((x) => ({ ...x, granted: preset.scopes.includes(x.id as AccessScope) })) } : p),
+        accessRequests: s.accessRequests.filter((r) => !(r.memberId === id && preset.scopes.includes(r.scope))),
+      }))
+      return wait(undefined)
+    },
+    requestAccess: async (id, scope) => {
+      const m = knownMember(id)
+      if (can(id, scope)) return wait(undefined)
+      if (db().accessRequests.some((r) => r.memberId === id && r.scope === scope)) return wait(undefined)
+      patchDb((s) => ({
+        accessRequests: [...s.accessRequests, { id: uid('ar'), memberId: id, scope, status: 'pending' as const, createdLabel: 'Vừa xong' }],
+        notifications: [{ id: uid('n'), title: 'Đã gửi yêu cầu cấp quyền (mô phỏng)', body: `Yêu cầu xem "${scopeLabel(scope).toLowerCase()}" đang chờ ${m.relationLabel} đồng ý.`, timeLabel: 'Vừa xong', read: false, category: 'system' as const }, ...s.notifications],
+      }))
+      return wait(undefined)
+    },
+    listAccessRequests: async () => wait(db().accessRequests),
+    listTasks: async () => wait(filterTasks(db().tasks, db().permissions)),
+    toggleTask: async (id) => {
+      const t = db().tasks.find((x) => x.id === id); if (!t) return fail('Không tìm thấy việc chăm sóc.'); guard(t.memberId, 'summary')
+      patchDb((s) => ({ tasks: s.tasks.map((x) => x.id === id ? { ...x, done: !x.done } : x) })); return wait(undefined)
+    },
+    addTask: async (t) => { guard(t.memberId, 'summary'); patchDb((s) => ({ tasks: [{ ...t, id: uid('ct'), done: false }, ...s.tasks] })); return wait(undefined) },
     sendNudge: async (id) => {
-      const m = db().members.find((x) => x.id === id)
-      patchDb((s) => ({ notifications: [{ id: uid('n'), title: 'Đã gửi nhắc đo (mô phỏng)', body: `Nhắc ${m?.relationLabel ?? ''} đo huyết áp.`, timeLabel: 'Vừa xong', read: false, category: 'system' as const }, ...s.notifications] }))
+      const m = knownMember(id)
+      patchDb((s) => ({ notifications: [{ id: uid('n'), title: 'Đã gửi nhắc đo (mô phỏng)', body: `Nhắc ${m.relationLabel} đo huyết áp.`, timeLabel: 'Vừa xong', read: false, category: 'system' as const }, ...s.notifications] }))
       return wait(undefined)
     },
   },
   risk: {
-    get: async (id) => wait(riskFor(id)),
+    get: async (id) => { guard(id, 'insights'); return wait(riskFor(id)) },
     getPrograms: async () => wait({ program: db().program, goals: db().goals }),
     enroll: async () => { patchDb((s) => ({ program: { ...s.program, enrolled: true } })); return wait(undefined) },
     toggleProgramAction: async (id) => { patchDb((s) => ({ program: { ...s.program, actions: s.program.actions.map((a) => a.id === id ? { ...a, done: !a.done } : a) } })); return wait(undefined) },
@@ -120,49 +251,81 @@ export const mockServices: Services = {
   },
   ai: {
     getInsight: async (id) => {
+      guard(id, 'insights')
       const copy = id === 'father'
         ? { title: 'Huyết áp buổi sáng tăng nhẹ', body: 'Huyết áp buổi sáng của bố tăng nhẹ 3 ngày gần đây.', advice: 'Bạn có thể gọi nhắc bố đo lại sau khi nghỉ ngơi.' }
-        : { title: 'Vận động giảm nhẹ', body: 'Mức vận động của bạn giảm nhẹ trong 5 ngày gần đây.', advice: 'Duy trì thói quen đi bộ có thể giúp cải thiện sức khỏe tổng thể.' }
+        : id === 'mother'
+          ? { title: 'Thiếu dữ liệu giấc ngủ đêm qua', body: 'Đồng hồ của mẹ hết pin nên chưa có dữ liệu giấc ngủ đêm qua. Các chỉ số khác gần mức nền.', advice: 'Bạn có thể nhắc mẹ sạc đồng hồ trước khi ngủ.' }
+          : { title: 'Vận động giảm nhẹ', body: 'Mức vận động của bạn giảm nhẹ trong 5 ngày gần đây.', advice: 'Duy trì thói quen đi bộ có thể giúp cải thiện sức khỏe tổng thể.' }
       return wait({ id: `ins-${id}`, memberId: id, ...copy, disclaimer: 'Gợi ý từ PUSO AI chỉ mang tính tham khảo, không thay thế bác sĩ.' })
     },
     ask: async (prompt) => {
       const q = prompt.toLowerCase()
-      const out = q.includes('bố') ? { text: 'Huyết áp sáng nay của bố là 142/88 mmHg, cao hơn mức nền 128/80 mmHg trong 3 ngày liên tiếp. Bố đã uống thuốc sáng đúng giờ. Bạn có thể nhắc bố nghỉ ngơi 5 phút rồi đo lại. Đây là thông tin tham khảo, không thay thế bác sĩ.', links: [{ label: 'Xem chi tiết cảnh báo', to: '/alerts/al-bp-father' }, { label: 'Hồ sơ của bố', to: '/family/father' }] }
-        : q.includes('làm gì') || q.includes('hôm nay') ? { text: 'Hôm nay bạn có thể: đo lại huyết áp vào chiều sau khi nghỉ 5 phút, đi bộ nhẹ 30 phút và uống thuốc đúng giờ nếu bác sĩ đã kê. Các chỉ số của bạn hiện ổn định so với mức nền, nhưng điều này không đảm bảo sức khỏe hoàn toàn tốt.', links: [{ label: 'Xem kế hoạch sức khỏe', to: '/plan' }] }
-        : q.includes('huyết áp') ? { text: 'Huyết áp sáng nay của bạn là 128/82 mmHg, cao hơn mức nền 119/76 khoảng 9/6 mmHg, trùng thời điểm số bước đi bộ giảm 12%. Đây là thông tin tham khảo, không phải chẩn đoán. Bạn có thể đo lại sau khi nghỉ 5 phút. Nếu có dấu hiệu bất thường như đau đầu dữ dội, tê yếu tay chân, hãy liên hệ cơ sở y tế.', links: [{ label: 'Xem chi tiết huyết áp', to: '/health/vitals/bloodPressure' }] }
-        : q.includes('ngủ') ? { text: 'Đêm qua bạn ngủ 7g 24p, ngủ sâu 1g 48p, nhỉnh hơn mức nền 7g 18p. PUSO AI không thay thế tư vấn của bác sĩ.', links: [{ label: 'Xem phân tích giấc ngủ', to: '/health/vitals/sleep' }] }
-        : q.includes('đột quỵ') ? { text: 'PUSO hiện hiển thị đánh giá nguy cơ ở mức thấp dựa trên dữ liệu gần đây. Đây không phải chẩn đoán và không đồng nghĩa với không có nguy cơ. Nếu bạn có dấu hiệu đột ngột như méo miệng, yếu liệt một bên, nói khó, hãy gọi cấp cứu ngay.', links: [{ label: 'Xem hồ sơ nguy cơ', to: '/health/risk' }] }
-        : { text: 'Mình có thể giải thích các chỉ số gần đây của bạn, nhưng không thay thế bác sĩ. Bạn muốn hỏi về huyết áp, giấc ngủ hay nguy cơ đột quỵ?' }
+      // AI không được dùng dữ liệu người thân khi người dùng không có quyền (mô phỏng guardrail phía server).
+      const word = (w: string) => new RegExp(`(^|[^\\p{L}])(${w})($|[^\\p{L}])`, 'u').test(q)
+      const target: MemberId | null = word('bố|cha') ? 'father' : word('mẹ|má') ? 'mother' : null
+      if (target && !(can(target, 'vitals') && can(target, 'insights'))) {
+        const m = knownMember(target)
+        return wait({ id: uid('ai'), text: `Mình không thể trả lời về sức khỏe của ${m.relationLabel} vì ${m.relationLabel} chưa chia sẻ chỉ số và đánh giá sức khỏe với bạn. Bạn có thể gửi yêu cầu cấp quyền; ${m.relationLabel} sẽ quyết định có đồng ý hay không.`, links: [{ label: `Mở hồ sơ ${m.relationLabel}`, to: `/family/${target}` }] })
+      }
+      const out = target === 'father' ? { text: `Huyết áp sáng nay của bố là ${latestWithManual('father').sys}/${latestWithManual('father').dia} mmHg, cao hơn mức nền 128/80 mmHg trong 3 ngày liên tiếp. Bạn có thể nhắc bố nghỉ ngơi 5 phút rồi đo lại. Đây là thông tin tham khảo, không thay thế bác sĩ.`, links: [...(can('father', 'alerts') ? [{ label: 'Xem chi tiết cảnh báo', to: '/alerts/al-bp-father' }] : []), { label: 'Hồ sơ của bố', to: '/family/father' }] }
+        : target === 'mother' ? { text: 'Các chỉ số tim mạch gần đây của mẹ gần mức nền cá nhân. Đêm qua chưa có dữ liệu giấc ngủ vì đồng hồ hết pin — thiếu dữ liệu không có nghĩa là mọi thứ đều ổn. Đây là thông tin tham khảo, không thay thế bác sĩ.', links: [{ label: 'Hồ sơ của mẹ', to: '/family/mother' }] }
+          : q.includes('làm gì') || q.includes('hôm nay') ? { text: 'Hôm nay bạn có thể: đo lại huyết áp vào chiều sau khi nghỉ 5 phút, đi bộ nhẹ 30 phút và uống thuốc đúng giờ nếu bác sĩ đã kê. Các chỉ số của bạn hiện ổn định so với mức nền, nhưng điều này không đảm bảo sức khỏe hoàn toàn tốt.', links: [{ label: 'Xem kế hoạch sức khỏe', to: '/plan' }] }
+            : q.includes('huyết áp') ? { text: `Huyết áp gần nhất của bạn là ${latestWithManual('self').sys}/${latestWithManual('self').dia} mmHg, mức nền của bạn là 119/76 mmHg. Đây là thông tin tham khảo, không phải chẩn đoán. Bạn có thể đo lại sau khi nghỉ 5 phút. Nếu có dấu hiệu bất thường như đau đầu dữ dội, tê yếu tay chân, hãy liên hệ cơ sở y tế.`, links: [{ label: 'Xem chi tiết huyết áp', to: '/health/vitals/bloodPressure' }] }
+              : q.includes('ngủ') ? { text: 'Đêm qua bạn ngủ 7g 24p, ngủ sâu 1g 48p, nhỉnh hơn mức nền 7g 18p. PUSO AI không thay thế tư vấn của bác sĩ.', links: [{ label: 'Xem phân tích giấc ngủ', to: '/health/vitals/sleep' }] }
+                : q.includes('đột quỵ') ? { text: 'PUSO hiện hiển thị đánh giá nguy cơ ở mức thấp dựa trên dữ liệu gần đây. Đây không phải chẩn đoán và không đồng nghĩa với không có nguy cơ. Nếu bạn có dấu hiệu đột ngột như méo miệng, yếu liệt một bên, nói khó, hãy gọi cấp cứu ngay.', links: [{ label: 'Xem hồ sơ nguy cơ', to: '/health/risk' }] }
+                  : { text: 'Mình có thể giải thích các chỉ số gần đây của bạn, nhưng không thay thế bác sĩ. Bạn muốn hỏi về huyết áp, giấc ngủ hay nguy cơ đột quỵ?' }
       return wait({ id: uid('ai'), ...out })
     },
   },
   alert: {
-    list: async () => wait(db().alerts),
-    get: async (id) => wait(must(db().alerts.find((a) => a.id === id), 'Không tìm thấy cảnh báo')),
-    setState: async (id, state) => { patchDb((s) => ({ alerts: s.alerts.map((a) => a.id === id ? { ...a, state, read: true } : a) })); return wait(undefined) },
-    markRead: async (id) => { patchDb((s) => ({ alerts: s.alerts.map((a) => a.id === id ? { ...a, read: true } : a) })); return wait(undefined) },
+    list: async () => wait(filterAlerts(db().alerts, db().permissions)),
+    get: async (id) => { const a = must(db().alerts.find((x) => x.id === id), 'Không tìm thấy cảnh báo'); guard(a.memberId, 'alerts'); return wait(a) },
+    setState: async (id, state) => { const a = must(db().alerts.find((x) => x.id === id), 'Không tìm thấy cảnh báo'); guard(a.memberId, 'alerts'); patchDb((s) => ({ alerts: s.alerts.map((x) => x.id === id ? { ...x, state, read: true } : x) })); return wait(undefined) },
+    markRead: async (id) => { const a = must(db().alerts.find((x) => x.id === id), 'Không tìm thấy cảnh báo'); guard(a.memberId, 'alerts'); patchDb((s) => ({ alerts: s.alerts.map((x) => x.id === id ? { ...x, read: true } : x) })); return wait(undefined) },
   },
   emergency: {
     getEvent: async () => wait(db().emergency),
     start: async () => { patchDb((s) => ({ emergency: { ...s.emergency, state: 'countdown', startedAt: '08:36', timeline: [{ time: '08:36', text: 'Bắt đầu đếm ngược SOS (mô phỏng)' }] } })); return wait(undefined) },
     cancel: async () => { patchDb((s) => ({ emergency: { ...s.emergency, state: 'cancelled', timeline: [...s.emergency.timeline, { time: '08:36', text: 'Bạn đã hủy SOS' }] } })); return wait(undefined) },
-    activate: async () => { patchDb((s) => ({ emergency: { ...s.emergency, state: 'active', timeline: [...s.emergency.timeline, { time: '08:36', text: 'Kích hoạt SOS & gửi vị trí GPS (mô phỏng)' }, { time: '08:37', text: 'Bố (Nguyễn Văn Minh) đã xác nhận xem (mô phỏng)' }] } })); return wait(undefined) },
+    activate: async () => { patchDb((s) => ({ emergency: { ...s.emergency, state: 'active', timeline: [...s.emergency.timeline, { time: '08:36', text: 'Kích hoạt SOS & ghi nhận vị trí mẫu (mô phỏng — chưa gửi đi đâu)' }, { time: '08:37', text: 'Thông báo mô phỏng tới Bố (Nguyễn Văn Minh) — chưa gửi thật' }] } })); return wait(undefined) },
     complete: async () => { patchDb((s) => ({ emergency: { ...s.emergency, state: 'completed' } })); return wait(undefined) },
     reset: async () => { patchDb({ emergency: { id: 'em-demo', startedAt: '', state: 'idle', simulated: true, timeline: [] } }); return wait(undefined) },
+    getMedicalCard: async (id) => {
+      const m = knownMember(id); guard(id, 'sos')
+      const p = must(S.PROFILES.find((x) => x.memberId === id), 'Không tìm thấy hồ sơ')
+      const contacts: Record<string, MedicalCardData['contact']> = {
+        self: { name: 'Nguyễn Văn Minh', relation: 'Bố', phone: '0903 128 456' },
+        father: { name: S.USER.fullName, relation: 'Con gái', phone: S.USER.phone }, mother: { name: S.USER.fullName, relation: 'Con gái', phone: S.USER.phone },
+      }
+      const card: MedicalCardData = {
+        memberId: id, fullName: m.fullName, age: m.age, sex: id === 'father' ? 'Nam' : 'Nữ', bloodType: id === 'self' ? S.USER.bloodType : 'Chưa khai báo',
+        conditions: p.conditions, allergies: p.allergies,
+        medications: db().medications.filter((x) => x.memberId === id && x.active).map((x) => `${x.name} ${x.dose} (${x.slot}, ${x.mealNote.toLowerCase()})`),
+        contact: contacts[id] ?? null,
+      }
+      return wait(card)
+    },
   },
   appointment: {
     providers: async () => wait(S.PROVIDERS.map((p) => ({ ...p, connected: db().connectedProviderIds.includes(p.id) }))),
     doctors: async () => wait(S.DOCTORS),
-    list: async () => wait(db().appointments),
+    list: async () => wait(filterAppointments(db().appointments, db().permissions)),
     book: async (i) => {
+      guard(i.patientId, 'appointments')
       const clash = db().appointments.some((a) => (a.status === 'upcoming' || a.status === 'pending') && a.dateISO === i.dateISO && a.time === i.time && a.doctorId === i.doctorId)
       if (clash) return fail('Khung giờ này đã có lịch. Hãy chọn giờ khác.')
       const apt = { ...i, id: uid('apt'), hospitalId: must(S.DOCTORS.find((d) => d.id === i.doctorId), 'Không có bác sĩ').hospitalId, status: 'upcoming' as const }
-      patchDb((s) => ({ appointments: [apt, ...s.appointments], notifications: [{ id: uid('n'), title: 'Đã đặt lịch khám', body: `${i.dateLabel} • ${i.time}`, timeLabel: 'Vừa xong', read: false, category: 'appointment' as const, linkTo: '/appointments' }, ...s.notifications] }))
+      patchDb((s) => ({ appointments: [apt, ...s.appointments], notifications: [{ id: uid('n'), title: 'Đã đặt lịch khám', body: `${i.dateLabel} • ${i.time}`, timeLabel: 'Vừa xong', read: false, category: 'appointment' as const, linkTo: '/appointments', memberId: i.patientId, scope: 'appointments' as const }, ...s.notifications] }))
       return wait(apt)
     },
-    cancel: async (id) => { patchDb((s) => ({ appointments: s.appointments.map((a) => a.id === id ? { ...a, status: 'cancelled' as const } : a) })); return wait(undefined) },
-    reschedule: async (id, dateISO, dateLabel, time) => { patchDb((s) => ({ appointments: s.appointments.map((a) => a.id === id ? { ...a, dateISO, dateLabel, time } : a) })); return wait(undefined) },
+    cancel: async (id) => { const a = must(db().appointments.find((x) => x.id === id), 'Không tìm thấy lịch hẹn'); guard(a.patientId, 'appointments'); patchDb((s) => ({ appointments: s.appointments.map((x) => x.id === id ? { ...x, status: 'cancelled' as const } : x) })); return wait(undefined) },
+    reschedule: async (id, dateISO, dateLabel, time) => {
+      const a = must(db().appointments.find((x) => x.id === id), 'Không tìm thấy lịch hẹn'); guard(a.patientId, 'appointments')
+      const clash = db().appointments.some((x) => x.id !== id && (x.status === 'upcoming' || x.status === 'pending') && x.dateISO === dateISO && x.time === time && x.doctorId === a.doctorId)
+      if (clash) return fail('Khung giờ này đã có lịch. Hãy chọn giờ khác.')
+      patchDb((s) => ({ appointments: s.appointments.map((x) => x.id === id ? { ...x, dateISO, dateLabel, time } : x) })); return wait(undefined)
+    },
     dataRequests: async () => wait(db().dataRequests),
     respondDataRequest: async (id, accept, scopeIds) => {
       if (accept && scopeIds.length === 0) return fail('Hãy chọn ít nhất một phạm vi dữ liệu để chia sẻ, hoặc từ chối yêu cầu.')
@@ -170,12 +333,13 @@ export const mockServices: Services = {
         accessLog: accept ? [{ id: uid('al'), who: 'BV Đại học Y Dược TP.HCM', what: 'Được cấp quyền xem huyết áp của Bố (30 ngày)', whenLabel: 'Vừa xong' }, ...s.accessLog] : s.accessLog }))
       return wait(undefined)
     },
-    getAppointment: async (id) => wait(must(db().appointments.find((a) => a.id === id), 'Không tìm thấy lịch hẹn')),
+    getAppointment: async (id) => { const a = must(db().appointments.find((x) => x.id === id), 'Không tìm thấy lịch hẹn'); guard(a.patientId, 'appointments'); return wait(a) },
   },
   medication: {
-    list: async (id) => wait(db().medications.filter((m) => m.memberId === id)),
-    logs: async (id) => { const ids = db().medications.filter((m) => m.memberId === id).map((m) => m.id); return wait(db().doseLogs.filter((l) => ids.includes(l.medicationId))) },
+    list: async (id) => { guard(id, 'meds'); return wait(db().medications.filter((m) => m.memberId === id)) },
+    logs: async (id) => { guard(id, 'meds'); const ids = db().medications.filter((m) => m.memberId === id).map((m) => m.id); return wait(db().doseLogs.filter((l) => ids.includes(l.medicationId))) },
     adherence: async (id) => {
+      guard(id, 'meds')
       // Nền 26/28 (Handoff) cho Bố; thay đổi liều trong phiên làm số liều đã uống thay đổi tương ứng so với seed.
       const taken = (list: typeof S.DOSE_LOGS) => list.filter((l) => l.status === 'taken').length
       const mine = (l: { medicationId: string }) => db().medications.find((m) => m.id === l.medicationId)?.memberId === id
@@ -183,26 +347,35 @@ export const mockServices: Services = {
       const delta = taken(db().doseLogs.filter(mine)) - taken(S.DOSE_LOGS)
       return wait({ memberId: id, takenDoses: Math.max(0, S.ADHERENCE.taken + delta), totalDoses: S.ADHERENCE.total, windowDays: S.ADHERENCE.windowDays })
     },
-    setDose: async (logId, status) => { patchDb((s) => ({ doseLogs: s.doseLogs.map((l) => (l.id === logId ? { ...l, status } : l)) })); return wait(undefined) },
+    setDose: async (logId, status) => {
+      const log = must(db().doseLogs.find((l) => l.id === logId), 'Không tìm thấy liều thuốc')
+      guard(must(db().medications.find((m) => m.id === log.medicationId), 'Không tìm thấy thuốc').memberId, 'meds')
+      patchDb((s) => ({ doseLogs: s.doseLogs.map((l) => (l.id === logId ? { ...l, status } : l)) })); return wait(undefined)
+    },
     add: async (m) => {
       if (!m.name.trim()) return fail('Vui lòng nhập tên thuốc.')
+      guard(m.memberId, 'meds')
       const id = uid('med'); patchDb((s) => ({ medications: [...s.medications, { ...m, id, active: true }], doseLogs: [{ id: uid('d'), medicationId: id, dateLabel: `Hôm nay • ${m.slot}`, status: 'pending' as const }, ...s.doseLogs] })); return wait(undefined)
     },
   },
   record: {
-    list: async (id) => wait(db().records.filter((r) => r.memberId === id)),
-    upload: async (id, title) => { if (!title.trim()) return fail('Vui lòng nhập tên tài liệu.'); patchDb((s) => ({ records: [{ id: uid('rec'), memberId: id, title, dateLabel: '02/12/2026', provider: 'Bạn tải lên (mô phỏng)', kind: 'upload' as const, origin: 'user_upload' as const, summary: 'Tài liệu do bạn tải lên, chưa được cơ sở y tế xác minh.' }, ...s.records] })); return wait(undefined) },
+    list: async (id) => { guard(id, 'records'); return wait(db().records.filter((r) => r.memberId === id)) },
+    get: async (id) => { const r = must(db().records.find((x) => x.id === id), 'Không tìm thấy hồ sơ.'); guard(r.memberId, 'records'); return wait(r) },
+    upload: async (id, title) => { if (!title.trim()) return fail('Vui lòng nhập tên tài liệu.'); guard(id, 'records'); patchDb((s) => ({ records: [{ id: uid('rec'), memberId: id, title, dateLabel: '02/12/2026', provider: 'Bạn tải lên (mô phỏng)', kind: 'upload' as const, origin: 'user_upload' as const, summary: 'Tài liệu do bạn tải lên, chưa được cơ sở y tế xác minh.' }, ...s.records] })); return wait(undefined) },
   },
   report: {
-    get: async (scope) => wait(scope === 'personal'
-      ? { id: 'rep-personal', scope, title: 'Báo cáo sức khỏe cá nhân', periodLabel: '26/11 – 02/12/2026', sections: [
-          { title: 'Chỉ số đo', lines: ['Nhịp tim nghỉ trung bình 68 bpm (nền 64)', 'Huyết áp mới nhất 128/82 mmHg (nền 119/76)', 'SpO₂ 98%'] },
-          { title: 'Giấc ngủ & vận động', lines: ['Ngủ 7g 24p, ngủ sâu 1g 48p', 'Vận động giảm 12% so với tuần trước'] },
-          { title: 'Lưu ý', lines: ['Báo cáo tổng hợp dữ liệu theo dõi, không phải chẩn đoán y khoa.'] } ] }
-      : { id: 'rep-family', scope, title: 'Báo cáo sức khỏe gia đình', periodLabel: '26/11 – 02/12/2026', sections: [
-          { title: 'Bố — Nguyễn Văn Minh', lines: ['Huyết áp sáng 142/88 mmHg, cao hơn nền 128/80', 'Tuân thủ thuốc 93% (26/28 liều)'] },
-          { title: 'Mẹ — Trần Thị Lan', lines: ['Chỉ số ổn định; thiếu dữ liệu giấc ngủ đêm qua do hết pin đồng hồ'] },
-          { title: 'Lưu ý', lines: ['Chỉ gồm chỉ số các thành viên đã đồng ý chia sẻ.'] } ] }),
+    get: async (scope) => {
+      if (scope === 'personal') {
+        const v = latestWithManual('self'); const p = must(S.PROFILES.find((x) => x.memberId === 'self'), 'Không có hồ sơ'); const man = manualOf('self')
+        return wait({ id: 'rep-personal', scope, title: 'Báo cáo sức khỏe cá nhân', periodLabel: '03/11 – 02/12/2026', generatedFrom: 'Dữ liệu PUSO Watch, máy đo huyết áp và số đo bạn tự nhập', sections: [
+          { title: 'Chỉ số đo', lines: [`Nhịp tim nghỉ trung bình 68 bpm (nền ${p.baselineHr})`, `Huyết áp mới nhất ${v.sys}/${v.dia} mmHg (nền ${p.baselineBp.sys}/${p.baselineBp.dia})${v.bpSource === 'manual' ? ' — người dùng nhập' : ''}`, `SpO₂ ${v.spo2}%`] },
+          { title: 'Giấc ngủ & vận động', lines: [`Ngủ ${fmtSleep(v.sleepMin)}, ngủ sâu ${fmtSleep(v.deepSleepMin)}`, `Vận động ${v.stepsDeltaPct < 0 ? 'giảm' : 'tăng'} ${Math.abs(v.stepsDeltaPct)}% so với tuần trước`] },
+          { title: 'Số đo nhập tay (chưa xác minh)', lines: man.length ? man.slice(0, 5).map((x) => `${fmtMeasuredAt(x.measuredAt)}: ${MANUAL_METRICS[x.metric].short} ${fmtManualValue(x)} ${unitOf(x.metric)} — Người dùng nhập`.replace(/ +—/, ' —')) : ['Chưa có số đo nhập tay trong kỳ.'] },
+          { title: 'Lưu ý', lines: ['Báo cáo tổng hợp dữ liệu theo dõi, không phải chẩn đoán y khoa.'] } ] })
+      }
+      const others = db().members.filter((m) => m.id !== 'self').map((m) => memberReport(m.id))
+      return wait({ id: 'rep-family', scope, title: 'Báo cáo sức khỏe gia đình', periodLabel: '26/11 – 02/12/2026', generatedFrom: 'Chỉ gồm dữ liệu các thành viên đã đồng ý chia sẻ với bạn', sections: [...others, { title: 'Lưu ý', lines: ['Chỉ gồm dữ liệu các thành viên đã đồng ý chia sẻ. Báo cáo không phải chẩn đoán y khoa.'] }] })
+    },
     share: async (scope, recipient, days) => { if (!recipient.trim()) return fail('Vui lòng nhập người nhận.'); patchDb((s) => ({ shares: [{ id: uid('sh'), recipient, scope: scope === 'personal' ? 'Báo cáo cá nhân' : 'Báo cáo gia đình', expiry: `${days} ngày` }, ...s.shares] })); return wait(undefined) },
     shares: async () => wait(db().shares),
   },
@@ -216,8 +389,8 @@ export const mockServices: Services = {
     accessLog: async () => wait(db().accessLog),
   },
   notification: {
-    list: async () => wait(db().notifications),
+    list: async () => wait(filterNotifications(db().notifications, db().permissions)),
     markRead: async (id) => { patchDb((s) => ({ notifications: s.notifications.map((n) => n.id === id ? { ...n, read: true } : n) })); return wait(undefined) },
-    markAllRead: async () => { patchDb((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })); return wait(undefined) },
+    markAllRead: async () => { const visible = new Set(filterNotifications(db().notifications, db().permissions).map((n) => n.id)); patchDb((s) => ({ notifications: s.notifications.map((n) => (visible.has(n.id) ? { ...n, read: true } : n)) })); return wait(undefined) },
   },
 }

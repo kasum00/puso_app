@@ -79,7 +79,7 @@ describe('gia đình, cảnh báo, đồng thuận', () => {
     expect((await s.consent.list()).find((c) => c.id === 'c-hospital')?.granted).toBe(true)
   })
   it('nhập huyết áp thủ công cập nhật chỉ số mới nhất', async () => {
-    await s.health.addManualMeasurement('self', 131, 84, 70)
+    await s.health.addManual('self', 'bloodPressure', { value: 131, value2: 84, pulse: 70, measuredAt: '2026-12-02T08:35' })
     const l = await s.health.getLatest('self'); expect(`${l.sys}/${l.dia}`).toBe('131/84'); expect(l.bpSource).toBe('manual')
   })
 })

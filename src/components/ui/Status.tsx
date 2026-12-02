@@ -7,6 +7,7 @@ const map: Record<HealthStatus, { cls: string; icon: string }> = {
   attention: { cls: 'bg-attention-surface text-on-attention-surface', icon: 'info' },
   urgent: { cls: 'bg-urgent-surface text-on-urgent-surface', icon: 'error' },
   missing: { cls: 'bg-missing-surface text-on-missing-surface', icon: 'watch_off' },
+  restricted: { cls: 'bg-missing-surface text-on-missing-surface', icon: 'lock' },
 }
 /** Không chỉ dùng màu: luôn có icon + nhãn tiếng Việt. */
 export function StatusPill({ status, label, className }: { status: HealthStatus; label: string; className?: string }) {
@@ -17,4 +18,4 @@ export function StatusPill({ status, label, className }: { status: HealthStatus;
     </span>
   )
 }
-export const statusText: Record<HealthStatus, string> = { stable: 'text-on-stable-surface', attention: 'text-on-attention-surface', urgent: 'text-on-urgent-surface', missing: 'text-on-missing-surface' }
+export const statusText: Record<HealthStatus, string> = { stable: 'text-on-stable-surface', attention: 'text-on-attention-surface', urgent: 'text-on-urgent-surface', missing: 'text-on-missing-surface', restricted: 'text-on-missing-surface' }

@@ -12,7 +12,9 @@ export function PersonSwitcher() {
   return <SegmentedControl label="Hồ sơ sức khỏe" value={activeMemberId} onChange={setActiveMember} options={members.map((m) => ({ id: m.id, label: m.relationLabel }))} />
 }
 export function useActiveMember() {
-  const id = useUi((s) => s.activeMemberId)
+  const stored = useUi((s) => s.activeMemberId)
   const q = useSvc(['members'], () => services.family.listMembers())
+  // Hồ sơ lưu từ phiên trước có thể không còn tồn tại → quay về hồ sơ của chính mình.
+  const id = q.data && !q.data.some((m) => m.id === stored) ? 'self' : stored
   return { id, member: q.data?.find((m) => m.id === id), members: q.data ?? [] }
 }

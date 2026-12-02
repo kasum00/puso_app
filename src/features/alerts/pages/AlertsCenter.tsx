@@ -8,9 +8,10 @@ import { services } from '@/services'
 import type { Alert } from '@/types/domain'
 
 type F = 'all' | 'open' | 'done'
-const who = (a: Alert) => (a.memberId === 'self' ? 'Của tôi • Nguyễn Minh Anh' : a.memberId === 'father' ? 'Bố — Nguyễn Văn Minh' : 'Mẹ — Trần Thị Lan')
 export default function AlertsCenter() {
   const [f, setF] = useState<F>('all'); const q = useSvc(['alerts'], () => services.alert.list())
+  const members = useSvc(['members'], () => services.family.listMembers())
+  const who = (a: Alert) => { const m = members.data?.find((x) => x.id === a.memberId); return a.memberId === 'self' ? `Của tôi • ${m?.fullName ?? ''}` : m ? `${m.relationLabel} — ${m.fullName}` : '' }
   return (
     <>
       <SubHeader title="Cảnh báo sức khỏe" subtitle="Theo dõi cá nhân & gia đình" back="/health" right={<SOSPill />} />

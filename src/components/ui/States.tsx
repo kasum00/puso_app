@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { cn } from '@/utils/format'
 import { Button } from './Button'
 import { Icon } from './Icon'
+import { PermissionDenied } from '@/components/access/PermissionDenied'
+import { isAccessDenied } from '@/services/access/policy'
 
 export function LoadingState({ label = 'Đang đồng bộ dữ liệu…' }: { label?: string }) {
   return <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-8 text-secondary-text"><Icon name="sync" className="text-[20px] animate-spin" /><span className="font-label text-label-lg">{label}</span></div>
@@ -42,6 +44,8 @@ export function NoticeBanner({ tone, icon, title, body, to, cta }: { tone: 'atte
 }
 export function QueryBoundary<T>({ q, children, skeleton }: { q: { data: T | undefined; isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }; children: (d: T) => ReactNode; skeleton?: ReactNode }) {
   if (q.isLoading) return <>{skeleton ?? <SkeletonList />}</>
+  // Không có quyền: hiển thị trạng thái riêng, KHÔNG hiển thị nút "Thử lại" như lỗi mạng.
+  if (q.isError && isAccessDenied(q.error)) return <PermissionDenied memberId={q.error.memberId} scope={q.error.scope} compact />
   if (q.isError || q.data === undefined) return <ErrorState message={q.error instanceof Error ? q.error.message : undefined} onRetry={() => void q.refetch()} />
   return <>{children(q.data)}</>
 }
