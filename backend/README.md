@@ -3,9 +3,9 @@
 NestJS modular monolith with two processes (`api`, `worker`), PostgreSQL 16 and Redis/BullMQ.
 Design documents: [`../docs/backend/`](../docs/backend/) (start with `SYSTEM_ARCHITECTURE.md`).
 
-**Status: Phase 18 — Foundation.** This is the platform layer only: config, errors, validation, logging,
-pagination, idempotency, outbox, worker, health checks, migrations and CI. **No business endpoints
-exist yet** (authentication arrives in Phase 19). The frontend still runs entirely on its mock services.
+**Status: Phase 19 — Authentication.** Platform layer (Phase 18) plus registration/OTP, password login,
+refresh-token rotation, sessions, recovery and `GET /me`. No other business endpoints yet. The frontend
+still runs entirely on its mock services.
 
 ## Requirements
 - Node.js ≥ 22 (developed on 24), npm ≥ 10
@@ -15,6 +15,7 @@ exist yet** (authentication arrives in Phase 19). The frontend still runs entire
 ```bash
 cd backend
 cp .env.example .env          # then replace every change-me-* value with a random string
+node scripts/generate-jwt-key.js   # paste into JWT_SIGNING_KEYS; also set OTP_PEPPER / LOG_HASH_PEPPER
 docker compose up -d postgres redis
 npm ci
 npx prisma generate
@@ -43,7 +44,7 @@ src/
   common/                    shared kernel: errors (RFC 9457), validation, pagination, logging,
                              idempotency, outbox, auth principal, clock
   infra/                     Prisma, Redis, queue names
-  modules/                   feature modules (only `health` for now)
+  modules/                   feature modules: health, auth, users (GET /me)
 prisma/
   schema.prisma              Prisma models
   migrations/                hand-written SQL (CHECKs, partial indexes, partition helper, grants)
@@ -51,7 +52,9 @@ docker/postgres/init/        creates puso_migrator / puso_app / puso_readonly ro
 ```
 
 ## Conventions every module must follow
-- **Identity** comes only from `req.principal` (set from the verified access token from Phase 19). Use `@CurrentPrincipal()`. Never read user ids or roles from body/query.
+- **Identity** comes only from `req.principal`, set by the global `AuthGuard` from a verified, non-revoked access token. Use `@CurrentPrincipal()`. Never read user ids or roles from body/query. Routes are authenticated by default; `@Public()` opts out and must match an API_DESIGN "public" row.
+- **Audit**: `AuditService.record({...}, tx)` for security-relevant actions; details hold ids/codes only.
+- **Rate limits**: `RateLimiter.consume(rule, subject)` with pseudonymous subjects (HMACs or ids, never raw phone/IP).
 - **Validation**: `new ZodValidationPipe(schema.strict())` on every body/query; unknown fields are rejected.
 - **Errors**: throw `AppError(code)` with a code from `common/errors/error-codes.ts`. A unit test keeps it identical to `docs/backend/API_DESIGN.md` §5.
 - **Side-effecting creates**: add `@Idempotent()`; the `Idempotency-Key` header becomes mandatory.
@@ -61,8 +64,13 @@ docker/postgres/init/        creates puso_migrator / puso_app / puso_readonly ro
 - **Migrations**: write SQL by hand in `prisma/migrations/<timestamp>_<name>/migration.sql`, add explicit `GRANT`s for `puso_app`, update `schema.prisma`, run `db:migrate` + `db:drift`.
 - **Logs**: never log bodies, health values, tokens or phone numbers; redaction paths live in `common/logging/logger.ts`.
 
+## Development SMS
+No SMS provider is integrated. `SMS_PROVIDER=log` (the only option) delivers nothing: in `development` it prints
+`[DEV ONLY — NOT DELIVERED] … OTP (register) = 123456` to the API log; in `test` codes are captured in memory.
+`staging`/`production` refuse to start until a real provider exists.
+
 ## Not done yet (by design)
-- No authentication or business endpoints (Phase 19+).
+- Business endpoints beyond auth (Phase 20+). No real SMS provider; no public JWKS endpoint.
 - Consent purposes are seeded as **drafts** (version 0) — approved legal text is an external dependency.
 - `npm audit` reports 4 high advisories in Prisma 6's CLI config dependencies; the fix is Prisma 7 (major). Tracked as BD-21, not auto-fixed.
 - MinIO/ClamAV are defined in compose (`--profile files`) but unused until Phase 25.

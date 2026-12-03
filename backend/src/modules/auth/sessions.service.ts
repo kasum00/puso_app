@@ -1,0 +1,151 @@
+import { Inject, Injectable } from '@nestjs/common'
+import type { User } from '@prisma/client'
+import { ENV, type Env } from '../../config/env'
+import { AuditService } from '../../common/audit/audit.service'
+import { AccessTokenService } from '../../common/auth/jwt'
+import { SessionRevocation } from '../../common/auth/session-revocation'
+import { randomToken, sha256Hex } from '../../common/crypto/hashing'
+import { AppError } from '../../common/errors/app-error'
+import { RATE_LIMITS, RateLimiter } from '../../common/rate-limit/rate-limiter'
+import { Clock } from '../../common/time/clock'
+import { PrismaService, type Tx } from '../../infra/prisma/prisma.service'
+import type { RequestContext } from './request-context'
+
+export type RevokeReason = 'logout' | 'logout_all' | 'reuse_detected' | 'password_changed' | 'password_reset' | 'admin' | 'expired'
+
+export interface IssuedTokens {
+  accessToken: string
+  expiresIn: number
+  refreshToken: string
+  refreshExpiresAt: Date
+}
+
+export interface SessionView {
+  id: string
+  clientLabel: string | null
+  createdAt: string
+  lastUsedAt: string
+  current: boolean
+}
+
+/**
+ * Sessions and refresh-token rotation (SECURITY_ARCHITECTURE §1.2).
+ * Refresh tokens are opaque 256-bit values; only their SHA-256 is stored. Each refresh marks
+ * the presented token used and issues a successor; presenting a used token again revokes the
+ * whole session (reuse detection).
+ */
+@Injectable()
+export class SessionsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tokens: AccessTokenService,
+    private readonly revocation: SessionRevocation,
+    private readonly limiter: RateLimiter,
+    private readonly audit: AuditService,
+    private readonly clock: Clock,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  /** Creates a session + first refresh token inside `tx`; sign the access token after commit with `issueAccess`. */
+  async open(tx: Tx, user: Pick<User, 'id'>, ctx: RequestContext): Promise<{ sessionId: string; refreshToken: string; refreshExpiresAt: Date }> {
+    const now = this.clock.now()
+    const expiresAt = new Date(now.getTime() + this.env.REFRESH_TOKEN_TTL_DAYS * 86_400_000)
+    const session = await tx.authSession.create({
+      data: { userId: user.id, clientLabel: ctx.clientLabel, ipHash: ctx.ipHash, createdAt: now, lastSeenAt: now, expiresAt },
+    })
+    const refreshToken = randomToken()
+    await tx.refreshToken.create({ data: { sessionId: session.id, tokenHash: sha256Hex(refreshToken), issuedAt: now, expiresAt } })
+    return { sessionId: session.id, refreshToken, refreshExpiresAt: expiresAt }
+  }
+
+  issueAccess(user: Pick<User, 'id' | 'platformRole'>, sessionId: string): { accessToken: string; expiresIn: number } {
+    const { token } = this.tokens.sign({ userId: user.id, sessionId, role: user.platformRole }, this.clock.now())
+    return { accessToken: token, expiresIn: this.tokens.ttlSeconds }
+  }
+
+  /** Rotates a refresh token. Throws UNAUTHENTICATED / SESSION_REVOKED; never leaks which check failed beyond that. */
+  async refresh(presented: string, ctx: RequestContext): Promise<IssuedTokens> {
+    const now = this.clock.now()
+    const row = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash: sha256Hex(presented) },
+      include: { session: { include: { user: { select: { id: true, status: true, platformRole: true } } } } },
+    })
+    if (!row) throw new AppError('UNAUTHENTICATED')
+    const { session } = row
+    await this.limiter.consume(RATE_LIMITS.refreshPerSession, session.id)
+    if (session.revokedAt) throw new AppError('SESSION_REVOKED')
+    if (row.usedAt) {
+      await this.revoke(session.userId, [session.id], 'reuse_detected', ctx, 'auth.refresh_token.reuse_detected')
+      throw new AppError('SESSION_REVOKED')
+    }
+    if (session.expiresAt <= now || row.expiresAt <= now) throw new AppError('UNAUTHENTICATED')
+    if (session.user.status !== 'active') {
+      await this.revoke(session.userId, [session.id], 'admin', ctx)
+      throw new AppError('SESSION_REVOKED')
+    }
+
+    const next = randomToken()
+    const nextExpiry = new Date(Math.min(now.getTime() + this.env.REFRESH_TOKEN_TTL_DAYS * 86_400_000, session.expiresAt.getTime()))
+    const rotated = await this.prisma.$transaction(async (tx) => {
+      // Conditional update: of two concurrent refreshes with the same token only one wins.
+      const used = await tx.refreshToken.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: now } })
+      if (used.count !== 1) return false
+      const created = await tx.refreshToken.create({ data: { sessionId: session.id, tokenHash: sha256Hex(next), issuedAt: now, expiresAt: nextExpiry } })
+      await tx.refreshToken.update({ where: { id: row.id }, data: { replacedBy: created.id } })
+      await tx.authSession.update({ where: { id: session.id }, data: { lastSeenAt: now } })
+      return true
+    })
+    if (!rotated) {
+      // Lost the race to another request with the same token: treat as reuse.
+      await this.revoke(session.userId, [session.id], 'reuse_detected', ctx, 'auth.refresh_token.reuse_detected')
+      throw new AppError('SESSION_REVOKED')
+    }
+    return { ...this.issueAccess(session.user, session.id), refreshToken: next, refreshExpiresAt: nextExpiry }
+  }
+
+  /** Session owning a presented refresh token, for logout without an access token. */
+  async sessionForRefreshToken(presented: string): Promise<{ id: string; userId: string } | null> {
+    const row = await this.prisma.refreshToken.findUnique({ where: { tokenHash: sha256Hex(presented) }, include: { session: { select: { id: true, userId: true } } } })
+    return row?.session ?? null
+  }
+
+  async list(userId: string, currentSessionId: string): Promise<SessionView[]> {
+    const rows = await this.prisma.authSession.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: this.clock.now() } },
+      orderBy: { lastSeenAt: 'desc' },
+      take: 100,
+    })
+    return rows.map((s) => ({ id: s.id, clientLabel: s.clientLabel, createdAt: s.createdAt.toISOString(), lastUsedAt: s.lastSeenAt.toISOString(), current: s.id === currentSessionId }))
+  }
+
+  /**
+   * Revokes sessions in the database AND marks them in Redis so outstanding access tokens stop
+   * working immediately. Returns the ids actually revoked.
+   */
+  async revoke(userId: string, sessionIds: string[] | 'all' | { allExcept: string }, reason: RevokeReason, ctx: RequestContext, action = 'auth.session.revoked'): Promise<string[]> {
+    const now = this.clock.now()
+    const idFilter = sessionIds === 'all' ? {} : Array.isArray(sessionIds) ? { id: { in: sessionIds } } : { id: { not: sessionIds.allExcept } }
+    const ids = await this.prisma.$transaction(async (tx) => {
+      const targets = await tx.authSession.findMany({ where: { userId, revokedAt: null, ...idFilter }, select: { id: true } })
+      if (targets.length === 0) return []
+      const list = targets.map((t) => t.id)
+      await tx.authSession.updateMany({ where: { id: { in: list }, revokedAt: null }, data: { revokedAt: now, revokeReason: reason } })
+      await this.audit.record({
+        action,
+        outcome: reason === 'reuse_detected' ? 'denied' : 'allowed',
+        actorType: reason === 'reuse_detected' || reason === 'admin' ? 'system' : 'user',
+        actorUserId: reason === 'reuse_detected' || reason === 'admin' ? null : userId,
+        subjectUserId: userId,
+        resourceType: 'auth_session',
+        resourceId: list.length === 1 ? list[0] : undefined,
+        requestId: ctx.requestId,
+        ipHash: ctx.ipHash,
+        clientLabel: ctx.clientLabel,
+        details: { reason, count: list.length },
+      }, tx)
+      return list
+    })
+    await this.revocation.markRevoked(...ids)
+    return ids
+  }
+}

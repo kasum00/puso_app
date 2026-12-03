@@ -1,6 +1,7 @@
 import { Controller, Get, HttpCode, Inject, Res } from '@nestjs/common'
 import type { Response } from 'express'
 import type { Redis } from 'ioredis'
+import { Public } from '../../common/auth/public.decorator'
 import { PrismaService } from '../../infra/prisma/prisma.service'
 import { REDIS } from '../../infra/redis/redis'
 
@@ -22,6 +23,7 @@ async function withTimeout(p: Promise<unknown>, ms: number): Promise<CheckResult
  * Liveness and readiness probes, outside /api/v1 (API_DESIGN §1).
  * They expose no versions, hostnames or error messages.
  */
+@Public()
 @Controller()
 export class HealthController {
   constructor(

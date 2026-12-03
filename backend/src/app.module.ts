@@ -1,16 +1,31 @@
 import { DynamicModule, Global, Inject, Module, OnApplicationShutdown } from '@nestjs/common'
-import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
 import { LoggerModule } from 'nestjs-pino'
 import type { Redis } from 'ioredis'
 import { ENV, type Env } from './config/env'
 import { loggerParams } from './common/logging/logger'
 import { ProblemFilter } from './common/errors/problem.filter'
+import { AuditService } from './common/audit/audit.service'
+import { AuthGuard } from './common/auth/auth.guard'
+import { AccessTokenService } from './common/auth/jwt'
+import { SessionRevocation } from './common/auth/session-revocation'
+import { RateLimiter } from './common/rate-limit/rate-limiter'
 import { IdempotencyInterceptor } from './common/idempotency/idempotency.interceptor'
 import { OutboxService } from './common/outbox/outbox.service'
 import { Clock, SystemClock } from './common/time/clock'
 import { PrismaService } from './infra/prisma/prisma.service'
 import { createRedis, REDIS } from './infra/redis/redis'
+import { LogSmsSender, SmsSender } from './infra/sms/sms-sender'
+import { AuthModule } from './modules/auth'
 import { HealthController } from './modules/health/health.controller'
+import { UsersModule } from './modules/users'
+
+/** Test seams. Production wiring passes nothing. */
+export interface AppExtras {
+  controllers?: DynamicModule['controllers']
+  /** Replaces the SMS adapter (tests capture codes instead of reading logs). */
+  smsSender?: SmsSender
+}
 
 /** Shared kernel available to every module (BACKEND_MODULE_DESIGN §4.22). */
 @Global()
@@ -18,7 +33,7 @@ import { HealthController } from './modules/health/health.controller'
 export class CoreModule implements OnApplicationShutdown {
   constructor(@Inject(REDIS) private readonly redis: Redis) {}
 
-  static forRoot(env: Env): DynamicModule {
+  static forRoot(env: Env, extra: AppExtras = {}): DynamicModule {
     return {
       module: CoreModule,
       providers: [
@@ -27,8 +42,13 @@ export class CoreModule implements OnApplicationShutdown {
         { provide: REDIS, useFactory: () => createRedis(env.REDIS_URL, 'puso-api') },
         PrismaService,
         OutboxService,
+        AuditService,
+        RateLimiter,
+        AccessTokenService,
+        SessionRevocation,
+        { provide: SmsSender, useFactory: () => extra.smsSender ?? new LogSmsSender(env.NODE_ENV) },
       ],
-      exports: [ENV, Clock, REDIS, PrismaService, OutboxService],
+      exports: [ENV, Clock, REDIS, PrismaService, OutboxService, AuditService, RateLimiter, AccessTokenService, SessionRevocation, SmsSender],
     }
   }
 
@@ -40,13 +60,15 @@ export class CoreModule implements OnApplicationShutdown {
 @Module({})
 export class AppModule {
   /** `extra` lets tests mount fixture controllers without touching production wiring. */
-  static forRoot(env: Env, extra: { controllers?: DynamicModule['controllers'] } = {}): DynamicModule {
+  static forRoot(env: Env, extra: AppExtras = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env)],
+      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env, extra), AuthModule, UsersModule],
       controllers: [HealthController, ...(extra.controllers ?? [])],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },
+        // Every route requires a verified, non-revoked access token unless marked @Public().
+        { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
       ],
     }

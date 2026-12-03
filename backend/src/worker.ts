@@ -7,9 +7,9 @@ import { REDACT_PATHS } from './common/logging/logger'
 import { OutboxRelay } from './common/outbox/outbox.relay'
 import { PrismaService } from './infra/prisma/prisma.service'
 import { createRedis } from './infra/redis/redis'
-import { JOB_PURGE_IDEMPOTENCY, JOB_PURGE_OUTBOX, QUEUE_DOMAIN_EVENTS, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
+import { JOB_AUDIT_PARTITIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, QUEUE_DOMAIN_EVENTS, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
 import { EventRouter } from './worker/event-router'
-import { purgeIdempotencyKeys, purgePublishedOutbox } from './worker/maintenance'
+import { ensureAuditPartitions, purgeAuthSessions, purgeIdempotencyKeys, purgeOtpChallenges, purgePublishedOutbox } from './worker/maintenance'
 
 /**
  * Background process (BD-01): outbox relay, domain event consumers, maintenance jobs.
@@ -32,6 +32,9 @@ export async function startWorker(env: Env, router = new EventRouter()) {
   const maintenanceWorker = new Worker(QUEUE_MAINTENANCE, async (job: Job) => {
     if (job.name === JOB_PURGE_IDEMPOTENCY) return purgeIdempotencyKeys(prisma, env.IDEMPOTENCY_TTL_HOURS)
     if (job.name === JOB_PURGE_OUTBOX) return purgePublishedOutbox(prisma)
+    if (job.name === JOB_PURGE_OTP) return purgeOtpChallenges(prisma)
+    if (job.name === JOB_PURGE_SESSIONS) return purgeAuthSessions(prisma)
+    if (job.name === JOB_AUDIT_PARTITIONS) return ensureAuditPartitions(prisma)
     throw new Error(`Unknown maintenance job ${job.name}`)
   }, { connection, concurrency: 1 })
 
@@ -41,6 +44,9 @@ export async function startWorker(env: Env, router = new EventRouter()) {
 
   await maintenanceQueue.upsertJobScheduler(JOB_PURGE_IDEMPOTENCY, { every: 3_600_000 }, { name: JOB_PURGE_IDEMPOTENCY })
   await maintenanceQueue.upsertJobScheduler(JOB_PURGE_OUTBOX, { pattern: '15 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_OUTBOX })
+  await maintenanceQueue.upsertJobScheduler(JOB_PURGE_OTP, { every: 3_600_000 }, { name: JOB_PURGE_OTP })
+  await maintenanceQueue.upsertJobScheduler(JOB_PURGE_SESSIONS, { pattern: '30 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_SESSIONS })
+  await maintenanceQueue.upsertJobScheduler(JOB_AUDIT_PARTITIONS, { pattern: '0 2 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_AUDIT_PARTITIONS })
 
   const relay = new OutboxRelay(prisma, eventsQueue, env.OUTBOX_POLL_MS)
   relay.start()

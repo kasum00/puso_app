@@ -3,12 +3,14 @@ import type { Request } from 'express'
 import { AppError } from '../errors/app-error'
 
 /**
- * The authenticated caller. Phase 19 sets `req.principal` from the verified access token.
- * Identity is NEVER read from body/query/headers chosen by the client (SYSTEM_ARCHITECTURE §7).
+ * The authenticated caller, set ONLY by AuthGuard from a verified access token whose session is
+ * not revoked. Identity is NEVER read from body/query/headers chosen by the client (SYSTEM_ARCHITECTURE §7).
  */
 export interface Principal {
   userId: string
   sessionId: string
+  /** Platform role from the token (`user` | `provider_staff` | `admin`). Not a family/grant permission. */
+  role: string
 }
 
 export type RequestWithPrincipal = Request & { principal?: Principal; id?: string }

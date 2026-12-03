@@ -26,6 +26,10 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 | BD-20 | Backend đặt trong `backend/` của repo hiện tại | Đã áp dụng (Phase 18) |
 | BD-21 | Giữ Prisma 6 ở Phase 18; đánh giá nâng Prisma 7 trước Phase 22 | **Mở** |
 | BD-22 | Hàm `ensure_monthly_partitions` chạy SECURITY DEFINER để worker (không có DDL) tạo partition | Đã áp dụng (Phase 18) |
+| BD-23 | JWT EdDSA tự cài trên `node:crypto`; khóa qua biến môi trường dạng JWK set, chưa mở endpoint JWKS công khai | Đã áp dụng (Phase 19) |
+| BD-24 | Chống dò tài khoản: luôn 202 cùng hình dạng; challenge mồi; kết quả gửi SMS chỉ ghi ở DB, không trả về client | Đã áp dụng (Phase 19) |
+| BD-25 | `audit_logs` + `AuditService` đưa lên Phase 19 (cần cho sự kiện auth) | Đã áp dụng (Phase 19) |
+| BD-26 | Chưa có nhà cung cấp SMS → staging/production **từ chối khởi động** (thay vì danh sách số thử nghiệm) | Đã áp dụng (Phase 19), xem lại khi chọn nhà cung cấp |
 
 ---
 
@@ -106,6 +110,26 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 
 ### BD-22 Tạo partition bằng SECURITY DEFINER
 - Role ứng dụng `puso_app` không có DDL. Hàm `ensure_monthly_partitions(parent, months_ahead)` thuộc `puso_migrator`, `SECURITY DEFINER`, `search_path` cố định, chỉ nhận bảng partitioned, giới hạn 0–24 tháng; `puso_app` chỉ có EXECUTE. Thay thế: chạy job tạo partition bằng role migrator (cần thêm bí mật trong worker) — bị loại.
+
+### BD-23 JWT EdDSA không dùng thư viện JOSE
+- `jose` v6 chỉ là ESM, dự án biên dịch CommonJS. Ký/xác minh Ed25519 có sẵn trong `node:crypto`, nên `AccessTokenService` tự làm phần JWS compact. Bộ xác minh chỉ nhận `alg=EdDSA`, `typ=JWT` và một `kid` đã cấu hình. Header có thêm trường nào (`jku`, `jwk`, `x5u`, `crit`…) thì bị từ chối. Token phải có đủ `iss`/`aud`/`sub`/`sid`/`role`/`iat`/`exp`/`jti` và sống tối đa 1 giờ.
+- Khóa nằm trong `JWT_SIGNING_KEYS`, dạng `{"keys":[JWK Ed25519…]}`. Khóa đầu tiên dùng để ký, mọi khóa đều dùng để xác minh. Xoay khóa: tạo bằng `scripts/generate-jwt-key.js '<json cũ>'`, rồi gỡ khóa cũ sau khi đã qua `ACCESS_TOKEN_TTL_SECONDS`.
+- Chưa có endpoint JWKS công khai vì hiện chỉ API tự xác minh token của mình. Sẽ thêm khi có bên ngoài cần xác minh.
+- Có unit test cho các trường hợp: giả mạo payload, `alg=none`, khóa lạ, header thừa, hết hạn, xoay khóa.
+
+### BD-24 Đăng ký/khôi phục không tiết lộ tài khoản
+- `register` và `recovery/start` luôn trả `202 {challengeId, expiresAt, resendAfter}`. Số đã có tài khoản nhận SMS "số đã có tài khoản", không nhận mã. Số chưa có tài khoản khi khôi phục thì không nhận gì (`delivery_status = suppressed`). Cả hai trường hợp đều tạo một challenge mồi, lưu HMAC của một bí mật ngẫu nhiên nên không bao giờ xác minh được.
+- Mọi nhánh đều băm argon2 và chịu cùng giới hạn tần suất. Test tự động so sánh trung vị thời gian phản hồi của hai nhánh (tỉ lệ phải nằm trong 0,5–2).
+- Kết quả gửi SMS (`sent`/`delivery_failed`/`dev_logged`/`suppressed`) được ghi **trung thực** trong `otp_challenges.delivery_status`, nhưng **không** trả về client, vì trả về sẽ làm lộ số nào có tài khoản. Khi SMS lỗi, người dùng gửi lại sau `resendAfter`. Không nơi nào ghi "đã gửi" khi chưa gửi.
+- Đăng ký lại một số chưa xác minh: lần đăng ký sau cùng thắng, mọi challenge trước đó bị hủy. Nhờ vậy mã cũ không thể kích hoạt tài khoản mang mật khẩu do người khác đặt.
+- Email trùng với tài khoản khác thì bị bỏ qua, không gắn vào tài khoản và không báo lỗi. Báo lỗi sẽ làm lộ email đó đã có tài khoản. Người dùng thêm email ở Phase 20.
+
+### BD-25 Audit log đưa lên Phase 19
+- Sự kiện auth phải được ghi audit (đăng nhập, khóa, reuse, đổi mật khẩu, thu hồi phiên), nên bảng `audit_logs` (partition theo tháng, trigger chặn UPDATE/DELETE, `puso_app` chỉ có SELECT/INSERT) và `AuditService.record()` (ghi đồng bộ, có thể chạy trong cùng transaction) được làm ngay ở Phase 19. Phần đọc (`/me/access-log`) vẫn để Phase 20.
+- `details` chỉ chứa id, mã và lý do. Nếu tên khóa có dạng `pass|otp|code|token|secret|phone|value|cookie` thì service ném lỗi. IP chỉ lưu dưới dạng HMAC (`LOG_HASH_PEPPER`).
+
+### BD-26 Chưa có nhà cung cấp SMS
+- Hiện chỉ có `SmsSender` dạng adapter `log`. Adapter này trả `dev_logged`, không bao giờ trả `sent`, và chỉ in mã OTP khi `NODE_ENV=development` (số điện thoại được che). Env validation từ chối `SMS_PROVIDER=log` ở staging/production, nên các môi trường đó không khởi động được cho tới khi tích hợp nhà cung cấp thật. Plan dự kiến dùng "danh sách số thử nghiệm" cho staging; phương án này chưa làm vì cũng cần một nhà cung cấp gửi thật.
 
 ## Câu hỏi mở cần chủ sản phẩm / chuyên gia trả lời
 1. BD-11 phạm vi ghi thay người thân.

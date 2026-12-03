@@ -8,7 +8,7 @@ import { PrismaService } from '../../src/infra/prisma/prisma.service'
 import { createRedis } from '../../src/infra/redis/redis'
 import type { DomainEventJob } from '../../src/infra/queue/queues'
 import { EventRouter } from '../../src/worker/event-router'
-import { purgeIdempotencyKeys, purgePublishedOutbox } from '../../src/worker/maintenance'
+import { ensureAuditPartitions, purgeAuthSessions, purgeIdempotencyKeys, purgeOtpChallenges, purgePublishedOutbox } from '../../src/worker/maintenance'
 import { startWorker } from '../../src/worker'
 
 const app = new PrismaService() // connects as puso_app (DML only)
@@ -175,6 +175,36 @@ describe('maintenance jobs', () => {
     expect(await purgeIdempotencyKeys(app, 24, now)).toBe(1)
     expect(await purgePublishedOutbox(app, now)).toBe(1)
     expect(await app.outboxEvent.count({ where: { publishedAt: null } })).toBe(1)
+  })
+})
+
+describe('auth retention jobs (Phase 19)', () => {
+  it('purges OTPs > 24 h and sessions 90 days after expiry/revocation; keeps recent ones', async () => {
+    const now = new Date()
+    const days = (n: number) => new Date(now.getTime() - n * 86_400_000)
+    const user = await app.user.create({ data: { phoneE164: `+8498${String(Date.now()).slice(-7)}` } })
+    const otps = await Promise.all([days(2), days(0)].map((createdAt) =>
+      app.otpChallenge.create({ data: { phoneE164: user.phoneE164, purpose: 'register', codeHash: 'x', expiresAt: createdAt, createdAt } })))
+    const sessions = await Promise.all([
+      { createdAt: days(130), expiresAt: days(100) },
+      { createdAt: days(100), expiresAt: days(70), revokedAt: days(95), revokeReason: 'logout' },
+      { createdAt: days(40), expiresAt: days(10) },
+    ].map((d) => app.authSession.create({ data: { userId: user.id, ...d } })))
+    await app.refreshToken.create({ data: { sessionId: sessions[0]!.id, tokenHash: `t-${user.id}`, expiresAt: days(100) } })
+
+    expect(await purgeOtpChallenges(app, now)).toBeGreaterThanOrEqual(1)
+    expect(await app.otpChallenge.findMany({ where: { id: { in: otps.map((o) => o.id) } }, select: { id: true } })).toEqual([{ id: otps[1]!.id }])
+    expect(await purgeAuthSessions(app, now)).toBeGreaterThanOrEqual(2)
+    expect((await app.authSession.findMany({ where: { userId: user.id } })).map((s) => s.id)).toEqual([sessions[2]!.id])
+    expect(await app.refreshToken.count({ where: { tokenHash: `t-${user.id}` } })).toBe(0)
+  })
+
+  it('the app role can pre-create audit partitions but cannot delete audit rows', async () => {
+    await ensureAuditPartitions(app)
+    const parts = await app.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM pg_inherits WHERE inhparent = 'audit_logs'::regclass`
+    expect(Number(parts[0]?.n)).toBeGreaterThanOrEqual(4) // default + current + 3 ahead
+    await expect(app.$executeRaw`TRUNCATE audit_logs`).rejects.toThrow()
+    await expect(app.user.deleteMany({ where: { phoneE164: 'none' } })).rejects.toThrow() // no DELETE on users
   })
 })
 

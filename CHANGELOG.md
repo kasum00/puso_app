@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## Unreleased — Phase 19: Authentication (backend)
+
+### Thêm
+- 12 endpoint `/api/v1/auth/*` theo API_DESIGN §6.1 cùng `PUT /me/password` và `GET /me` (chỉ đọc).
+- Mật khẩu băm bằng argon2id; OTP lưu dưới dạng HMAC, giới hạn lượt nhập và hết hạn; access token JWT EdDSA có `kid`; refresh token opaque, xoay vòng và phát hiện tái sử dụng; cookie `__Host-puso_rt`; danh sách session bị thu hồi trong Redis; rate limit trên Redis; khóa tài khoản tạm thời.
+- Migration `20261204000000_auth`: các bảng `users`, `user_profiles`, `otp_challenges`, `auth_sessions`, `refresh_tokens`, `audit_logs` (partition, append-only).
+- `SmsSender` có adapter `log` (chỉ dev/test, không gửi tin thật). Worker có thêm job dọn OTP và session, và job tạo trước partition audit.
+- Test: 36 unit, 69 integration.
+
+### Thay đổi
+- Guard xác thực áp dụng toàn cục: mọi route đều yêu cầu access token, trừ route gắn `@Public()` (`/healthz`, `/readyz` và các endpoint công khai của auth).
+- `Principal` có thêm trường `role`.
+- Sửa test redaction log bị flaky (trước đây có thể trượt khi pid chứa "141").
+
+
 ## Unreleased — Phase 18: Backend Foundation
 
 ### Thêm

@@ -1,0 +1,29 @@
+import type { User, UserProfile } from '@prisma/client'
+
+/** `Me` schema (API_DESIGN / openapi `Me`). Never includes password hash or internal status. */
+export interface Me {
+  id: string
+  fullName: string
+  phone: string
+  email: string | null
+  timeZone: string
+  locale: string
+  birthDate: string | null
+  sex: 'male' | 'female' | 'other' | null
+  usageRole: 'self' | 'caregiver' | 'both' | 'senior' | null
+}
+
+export function toMe(user: User, profile: UserProfile | null): Me {
+  const sex = profile?.sex
+  return {
+    id: user.id,
+    fullName: profile?.fullName ?? '',
+    phone: user.phoneE164,
+    email: user.email,
+    timeZone: user.timeZone,
+    locale: user.locale,
+    birthDate: profile?.birthDate ? profile.birthDate.toISOString().slice(0, 10) : null,
+    sex: sex === 'male' || sex === 'female' || sex === 'other' ? sex : null,
+    usageRole: (profile?.usageRole as Me['usageRole']) ?? null,
+  }
+}

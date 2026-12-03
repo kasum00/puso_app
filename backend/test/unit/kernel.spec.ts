@@ -11,11 +11,13 @@ import { decodeCursor, encodeCursor, PageQuerySchema, toPage } from '../../src/c
 import { ZodValidationPipe } from '../../src/common/validation/zod.pipe'
 import { canonicalJson, requestHash } from '../../src/common/idempotency/idempotency.interceptor'
 import { assertSafePayload } from '../../src/common/outbox/outbox.service'
+import { authEnv } from '../support/auth-secrets'
 
 const validEnv = {
   APP_ORIGIN: 'http://localhost:5173',
   DATABASE_URL: 'postgresql://u:p@127.0.0.1:5432/puso',
   REDIS_URL: 'redis://127.0.0.1:6379',
+  ...authEnv(),
 }
 
 describe('config', () => {
@@ -126,7 +128,8 @@ describe('log redaction', () => {
   it('removes credentials, health values and request bodies', () => {
     const lines: string[] = []
     const sink = new Writable({ write(chunk, _e, cb) { lines.push(String(chunk)); cb() } })
-    const log = pino({ redact: { paths: REDACT_PATHS, censor: '[REDACTED]' } }, sink)
+    // base: null + no timestamp so pid/time digits cannot collide with the values checked below.
+    const log = pino({ base: null, timestamp: false, redact: { paths: REDACT_PATHS, censor: '[REDACTED]' } }, sink)
     log.info({
       req: { headers: { authorization: 'Bearer abc.def', cookie: '__Host-puso_rt=xyz' }, body: { password: 'pw' } },
       reading: { value: 141, value2: 92, note: 'đau đầu' },

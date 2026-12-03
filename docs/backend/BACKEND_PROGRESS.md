@@ -74,4 +74,49 @@ Kiến trúc Phase 16–17 được duyệt. Mã nằm trong `backend/` (README 
 - Văn bản đồng thuận là bản nháp; Phase 20 phải từ chối ghi đồng thuận với version 0 ngoài dev/test.
 - `TestPrincipalGuard` (header `x-test-user`) chỉ tồn tại trong thư mục test.
 
-## Phase 19 — Authentication — ⏸ Chưa bắt đầu
+## Phase 19 — Authentication — ✅ Xong trên dev (03/12/2026)
+
+Frontend không đổi (vẫn chạy mock; nối API ở phase tích hợp).
+
+### Đã làm
+| Hạng mục | Kết quả |
+|---|---|
+| Endpoint | `POST /auth/register`, `/auth/otp/verify`, `/auth/otp/resend`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /auth/sessions/revoke-others`, `/auth/recovery/start`, `/auth/recovery/complete`, `PUT /me/password`, và `GET /me` (chỉ đọc) |
+| Mật khẩu | argon2id m = 19 MiB, t = 2, p = 1; dài 8–128 ký tự; chặn mật khẩu phổ biến theo danh sách cục bộ; rehash khi tham số thay đổi; băm giả khi không có user |
+| OTP | 6 chữ số sinh từ CSPRNG; lưu `HMAC-SHA256(OTP_PEPPER, challengeId, code)`; so sánh constant-time; hết hạn sau 5 phút; tối đa 5 lượt nhập (đếm nguyên tử, không bị rollback); gửi lại sau 60 s; mỗi challenge gắn một mục đích; dùng một lần |
+| Access token | JWT EdDSA (Ed25519), có `kid`, TTL 10 phút, đủ claims `iss/aud/sub/sid/role/iat/exp/jti` — BD-23 |
+| Refresh | Token opaque 256-bit, DB chỉ lưu SHA-256. Mỗi lần refresh thì xoay token (`used_at`, `replaced_by`). Token cũ dùng lại, hoặc hai request đua nhau dùng cùng token, thì thu hồi cả phiên, ghi audit và trả `SESSION_REVOKED`. Phiên sống tối đa 30 ngày |
+| Cookie / CSRF | `__Host-puso_rt; Path=/; HttpOnly; Secure; SameSite=Strict`. `/auth/refresh` bắt buộc header `X-Requested-With: puso` và Origin phải đúng `APP_ORIGIN` nếu request có gửi Origin |
+| Thu hồi | `auth_sessions.revoked_at` cộng khóa `auth:revoked_sid:<sid>` trong Redis. `AuthGuard` toàn cục kiểm tra khóa này ở mỗi request và fail closed. Logout có hiệu lực ngay |
+| Rate limit | Sliding window trên Redis (ZSET + Lua), dùng chung giữa các instance. Giới hạn OTP: 3/SĐT/15 phút, 10/SĐT/ngày, 20/IP/giờ. Đăng nhập: 30/IP/15 phút; 5 lần sai/tài khoản thì khóa 15 phút, báo SMS cho chủ tài khoản. Refresh: 30/phiên/phút. 60/IP/phút cho endpoint công khai; 300/user/phút. Khóa Redis chỉ chứa HMAC, không chứa SĐT hay IP thô |
+| Chống dò tài khoản | Đăng ký và khôi phục luôn trả 202 với cùng hình dạng, dùng challenge mồi. Đăng nhập luôn trả `INVALID_CREDENTIALS`. Định danh không tồn tại cũng bị khóa như tài khoản thật — BD-24 |
+| Audit | Bảng `audit_logs` (partition theo tháng, trigger chặn UPDATE/DELETE, `puso_app` chỉ có SELECT/INSERT) và `AuditService` — BD-25. Các sự kiện ghi lại: `auth.user.registered`, `auth.login.succeeded/failed/locked`, `auth.otp.attempts_exceeded`, `auth.refresh_token.reuse_detected`, `auth.session.revoked`, `auth.password.changed/reset` |
+| SMS | Port `SmsSender` với adapter `log` chỉ dùng cho dev/test. Adapter trả `dev_logged` (**không bao giờ** trả `sent`) và che số điện thoại khi in log. Staging/production từ chối khởi động — BD-26 |
+| Worker | Xóa OTP cũ hơn 24 giờ (chạy mỗi giờ). Xóa session đã hết hạn hoặc bị thu hồi quá 90 ngày (03:30). Tạo trước partition audit cho 3 tháng tới (02:00) |
+| Cấu hình | Biến mới: `JWT_SIGNING_KEYS`, `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS`, `OTP_PEPPER`, `LOG_HASH_PEPPER`, `SMS_PROVIDER`. Tạo khóa bằng `scripts/generate-jwt-key.js` |
+
+### Đã kiểm chứng (chạy thật trên máy dev)
+- Lint, typecheck, build: sạch. `db:drift`: không lệch.
+- Unit 36/36. Integration 69/69, trên Postgres 16 + Redis 7 thật, chạy 3 lần liên tiếp đều xanh (gồm cả test so sánh thời gian).
+- Test bảo mật đã có:
+  - Xoay refresh token, phát hiện tái sử dụng, và trường hợp hai request đồng thời dùng cùng token.
+  - OTP hết hạn, quá lượt nhập (cả khi đoán đồng thời), dùng lại, nhầm mục đích.
+  - Không dò được tài khoản, xét cả nội dung phản hồi lẫn thời gian, với đăng ký, đăng nhập và khôi phục.
+  - Cờ cookie.
+  - Logout vô hiệu access token ngay lập tức.
+  - Từng rate limit; khóa tài khoản.
+  - CSRF trên `/auth/refresh`.
+  - Không thu hồi được phiên của người khác.
+  - Audit append-only và không chứa SĐT, mật khẩu, token hay IP.
+  - Unit test JWT: giả mạo, `alg=none`, khóa lạ, xoay khóa.
+- Smoke test với `dist/main.js`: register trả 202, `/me` không có token trả 401, log SMS dev đã che số điện thoại.
+
+### Chưa làm / giới hạn
+- **Chưa có nhà cung cấp SMS thật** → staging/production chưa khởi động được (BD-26). Tin "khóa tài khoản" và "số đã có tài khoản" cũng chỉ đi qua adapter log.
+- Chưa có endpoint JWKS công khai (BD-23). Chưa có đăng nhập bằng OTP (`purpose=login`) và đổi số điện thoại (`phone_change`): đã có trong schema nhưng chưa có endpoint.
+- Chưa có thủ tục khôi phục khi mất số điện thoại (SECURITY §1.3, [CẦN XÁC NHẬN]).
+- Nếu 2 tab cùng refresh một token thì một tab bị coi là reuse và phiên bị thu hồi. Frontend phải gom refresh về một luồng (single-flight) khi tích hợp.
+- Khóa tài khoản theo số lần sai có thể bị lợi dụng để chặn đăng nhập của nạn nhân (DoS). Đây là đánh đổi đã chấp nhận trong thiết kế. Chưa có CAPTCHA.
+- Danh sách mật khẩu phổ biến còn nhỏ; chưa đối chiếu với danh sách mật khẩu đã bị lộ.
+- Chưa kiểm thử xâm nhập. Đây **không** phải tuyên bố hệ thống đã an toàn hay tuân thủ.
+- Workflow CI vẫn **chưa chạy** trên GitHub. `npm audit --omit=dev` vẫn còn 4 cảnh báo mức cao của Prisma 6 (BD-21).
