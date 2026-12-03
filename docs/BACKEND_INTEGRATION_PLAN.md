@@ -1,5 +1,7 @@
 # BACKEND INTEGRATION PLAN (kế hoạch — chưa triển khai)
 
+> **Phase 16–17:** thiết kế chi tiết đã chuyển sang `docs/backend/` (API_DESIGN, openapi.yaml, FRONTEND_API_MAPPING, AUTHORIZATION_MATRIX…). Khi có khác biệt, `docs/backend/` là bản mới hơn (vd. `me` thay cho `self`, chỉ chủ dữ liệu cấp quyền — BACKEND_DECISIONS BD-19). Tài liệu này giữ nguyên làm lịch sử Phase 15.
+
 > Tài liệu này chỉ là **kế hoạch**. Không có backend nào được xây dựng trong repo. Frontend hiện gọi `services` (mock trong `src/services/mocks`). Thay mock bằng client HTTP theo cùng interface `src/services/interfaces/index.ts` là điểm tích hợp duy nhất.
 
 ## 1. Nguyên tắc

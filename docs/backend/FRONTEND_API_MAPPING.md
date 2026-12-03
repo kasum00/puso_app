@@ -1,0 +1,316 @@
+# FRONTEND ↔ API MAPPING (Phase 17)
+
+> Ma trận ánh xạ **Screen → Route → Frontend service → Backend module → Endpoint → Entity** cho đủ 75 màn hình của frontend tại checkpoint `ee7f3eb`. Cột *Frontend service* được trích tự động từ mã nguồn (`src/features/**/pages/*.tsx` gọi `services.*`), không phải suy đoán. **Phase này không sửa frontend**; tài liệu là kế hoạch cho Phase tích hợp (BACKEND_IMPLEMENTATION_PLAN Phase 29).
+
+## 1. Cách tích hợp không phá giao diện
+
+- Frontend đã có ranh giới `Services` (`src/services/interfaces`) và hai bản cài đặt: `mockServices` và (sẽ có) `httpServices`. Chọn qua biến môi trường `VITE_API_MODE=mock|http`, cho phép thay từng nhóm service một (`mock` cho nhóm chưa có API).
+- Một `apiClient` duy nhất: base URL, Bearer token trong bộ nhớ, tự refresh một lần khi 401, chuyển `application/problem+json` thành lỗi có `code`; `PERMISSION_DENIED` → `AccessDeniedError(memberId, scope)` **giữ nguyên lớp lỗi hiện có** nên `PermissionDenied`/`ScreenGate` không phải sửa.
+- **Adapter** (trong `httpServices`, không trong component) chuyển DTO API → kiểu domain hiện tại:
+  - `memberId`: frontend dùng `'self'`, API dùng `me` → map hai chiều.
+  - Thời gian: API trả ISO; adapter sinh nhãn hiển thị (`"Hôm nay, 08:30"`) bằng `Intl.DateTimeFormat('vi-VN')` theo `timeZone` của người dùng.
+  - Chỉ số và enum: API dùng `snake_case` (`blood_pressure`, `follow_up`, nguồn `watch|cuff|manual`) ↔ frontend `bloodPressure`, `followUp`, `device|manual`.
+  - Danh sách phân trang `{items, page}` → mảng (trang đầu) cho các màn hiện không phân trang; thêm "Xem thêm" ở phase tích hợp nếu cần.
+- TanStack Query key giữ nguyên; `staleTime` theo loại dữ liệu (vitals 60 s, danh bạ 1 h).
+
+## 1.1 Cách server dựng `FamilyMember` (thay `redactMember`)
+`GET /family/members` trả cho **người gọi**: chính họ (`memberId: "me"`) + từng subject có quan hệ `active`. Với mỗi subject, server tính `access.scopes` từ grant còn hạn, rồi **chỉ điền** `status` khi có `summary`, `device` khi có `device`, `contact` khi có `contact`; các phần bị bỏ được liệt kê trong `redacted[]`. Nhãn quan hệ (`relationLabel`) là theo góc nhìn người gọi. Đây chính là logic `redactMember` của mock chuyển sang server — frontend không còn tự lọc (giữ lọc phía client như lớp phòng thủ thứ hai cho tới khi gỡ mock).
+
+## 2. Ma trận tích hợp 75 màn hình
+
+Ký hiệu: **R** bắt buộc cho MVP • **O** tùy chọn • **S** dùng chung (component) • **N** chưa có backend trong phạm vi • **X** phụ thuộc bên ngoài (đi kèm R/O: `R+X`) • **L** chỉ cục bộ / tĩnh • **—** bỏ khi tích hợp. Cột *Frontend service* là hàm trong `src/services/interfaces` mà màn hình gọi hôm nay (trích từ mã nguồn); `(mới)` = API cần thêm vì dữ liệu hiện hardcode hoặc không được lưu.
+
+| Màn | Tên | Route | Frontend service | Backend module | Endpoint | Entity / bảng | Mức |
+|---|---|---|---|---|---|---|---|
+| **01** | Chào mừng | `/welcome` | — | — | (tĩnh) | — | L |
+| **02** | Đăng nhập | `/login` | `auth.login` | auth | `POST /auth/login` | users, auth_sessions, refresh_tokens | R |
+|  |  |  | `(mới)` | — | `POST /auth/recovery/start` | — | O |
+| **02a** | Đăng ký tài khoản | `/register` | `auth.register` | auth | `POST /auth/register` | users, otp_challenges | R+X |
+| **02b** | Xác thực OTP | `/register/otp` | `auth.verifyOtp` | auth | `POST /auth/otp/verify` | otp_challenges, auth_sessions | R+X |
+| **02c** | Chọn vai trò sử dụng | `/onboarding/role` | `(mới)` | — | `PATCH /me` | — | R |
+| **02d** | Hồ sơ sức khỏe cá nhân | `/onboarding/profile` | `(mới)` | — | `PUT /me/health-profile` | — | R |
+| **02e** | Tiền sử bệnh lý | `/onboarding/history` | `(mới)` | — | `PUT /me/medical-history` | — | R |
+| **02f** | Đồng thuận dữ liệu sức khỏe | `/onboarding/consent` | `(mới)` | — | `PUT /me/consents/{purpose}` | — | R |
+|  |  |  | `(mới)` | — | `GET /me/consents` | — | R |
+| **03** | Kết nối PUSO Watch | `/onboarding/watch` | `(mới)` | — | `GET /devices` | — | O |
+| **03a** | Quét Bluetooth | `/devices/scan` | — | — | (BLE trên thiết bị — không có API) | — | X |
+| **03b** | Xác nhận ghép đôi | `/devices/pair` | `device.pairNew` | devices | `POST /devices/pairings` | devices, device_assignments | R+X |
+| **03c** | Kết nối thành công | `/devices/success` | `(mới)` | — | `GET /devices` | — | O |
+| **04** | Trang chủ | `/home` | `ai.getInsight` | ai | `GET /members/{memberId}/insights/latest` | ai_insights | R+X |
+|  |  |  | `appointment.doctors` | care-directory | `GET /doctors` | doctors | O |
+|  |  |  | `appointment.list` | appointments | `GET /appointments` | appointments | R |
+|  |  |  | `family.listMembers` | family | `GET /family/members` | care_relationships, access_grants | R |
+|  |  |  | `family.listTasks` | family | `GET /care-tasks` | care_tasks | O |
+|  |  |  | `family.toggleTask` | family | `PATCH /care-tasks/{taskId}` | care_tasks | O |
+|  |  |  | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `(mới)` | — | `GET /notifications/unread-count` | — | S |
+| **05** | Sức khỏe | `/health` | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `health.getSeries` | health-data | `GET /members/{memberId}/vitals/{metric}/series` | measurement_rollups_hourly/daily, health_measurements | R |
+|  |  |  | `record.list` | records | `GET /members/{memberId}/records` | health_records | O |
+|  |  |  | `risk.get` | risk | `GET /members/{memberId}/risk-assessment` | risk_assessments, risk_model_versions | R+X |
+|  |  |  | `user.getProfile` | identity | `GET /me` | users, user_profiles | R |
+|  |  |  | `(mới)` | — | `GET /members/{memberId}/health-profile` | — | O |
+| **06** | Chi tiết huyết áp | `/health/vitals/bloodPressure` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `health.getSeries` | health-data | `GET /members/{memberId}/vitals/{metric}/series` | measurement_rollups_hourly/daily, health_measurements | R |
+|  |  |  | `health.listManual` | health-data | `GET /members/{memberId}/measurements` | health_measurements | R |
+|  |  |  | `user.getProfile` | identity | `GET /me` | users, user_profiles | R |
+|  |  |  | `(mới)` | — | `GET /members/{memberId}/baselines` | — | O |
+| **06a** | Chi tiết nhịp tim | `/health/vitals/heartRate` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `health.getSeries` | health-data | `GET /members/{memberId}/vitals/{metric}/series` | measurement_rollups_hourly/daily, health_measurements | R |
+|  |  |  | `health.listManual` | health-data | `GET /members/{memberId}/measurements` | health_measurements | R |
+|  |  |  | `user.getProfile` | identity | `GET /me` | users, user_profiles | R |
+| **06b** | Chi tiết HRV | `/health/vitals/hrv` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `health.getSeries` | health-data | `GET /members/{memberId}/vitals/{metric}/series` | measurement_rollups_hourly/daily, health_measurements | R |
+|  |  |  | `health.listManual` | health-data | `GET /members/{memberId}/measurements` | health_measurements | R |
+|  |  |  | `user.getProfile` | identity | `GET /me` | users, user_profiles | R |
+| **06c** | Chi tiết SpO₂ | `/health/vitals/spo2` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `health.getSeries` | health-data | `GET /members/{memberId}/vitals/{metric}/series` | measurement_rollups_hourly/daily, health_measurements | R |
+|  |  |  | `health.listManual` | health-data | `GET /members/{memberId}/measurements` | health_measurements | R |
+|  |  |  | `user.getProfile` | identity | `GET /me` | users, user_profiles | R |
+| **06d** | Phân tích giấc ngủ | `/health/vitals/sleep` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `health.getSeries` | health-data | `GET /members/{memberId}/vitals/{metric}/series` | measurement_rollups_hourly/daily, health_measurements | R |
+|  |  |  | `health.listManual` | health-data | `GET /members/{memberId}/measurements` | health_measurements | R |
+|  |  |  | `user.getProfile` | identity | `GET /me` | users, user_profiles | R |
+| **06e** | Chi tiết vận động | `/health/vitals/activity` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `health.getSeries` | health-data | `GET /members/{memberId}/vitals/{metric}/series` | measurement_rollups_hourly/daily, health_measurements | R |
+|  |  |  | `health.listManual` | health-data | `GET /members/{memberId}/measurements` | health_measurements | R |
+|  |  |  | `user.getProfile` | identity | `GET /me` | users, user_profiles | R |
+| **07** | Nguy cơ đột quỵ | `/health/risk` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `risk.get` | risk | `GET /members/{memberId}/risk-assessment` | risk_assessments, risk_model_versions | R+X |
+|  |  |  | `user.getProfile` | identity | `GET /me` | users, user_profiles | R |
+| **07a** | Yếu tố nguy cơ & giải thích AI | `/health/risk/factors` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `risk.get` | risk | `GET /members/{memberId}/risk-assessment` | risk_assessments, risk_model_versions | R+X |
+| **08** | PUSO AI — Trợ lý sức khỏe | `/ai` | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `useChat` | ai | `POST /ai/conversations/{conversationId}/messages` | ai_conversations, ai_messages | R+X |
+|  |  |  | `(mới)` | — | `POST /ai/conversations` | — | R |
+| **08a** | PUSO AI — Chi tiết hội thoại | `/ai/conversation` | `useChat` | ai | `POST /ai/conversations/{conversationId}/messages` | ai_conversations, ai_messages | R+X |
+|  |  |  | `(mới)` | — | `GET /ai/conversations/{conversationId}/messages` | — | R |
+|  |  |  | `(mới)` | — | `DELETE /ai/conversations/{conversationId}` | — | O |
+| **09** | Cảnh báo sức khỏe | `/alerts` | `alert.list` | alerts | `GET /alerts` | health_alerts, alert_recipients | R |
+|  |  |  | `family.listMembers` | family | `GET /family/members` | care_relationships, access_grants | O |
+| **10** | Chi tiết cảnh báo | `/alerts/:alertId` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `alert.get` | alerts | `GET /alerts/{alertId}` | health_alerts | R |
+|  |  |  | `alert.markRead` | alerts | `POST /alerts/{alertId}/read` | alert_recipients | R |
+|  |  |  | `alert.setState` | alerts | `PATCH /alerts/{alertId}` | health_alerts, alert_events | R |
+|  |  |  | `family.getMember` | family | `GET /family/members/{memberId}` | care_relationships | R |
+|  |  |  | `health.getSeries` | health-data | `GET /members/{memberId}/vitals/{metric}/series` | measurement_rollups_hourly/daily, health_measurements | R |
+|  |  |  | `user.getProfile` | identity | `GET /me` | users, user_profiles | R |
+| **11** | Gia đình | `/family` | `family.listMembers` | family | `GET /family/members` | care_relationships, access_grants | R |
+|  |  |  | `family.sendNudge` | family | `POST /members/{memberId}/nudges` | notifications | R |
+|  |  |  | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `medication.list` | medications | `GET /members/{memberId}/medications` | medications, medication_schedules | R |
+|  |  |  | `user.getProfile` | identity | `GET /me` | users, user_profiles | R |
+| **12** | Sức khỏe người thân | `/family/:memberId` | `ai.getInsight` | ai | `GET /members/{memberId}/insights/latest` | ai_insights | O+X |
+|  |  |  | `alert.list` | alerts | `GET /alerts` | health_alerts, alert_recipients | R |
+|  |  |  | `appointment.list` | appointments | `GET /appointments` | appointments | R |
+|  |  |  | `family.getMember` | family | `GET /family/members/{memberId}` | care_relationships | R |
+|  |  |  | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `medication.logs` | medications | `GET /members/{memberId}/dose-events` | dose_events | R |
+| **12a** | Thêm người thân | `/family/add` | `family.invite` | family | `POST /family/invitations` | family_invitations | R |
+| **12b** | Lời mời gia đình | `/family/invite` | `(mới)` | — | `GET /family/invitations` | — | R |
+|  |  |  | `(mới)` | — | `POST /family/invitations/{invitationId}/accept` | — | R |
+|  |  |  | `(mới)` | — | `POST /family/invitations/{invitationId}/decline` | — | R |
+| **12c** | Quyền chia sẻ gia đình | `/family/:memberId/permissions` | `family.getMember` | family | `GET /family/members/{memberId}` | care_relationships | R |
+|  |  |  | `family.getPermissions` | access | `GET /family/members/{memberId}/permissions` | access_grants | R |
+|  |  |  | `useAccess.setPermission` | access | `PUT /me/grants/users/{granteeUserId}` | access_grants | R |
+|  |  |  | `useAccess.applyPreset` | access | `POST /me/grants/users/{granteeUserId}/preset` | access_grants | R |
+|  |  |  | `useAccess.requestAccess` | access | `POST /members/{memberId}/access-requests` | access_requests | R |
+|  |  |  | `(mới)` | — | `GET /me/grants` | — | R |
+|  |  |  | `(mới)` | — | `DELETE /me/grants/{grantId}` | — | R |
+| **12d** | Việc chăm sóc gia đình | `/family/tasks` | `family.addTask` | family | `POST /care-tasks` | care_tasks | R |
+|  |  |  | `family.listTasks` | family | `GET /care-tasks` | care_tasks | R |
+|  |  |  | `family.toggleTask` | family | `PATCH /care-tasks/{taskId}` | care_tasks | R |
+| **13** | Khẩn cấp SOS | `/emergency` | `emergency.getMedicalCard` | emergency | `GET /members/{memberId}/medical-card` | health_profiles, medical_history_items, medications, emergency_contacts | R |
+|  |  |  | `emergency.reset` | emergency | `(bỏ — trạng thái do server quản lý)` | — | — |
+|  |  |  | `emergency.start` | emergency | `POST /emergency/events` | emergency_events | R |
+| **13a** | Đếm ngược SOS | `/emergency/countdown` | `emergency.activate` | emergency | `POST /emergency/events/{eventId}/activate` | emergency_events, emergency_timeline_entries | R+X |
+|  |  |  | `emergency.cancel` | emergency | `POST /emergency/events/{eventId}/cancel` | emergency_events | R |
+|  |  |  | `(mới)` | — | `PUT /emergency/events/{eventId}/location` | — | O |
+| **13b** | Theo dõi phản hồi SOS | `/emergency/tracking` | `emergency.complete` | emergency | `POST /emergency/events/{eventId}/resolve` | emergency_events | R |
+|  |  |  | `emergency.getEvent` | emergency | `GET /emergency/events/current` | emergency_events, emergency_timeline_entries | R |
+| **13c** | Thẻ y tế khẩn cấp | `/emergency/medical-card` | `emergency.getMedicalCard` | emergency | `GET /members/{memberId}/medical-card` | health_profiles, medical_history_items, medications, emergency_contacts | R |
+|  |  |  | `family.listMembers` | family | `GET /family/members` | care_relationships, access_grants | R |
+|  |  |  | `(mới)` | — | `GET /me/emergency-contacts` | — | R |
+|  |  |  | `(mới)` | — | `PUT /me/emergency-contacts` | — | O |
+| **14** | Chăm sóc | `/care` | `appointment.doctors` | care-directory | `GET /doctors` | doctors | R |
+|  |  |  | `appointment.list` | appointments | `GET /appointments` | appointments | R |
+|  |  |  | `appointment.providers` | care-directory | `GET /providers` | healthcare_providers | R |
+| **15** | Tìm bệnh viện | `/care/hospitals` | `appointment.providers` | care-directory | `GET /providers` | healthcare_providers | R |
+| **15a** | Thông tin bệnh viện | `/care/hospitals/:providerId` | `appointment.providers` | care-directory | `GET /providers` | healthcare_providers | R |
+|  |  |  | `(mới)` | — | `GET /providers/{providerId}` | — | R |
+| **15b** | Tìm bác sĩ | `/care/doctors` | `appointment.doctors` | care-directory | `GET /doctors` | doctors | R |
+|  |  |  | `appointment.providers` | care-directory | `GET /providers` | healthcare_providers | R |
+| **15c** | Hồ sơ bác sĩ | `/care/doctors/:doctorId` | `appointment.doctors` | care-directory | `GET /doctors` | doctors | R |
+|  |  |  | `appointment.providers` | care-directory | `GET /providers` | healthcare_providers | R |
+|  |  |  | `(mới)` | — | `GET /doctors/{doctorId}` | — | R |
+|  |  |  | `(mới)` | — | `GET /doctors/{doctorId}/availability` | — | R |
+| **15d** | Chọn ngày giờ khám | `/appointments/new/:doctorId` | `appointment.doctors` | care-directory | `GET /doctors` | doctors | R |
+|  |  |  | `appointment.list` | appointments | `GET /appointments` | appointments | R |
+|  |  |  | `appointment.reschedule` | appointments | `PATCH /appointments/{appointmentId}` | appointments, appointment_events | R+X |
+|  |  |  | `(mới)` | — | `GET /doctors/{doctorId}/availability` | — | R |
+| **15e** | Xác nhận lịch khám | `/appointments/:appointmentId/confirmation` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `appointment.book` | appointments | `POST /appointments` | appointments, appointment_events | R+X |
+|  |  |  | `appointment.doctors` | care-directory | `GET /doctors` | doctors | R |
+|  |  |  | `appointment.getAppointment` | appointments | `GET /appointments/{appointmentId}` | appointments | R |
+|  |  |  | `appointment.providers` | care-directory | `GET /providers` | healthcare_providers | R |
+| **15f** | Quản lý lịch khám | `/appointments` | `appointment.cancel` | appointments | `POST /appointments/{appointmentId}/cancel` | appointments, appointment_events | R |
+|  |  |  | `appointment.doctors` | care-directory | `GET /doctors` | doctors | R |
+|  |  |  | `appointment.list` | appointments | `GET /appointments` | appointments | R |
+|  |  |  | `appointment.providers` | care-directory | `GET /providers` | healthcare_providers | R |
+| **16** | Kế hoạch sức khỏe cá nhân | `/plan` | `risk.advanceGoal` | programs | `POST /goals/{goalId}/check-ins` | goal_check_ins | R |
+|  |  |  | `risk.getPrograms` | programs | `GET /program-enrollments` | program_enrollments, enrollment_actions, health_goals | R |
+| **16a** | Thiết lập mục tiêu | `/plan/goals` | `risk.addGoal` | programs | `POST /members/{memberId}/goals` | health_goals | R |
+| **16b** | Tiến độ tuần | `/plan/weekly` | `(mới)` | — | `GET /members/{memberId}/goals/weekly-summary` | — | R |
+|  |  |  | `(mới)` | — | `GET /members/{memberId}/goals` | — | R |
+| **17** | Chương trình phòng ngừa đột quỵ | `/prevention` | `risk.getPrograms` | programs | `GET /program-enrollments` | program_enrollments, enrollment_actions, health_goals | R |
+|  |  |  | `(mới)` | — | `GET /programs` | — | R |
+| **17a** | Đăng ký chương trình | `/prevention/enroll` | `risk.enroll` | programs | `POST /programs/{programId}/enrollments` | program_enrollments | R |
+|  |  |  | `(mới)` | — | `GET /programs/{programId}` | — | R |
+| **17b** | Tiến độ chương trình | `/prevention/progress` | `risk.getPrograms` | programs | `GET /program-enrollments` | program_enrollments, enrollment_actions, health_goals | R |
+|  |  |  | `risk.toggleProgramAction` | programs | `PATCH /program-enrollments/{enrollmentId}/actions/{actionId}` | enrollment_actions | R |
+| **18** | Hồ sơ y tế hợp nhất | `/records` | `family.getPermissions` | access | `GET /family/members/{memberId}/permissions` | access_grants | R |
+|  |  |  | `record.list` | records | `GET /members/{memberId}/records` | health_records | R |
+| **18a** | Chi tiết hồ sơ y tế | `/records/:recordId` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `record.get` | records | `GET /records/{recordId}` | health_records, file_objects | R |
+|  |  |  | `(mới)` | — | `GET /records/{recordId}/file` | — | R |
+| **18b** | Tải lên tài liệu y tế | `/records/upload` | `record.upload` | records + files | `POST /members/{memberId}/records/uploads → PUT S3 → POST /members/{memberId}/records` | file_objects, health_records | R |
+| **18c** | Chia sẻ báo cáo sức khỏe | `/reports/share` | `report.get` | reports | `GET /reports/personal | /reports/family` | (đọc từ health-data, medications, alerts…) | R |
+|  |  |  | `report.share` | reports | `POST /reports → POST /reports/{reportId}/shares` | health_reports, report_shares | R |
+|  |  |  | `report.shares` | reports | `GET /reports/shares` | report_shares | R |
+|  |  |  | `(mới)` | — | `DELETE /reports/shares/{shareId}` | — | R |
+| **19** | Quản lý thiết bị | `/devices` | `device.connect` | devices | `POST /devices/{deviceId}/status-reports` | device_sync_logs | R+X |
+|  |  |  | `device.list` | devices | `GET /devices` | devices, device_assignments, device_sync_logs | R |
+| **19a** | Chẩn đoán thiết bị | `/devices/diagnostics` | `device.calibrate` | devices | `POST /devices/{deviceId}/status-reports` | device_sync_logs | R+X |
+|  |  |  | `device.list` | devices | `GET /devices` | devices, device_assignments, device_sync_logs | R |
+|  |  |  | `(mới)` | — | `GET /devices/{deviceId}/diagnostics` | — | O |
+| **19b** | Cập nhật phần mềm | `/devices/firmware` | `device.list` | devices | `GET /devices` | devices, device_assignments, device_sync_logs | R |
+|  |  |  | `device.startFirmwareUpdate` | devices | `POST /devices/{deviceId}/status-reports` | device_sync_logs, firmware_releases | R+X |
+|  |  |  | `(mới)` | — | `GET /devices/{deviceId}/firmware` | — | R |
+| **20** | Cá nhân | `/profile` | `auth.logout` | auth | `POST /auth/logout` | auth_sessions | R |
+|  |  |  | `consent.list` | consent | `GET /me/consents` | consent_purposes, consent_records | R |
+|  |  |  | `device.list` | devices | `GET /devices` | devices, device_assignments, device_sync_logs | R |
+|  |  |  | `family.listMembers` | family | `GET /family/members` | care_relationships, access_grants | R |
+|  |  |  | `useChat` | ai | `POST /ai/conversations/{conversationId}/messages` | ai_conversations, ai_messages | R+X |
+| **21** | Quyền riêng tư & đồng thuận | `/settings/privacy` | `(mới)` | — | `GET /me/consents` | — | R |
+|  |  |  | `(mới)` | — | `POST /me/deletion-request` | — | O |
+|  |  |  | `(mới)` | — | `GET /auth/sessions` | — | O |
+| **21a** | Quản lý chia sẻ dữ liệu | `/settings/privacy/sharing` | `appointment.dataRequests` | access | `GET /me/data-requests` | provider_data_requests | R+X |
+|  |  |  | `appointment.respondDataRequest` | access | `POST /data-requests/{requestId}/respond` | provider_data_requests, access_grants | R+X |
+|  |  |  | `consent.list` | consent | `GET /me/consents` | consent_purposes, consent_records | R |
+|  |  |  | `consent.set` | consent | `PUT /me/consents/{purpose}` | consent_records | R |
+|  |  |  | `family.getPermissions` | access | `GET /family/members/{memberId}/permissions` | access_grants | R |
+|  |  |  | `(mới)` | — | `GET /me/grants` | — | R |
+|  |  |  | `(mới)` | — | `GET /me/provider-connections` | — | R |
+|  |  |  | `(mới)` | — | `GET /me/consents/history` | — | O |
+| **21b** | Lịch sử truy cập dữ liệu | `/settings/privacy/history` | `consent.accessLog` | consent | `GET /me/access-log` | audit_logs | R |
+| **22** | Trung tâm thông báo | `/notifications` | `notification.list` | notifications | `GET /notifications` | notifications | R |
+|  |  |  | `notification.markAllRead` | notifications | `POST /notifications/read-all` | notifications | R |
+|  |  |  | `notification.markRead` | notifications | `POST /notifications/{notificationId}/read` | notifications | R |
+|  |  |  | `(mới)` | — | `GET /access-requests` | — | O |
+|  |  |  | `(mới)` | — | `POST /access-requests/{requestId}/approve` | — | O |
+| **23** | Cài đặt trợ năng | `/settings/accessibility` | — | — | (chỉ lưu cục bộ — tùy chọn trợ năng; đồng bộ qua PATCH /me ở mở rộng) | — | L |
+| **24** | Quản lý gói dịch vụ | `/settings/subscription` | — | — | (chưa có — gói dịch vụ/thanh toán ngoài phạm vi) | — | N |
+| **25** | Trợ giúp & hỗ trợ | `/help` | — | — | (nội dung tĩnh; kênh hỗ trợ EXT) | — | L |
+| **66** | Trung tâm quản lý thuốc | `/medications` | `medication.adherence` | medications | `GET /members/{memberId}/medication-adherence` | dose_events | R |
+|  |  |  | `medication.list` | medications | `GET /members/{memberId}/medications` | medications, medication_schedules | R |
+|  |  |  | `medication.logs` | medications | `GET /members/{memberId}/dose-events` | dose_events | R |
+|  |  |  | `medication.setDose` | medications | `PATCH /dose-events/{doseEventId}` | dose_events | R |
+| **67** | Thêm thuốc và lịch uống | `/medications/new` | `medication.add` | medications | `POST /members/{memberId}/medications` | medications, medication_schedules | R |
+| **68** | Lịch sử uống thuốc | `/medications/history` | `medication.adherence` | medications | `GET /members/{memberId}/medication-adherence` | dose_events | R |
+|  |  |  | `medication.list` | medications | `GET /members/{memberId}/medications` | medications, medication_schedules | R |
+|  |  |  | `medication.logs` | medications | `GET /members/{memberId}/dose-events` | dose_events | R |
+| **69** | Cơ sở y tế đã kết nối | `/care/providers` | `appointment.dataRequests` | access | `GET /me/data-requests` | provider_data_requests | R+X |
+|  |  |  | `appointment.providers` | care-directory | `GET /providers` | healthcare_providers | R |
+|  |  |  | `(mới)` | — | `GET /me/provider-connections` | — | R |
+| **70** | Yêu cầu chia sẻ dữ liệu y tế | `/care/providers/:providerId/data-request` | `appointment.dataRequests` | access | `GET /me/data-requests` | provider_data_requests | R+X |
+|  |  |  | `appointment.respondDataRequest` | access | `POST /data-requests/{requestId}/respond` | provider_data_requests, access_grants | R+X |
+| **71** | Nhập chỉ số thủ công | `/health/manual` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `health.addManual` | health-data | `POST /members/{memberId}/measurements` | health_measurements | R |
+|  |  |  | `health.deleteManual` | health-data | `DELETE /measurements/{measurementId}` | health_measurements, measurement_revisions | R |
+|  |  |  | `health.listManual` | health-data | `GET /members/{memberId}/measurements` | health_measurements | R |
+|  |  |  | `health.updateManual` | health-data | `PATCH /measurements/{measurementId}` | health_measurements, measurement_revisions | R |
+| **72** | Báo cáo sức khỏe cá nhân | `/reports/personal` | `health.getLatest` | health-data | `GET /members/{memberId}/vitals/latest` | health_measurements, personal_baselines | R |
+|  |  |  | `report.get` | reports | `GET /reports/personal | /reports/family` | (đọc từ health-data, medications, alerts…) | R |
+| **73** | Báo cáo sức khỏe gia đình | `/reports/family` | `report.get` | reports | `GET /reports/personal | /reports/family` | (đọc từ health-data, medications, alerts…) | R |
+| **74** | Tóm tắt sự kiện cấp cứu | `/emergency/summary` | `emergency.getEvent` | emergency | `GET /emergency/events/current` | emergency_events, emergency_timeline_entries | R |
+|  |  |  | `emergency.reset` | emergency | `(bỏ — trạng thái do server quản lý)` | — | — |
+|  |  |  | `(mới)` | — | `GET /emergency/events/{eventId}` | — | R |
+| **75** | Theo dõi sau khám | `/appointments/:appointmentId/follow-up` | `ScreenGate` | access | `GET /members/{memberId}/access (+ /resources/{kind}/{resourceId}/owner)` | access_grants | S |
+|  |  |  | `appointment.doctors` | care-directory | `GET /doctors` | doctors | R |
+|  |  |  | `appointment.getAppointment` | appointments | `GET /appointments/{appointmentId}` | appointments | R |
+|  |  |  | `appointment.list` | appointments | `GET /appointments` | appointments | R |
+|  |  |  | `appointment.providers` | care-directory | `GET /providers` | healthcare_providers | R |
+|  |  |  | `(mới)` | — | `GET /appointments/{appointmentId}/follow-up` | — | R |
+
+### 2.1 Component dùng chung
+
+| Component | Service hiện tại | Endpoint |
+|---|---|---|
+| `ScreenGate` | `access.getAccess`, `access.resolveOwner` | `GET /members/{memberId}/access`; `GET /resources/{kind}/{resourceId}/owner` |
+| `AppHeader` | `notification.list` | `GET /notifications` |
+| `PersonSwitcher` | `family.listMembers` | `GET /family/members` |
+| `PermissionDenied` | `family.listAccessRequests`, `family.listMembers`, `useAccess.requestAccess` | `GET /access-requests`; `GET /family/members`; `POST /members/{memberId}/access-requests` |
+
+### 2.2 Phụ thuộc bên ngoài (X)
+
+| Service | Phụ thuộc |
+|---|---|
+| `appointment.book` | HIS/bệnh viện xác nhận (EXT) — MVP để pending |
+| `appointment.reschedule` | HIS (EXT) |
+| `appointment.dataRequests` | yêu cầu đến từ cơ sở y tế (EXT) — MVP chỉ có dữ liệu do PUSO nhập |
+| `appointment.respondDataRequest` | giao dữ liệu cho cơ sở y tế (EXT) |
+| `device.pairNew` | BLE/GATT PUSO Watch (EXT) |
+| `device.connect` | BLE (EXT) |
+| `device.calibrate` | quy trình hiệu chuẩn phần cứng (EXT) |
+| `device.startFirmwareUpdate` | OTA firmware (EXT) |
+| `emergency.activate` | SMS/push (EXT); điều phối 115 không hỗ trợ |
+| `auth.register` | SMS OTP (EXT) |
+| `auth.verifyOtp` | SMS OTP (EXT) |
+| `risk.get` | mô hình đã thẩm định (EXT) — trả not_available |
+| `useChat` | LLM provider (EXT) |
+| `ai.getInsight` | LLM/template đã duyệt |
+
+## 3. Thay đổi hành vi bắt buộc khi chuyển từ mock sang API
+
+| # | Màn | Mock hiện tại | Khi có backend | Lý do |
+|---|---|---|---|---|
+| C1 | 12c | Người xem (con) bật/tắt scope **của cha mẹ** trên màn quyền chia sẻ | Màn 12c xem từ phía người xem là **chỉ đọc** + nút "Xin thêm quyền"; chủ dữ liệu sửa qua `PUT /me/grants/users/{id}` (12c mở từ góc nhìn chủ dữ liệu hoặc 21a) | Chỉ chủ dữ liệu cấp quyền (AUTHORIZATION_MATRIX) — giao diện giữ nguyên bố cục, chỉ đổi trạng thái nút |
+| C2 | 21a, 70 | Trả lời yêu cầu dữ liệu của bệnh viện cho người đang được xem | Chỉ trả lời yêu cầu về **dữ liệu của chính mình** | Như trên |
+| C3 | 71, 66, 67, 12d, 15e | Người có scope đọc cũng ghi được | Ghi cho người khác cần grant `read_write` **[CẦN XÁC NHẬN]**; thiếu → 403 → UI hiện thông báo hiện có | Tách quyền đọc/ghi |
+| C4 | 02c–02f | Dữ liệu onboarding không được lưu | `PATCH /me`, `PUT /me/health-profile`, `PUT /me/medical-history`, `PUT /me/consents/{purpose}` từng bước | Dữ liệu thật |
+| C5 | 02b | Mã demo `123456` | OTP thật qua SMS (EXT); dev dùng log | Không giả lập thành công |
+| C6 | 13, 13a, 13b, 74 | Sự kiện SOS singleton, `reset()` | Sự kiện có `id`, trạng thái do server quản lý; `emergency.reset` bị bỏ | Timeline trung thực, nhiều sự kiện |
+| C7 | 08, 08a | Chat không có id hội thoại, lưu sessionStorage | `POST /ai/conversations` rồi gửi tin; lịch sử từ server có thời hạn | Kiểm soát dữ liệu |
+| C8 | 15c, 15d | Khung giờ hardcode | `GET /doctors/{id}/availability`; `source=none` → UI hướng dẫn liên hệ cơ sở | Không bịa lịch trống |
+| C9 | 15e | Lịch đặt xong là "đã xác nhận" | Trạng thái `pending` cho tới khi cơ sở xác nhận (EXT) | Không giả lập thành công |
+| C10 | 07, 07a, 05 | Điểm nguy cơ seed | `status: not_available` cho tới khi có model được thẩm định; UI hiện trạng thái trống đã có | Không tự tạo thuật toán lâm sàng |
+| C11 | 15, 15b, 15c | Rating seed | `rating: null` → ẩn sao | Không có nguồn thật |
+| C12 | 02a | Mật khẩu ≥ 6 | ≥ 8 + kiểm tra mật khẩu phổ biến | SECURITY §1.1 |
+| C13 | 19, 19a, 19b | Kết nối/hiệu chuẩn/cập nhật firmware giả lập | Thao tác BLE chạy trên app (EXT); backend chỉ nhận báo cáo kết quả | DEVICE_INTEGRATION |
+| C14 | toàn app | Nhãn thời gian dựng sẵn | ISO + adapter định dạng | §1 |
+
+## 4. Thứ tự thay mock bằng API
+
+| Bước | Nhóm | Màn | Lý do thứ tự | Phase backend |
+|---|---|---|---|---|
+| 1 | Auth + `GET /me` | 02, 02a, 02b, 20 | Mọi thứ khác cần token | 19 |
+| 2 | Onboarding lưu dữ liệu | 02c–02f | Ít phụ thuộc, tạo dữ liệu nền | 19–20 |
+| 3 | Access + family (đọc) | ScreenGate, PersonSwitcher, PermissionDenied, 11, 12, 12c (đọc) | Mọi màn có `memberId` phụ thuộc | 21 |
+| 4 | Health data (đọc + nhập tay) | 04, 05, 06–06e, 71 | Lõi giá trị sản phẩm; nhập tay thay được thiết bị khi chưa có tài liệu phần cứng | 22 |
+| 5 | Consent + quyền chia sẻ (ghi) | 21, 21a, 21b, 12a, 12b, 12c (ghi), 12d | Cần trước khi mở dữ liệu cho người thân thật | 20–21 |
+| 6 | Medications, records | 66–68, 18, 18a, 18b | CRUD rõ ràng | 25 |
+| 7 | Alerts, notifications, SOS | 09, 10, 22, AppHeader, 13–13c, 74 | Cần outbox/worker | 24 |
+| 8 | Directory + appointments | 14, 15–15f, 75, 69, 70 | Cần dữ liệu danh bạ seed được duyệt | 26 |
+| 9 | Reports, programs, goals | 16–17b, 18c, 72, 73 | Đọc tổng hợp từ các module trước | 26 |
+| 10 | Devices | 03, 03a–03c, 19–19b | Chặn bởi tài liệu phần cứng (EXT) | 23 |
+| 11 | AI + risk | 07, 07a, 08, 08a, insight trên 04/12 | Chặn bởi LLM provider + thẩm định mô hình | 27–28 |
+| — | Không cần API | 01, 03c, 23, 25; 24 (ngoài phạm vi) | | |
+
+Mỗi bước: bật `httpServices` cho nhóm đó, chạy lại bộ test hiện có (Vitest 142 test tại thời điểm viết) với MSW giả lập API theo `openapi.yaml`, rồi E2E với backend staging.

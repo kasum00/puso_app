@@ -45,5 +45,6 @@ npm run icons:subset  # tạo lại font icon rút gọn khi thêm icon mới (c
 | TEST_REPORT | Số liệu kiểm thử thực tế |
 | SECURITY_REVIEW | Rà soát bảo mật frontend (giới hạn) |
 | KNOWN_LIMITATIONS | Hạn chế và phần mô phỏng |
-| BACKEND_INTEGRATION_PLAN | Kế hoạch tích hợp backend (chưa triển khai) |
+| BACKEND_INTEGRATION_PLAN | Kế hoạch tích hợp backend Phase 15 (đã được thay bằng `backend/`) |
+| `backend/` | **Phase 16–17:** kiến trúc hệ thống & thiết kế backend — bắt đầu từ `backend/SYSTEM_ARCHITECTURE.md`, `backend/BACKEND_PROGRESS.md` (chưa triển khai backend) |
 | DECISIONS, ARCHITECTURE, DESIGN_SYSTEM, PROGRESS, CHANGELOG | Quyết định kỹ thuật, kiến trúc, tiến độ |

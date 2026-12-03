@@ -1,0 +1,84 @@
+# THREAT MODEL (Phase 16)
+
+> Phương pháp: STRIDE theo luồng dữ liệu + OWASP API Security Top 10 (2023). Đây là mô hình **thiết kế**; chưa có kiểm thử xâm nhập. Mỗi mối đe dọa có biện pháp giảm thiểu đã thiết kế và phase triển khai/kiểm thử (xem `BACKEND_IMPLEMENTATION_PLAN.md`).
+
+## 1. Tài sản cần bảo vệ
+
+| Tài sản | Mức nhạy cảm |
+|---|---|
+| Số đo sức khỏe, hồ sơ y tế, thuốc, tệp kết quả | Rất cao (dữ liệu cá nhân nhạy cảm) |
+| Vị trí khi SOS | Rất cao |
+| Quan hệ gia đình + quyền chia sẻ | Cao (quyết định ai xem được gì) |
+| Thông tin xác thực (mật khẩu băm, refresh token, OTP) | Rất cao |
+| Khóa ký JWT, pepper, khóa KMS | Tối mật |
+| Nhật ký audit | Cao (bằng chứng) |
+| Danh tính thiết bị PUSO Watch | Cao (giả mạo → dữ liệu sai) |
+
+## 2. Ranh giới tin cậy
+
+1. Internet ↔ API (mọi input từ app là không tin cậy, kể cả `memberId`, `role`, `scope`).
+2. Thiết bị ↔ app ↔ API (dữ liệu thiết bị đi qua điện thoại; điện thoại có thể bị root/giả mạo).
+3. API ↔ dịch vụ ngoài (SMS, push, LLM, bệnh viện — EXT).
+4. API/worker ↔ PostgreSQL/Redis/S3 (mạng nội bộ).
+5. Người vận hành ↔ hệ thống production.
+
+## 3. Bảng mối đe dọa
+
+| ID | Mối đe dọa | STRIDE | Kịch bản | Biện pháp giảm thiểu | Rủi ro còn lại | Phase |
+|---|---|---|---|---|---|---|
+| T01 | **Account takeover** | S | Credential stuffing, dò mật khẩu | argon2id, giới hạn đăng nhập theo tài khoản + IP, khóa tạm, chặn mật khẩu phổ biến, thông báo đăng nhập mới, lỗi chung | Trung bình (chưa có 2FA cho đăng nhập thường) | 19 |
+| T02 | **OTP abuse** (SMS pumping, brute force) | S/D | Gửi OTP hàng loạt tới số trả phí; đoán 6 số | 3/15 phút/SĐT, 20/giờ/IP, 5 lần nhập/challenge, hết hạn 5 phút, HMAC lưu trữ, CAPTCHA của nhà cung cấp khi vượt ngưỡng [CẦN XÁC NHẬN], giám sát chi phí SMS | Thấp-Trung bình | 19 |
+| T03 | **Token theft** | S | Lấy cắp access/refresh token qua XSS hoặc máy bị nhiễm | Access token chỉ ở bộ nhớ, TTL 10 phút; refresh ở cookie HttpOnly `__Host-`, SameSite=Strict; rotation + reuse detection; CSP chặt; thu hồi theo `sid` | Trung bình (XSS vẫn dùng được token trong phiên) | 19 |
+| T04 | **Session fixation / CSRF trên refresh** | S/T | Ép dùng phiên kẻ tấn công; gọi refresh chéo site | Phiên mới sau xác thực; SameSite=Strict + kiểm tra `Origin` + header `X-Requested-With` bắt buộc ở `/auth/refresh`, `/auth/logout` | Thấp | 19 |
+| T05 | **IDOR / BOLA** | E/I | Đổi `memberId`, `recordId`, `alertId` trong URL | Mọi truy vấn qua `AccessService.authorize()` + điều kiện `subject_user_id` ở tầng repository; 404 khi không liên quan; test ma trận tự động cho mọi endpoint | Thấp nếu test đủ | 20, 21 |
+| T06 | **Family permission abuse** | E | Người thân tự nâng quyền của mình; người thân trả lời yêu cầu dữ liệu thay cho chủ thể | Chỉ chủ thể cấp/thu hồi; caregiver không sửa grant; `PUT /me/grants/...` chỉ áp dụng cho dữ liệu của chính người gọi; audit mọi thay đổi | Thấp | 21 |
+| T07 | **Lạm dụng sau quan hệ chấm dứt** | E/I | Người thân đã bị xóa khỏi gia đình vẫn xem dữ liệu | Xóa thành viên → thu hồi grant trong cùng transaction; không cache quyền ở MVP | Thấp | 21 |
+| T08 | **Người chăm sóc ép buộc** | E | Người thân kiểm soát điện thoại của người cao tuổi để tự cấp quyền | Thông báo tới chủ thể mỗi khi grant thay đổi; nhật ký truy cập 21b; quyền thu hồi bất kỳ lúc nào | Trung bình (vấn đề xã hội, không giải được bằng kỹ thuật) | 21 |
+| T09 | **Unauthorized health data access** bởi người vận hành | I | Nhân viên truy vấn DB trực tiếp | Không cấp quyền DB production cho cá nhân; truy cập khẩn qua quy trình break-glass có audit; role `puso_readonly` chỉ cho metrics tổng hợp | Trung bình | 31 |
+| T10 | **Doctor/provider access abuse** | I/E | Bệnh viện xem vượt phạm vi hoặc quá thời hạn | Grant provider có `expires_at`, scope tối thiểu, gắn với `data_request` đã được chủ thể đồng ý; audit; tài khoản provider **chưa có** ở MVP | Thấp (MVP), cần đánh giá lại khi có portal | 26 |
+| T11 | **Device spoofing** | S/T | Ứng dụng giả gửi dữ liệu nhân danh thiết bị | Ingestion chỉ chấp nhận thiết bị có `device_assignment` hiệu lực của người gọi; MVP ghi `verification=device_reported` (dữ liệu do app chuyển tiếp, chưa ký tại thiết bị); ký dữ liệu tại thiết bị cần tài liệu phần cứng [EXT] | **Cao** cho tới khi có xác thực thiết bị | 23 |
+| T12 | **Device ownership transfer** | E/I | Đồng hồ cũ bán lại vẫn gửi dữ liệu vào tài khoản cũ / người mới xem dữ liệu cũ | Gỡ gán → đóng assignment, chặn ingest; dữ liệu gắn với `subject_user_id` tại thời điểm đo, không gắn theo thiết bị; ghép đôi lại yêu cầu xác nhận tại thiết bị [EXT] | Trung bình | 23 |
+| T13 | **Replay attack** | T | Gửi lại lô ingest/SOS/booking | `Idempotency-Key` + `idempotency_key` unique theo subject; JWT `exp` ngắn; presigned URL hết hạn nhanh | Thấp | 22, 23 |
+| T14 | **Fake / sai giá trị dữ liệu sức khỏe** | T | Nhập thủ công giá trị vô lý để kích cảnh báo/ để giấu bệnh | Kiểm tra phạm vi kỹ thuật (`OUT_OF_TECHNICAL_RANGE`); ghi `source`, phân biệt manual vs device trên UI; cảnh báo từ dữ liệu thủ công được gắn nhãn | Trung bình | 22 |
+| T15 | **Malicious file upload** | T/E | PDF chứa mã độc, polyglot, ảnh lớn | Whitelist mime + magic bytes, ≤ 15 MB, ClamAV, chỉ tải về khi `clean`, `Content-Disposition: attachment`, bucket riêng không thực thi | Thấp-Trung bình | 25 |
+| T16 | **Insecure direct file URL** | I | Chia sẻ/đoán URL S3 | Bucket private, object key ngẫu nhiên, presigned GET 60 s tạo sau kiểm tra quyền | Thấp | 25 |
+| T17 | **Insecure report sharing** | I | Link chia sẻ báo cáo bị lộ | Token 256-bit chỉ lưu hash, hạn ≤ 90 ngày, thu hồi được, snapshot (không phải dữ liệu sống), đếm lượt xem, audit; không index (`X-Robots-Tag: noindex`) | Trung bình (ai có link đều xem được trong thời hạn) | 26 |
+| T18 | **Notification data leakage** | I | Nội dung push hiển thị trên màn hình khóa | Push/SMS không chứa giá trị đo hay chẩn đoán; chỉ "có cảnh báo mới" | Thấp | 24 |
+| T19 | **Location privacy** | I | Lưu/lộ vị trí người dùng | Chỉ thu khi SOS + consent; chỉ người nhận SOS và chủ thể xem; xóa sau 90 ngày | Thấp | 24 |
+| T20 | **False SOS** | T/D | SOS giả gây hoảng loạn hoặc spam | Đếm ngược + hủy (13a, đã có UI); giới hạn tần suất; nhãn "chưa có điều phối cấp cứu" rõ ràng; không gọi 115 tự động | Trung bình | 24 |
+| T21 | **Missed SOS** | D | SOS không tới người thân (push lỗi, mạng yếu) | Outbox + retry, đa kênh (push + SMS fallback [EXT]), trạng thái giao từng người nhận, hướng dẫn tự gọi 115 luôn hiển thị | **Cao** — không bảo đảm được khi không có mạng | 24 |
+| T22 | **Missed critical alert** | D | Rule engine/worker dừng, cảnh báo không phát | Healthcheck worker, cảnh báo vận hành khi hàng đợi tồn > ngưỡng, alert hiển thị khi mở app kể cả push lỗi; tuyên bố rõ PUSO không phải hệ thống giám sát y tế | Cao (về bản chất sản phẩm) | 24, 31 |
+| T23 | **AI prompt injection** | T/I | Người dùng (hoặc nội dung tài liệu tải lên) điều khiển LLM tiết lộ dữ liệu người khác | LLM chỉ nhận ngữ cảnh đã lọc theo quyền của người gọi; không có tool nào cho LLM truy vấn DB; system prompt cố định; không đưa nội dung tệp vào prompt ở MVP | Trung bình | 27 |
+| T24 | **AI hallucination / lời khuyên y tế sai** | T | LLM đưa chẩn đoán, liều thuốc, xác suất | Guardrails đầu vào/ra (AI_INTEGRATION §5), cấm sinh xác suất/chẩn đoán/liều, câu trả lời có disclaimer, chuyển hướng khẩn cấp; xác suất nguy cơ chỉ từ mô hình được phê duyệt | Trung bình | 27 |
+| T25 | **Mô hình nguy cơ sai/thiên lệch** | T | Model đánh giá sai nhóm người cao tuổi Việt Nam | Không triển khai model khi chưa được thẩm định; `not_available`; versioning, monitoring drift, human oversight | Cao cho tới khi có thẩm định | 28 |
+| T26 | **Data poisoning** | T | Dữ liệu giả làm lệch baseline/model | Baseline/rule loại `quality=poor`, dữ liệu manual tách nguồn; huấn luyện model (ngoài phạm vi) chỉ trên dữ liệu đã kiểm duyệt | Trung bình | 22, 28 |
+| T27 | **Audit tampering** | R/T | Xóa dấu vết truy cập | Append-only (trigger chặn UPDATE/DELETE, quyền DB), xuất định kỳ sang storage bất biến (object lock) ở prod | Thấp | 20, 31 |
+| T28 | **Third-party data leakage** | I | SMS/push/LLM/ bệnh viện nhận dư dữ liệu | Tối thiểu dữ liệu gửi đi; LLM nhận dữ liệu đã giảm định danh (không tên, không SĐT); DPA với nhà cung cấp [CẦN XÁC NHẬN pháp lý L3] | Trung bình | 24, 27 |
+| T29 | **Secrets leakage** | I | Commit khóa, log khóa | `.env` gitignore, secret scanning trong CI (gitleaks), zod config, redaction pino | Thấp | 18 |
+| T30 | **Dependency vulnerabilities** | E | Gói npm có lỗ hổng | `npm audit` trong CI (không `--force` tự động), Dependabot, lockfile, image base tối thiểu | Trung bình | 18 |
+| T31 | **Mass assignment** | E/T | Gửi `role`, `subjectUserId`, `status` trong body | zod schema `strict()` cho mọi DTO, server tự gán owner từ token | Thấp | 18 |
+| T32 | **Excessive data exposure** | I | API trả dư trường (ghi chú, liên hệ) cho người không có scope | Serializer theo scope (tương đương `redactMember`), test snapshot response theo vai trò | Thấp | 21 |
+| T33 | **Resource exhaustion / DoS** | D | Truy vấn chuỗi 5 năm, lô lớn | Giới hạn khoảng thời gian/resolution, page size ≤ 100, body ≤ 1 MB, rate limit, statement timeout DB | Trung bình | 18, 22 |
+| T34 | **Enumeration** | I | Dò số điện thoại đã đăng ký qua register/recovery/invite | Phản hồi đồng nhất 202; lời mời không tiết lộ người nhận có tài khoản | Thấp | 19, 21 |
+| T35 | **Insider: người vận hành sửa dữ liệu** | T/R | Sửa số đo/hồ sơ | Không có endpoint admin sửa dữ liệu sức khỏe ở MVP; thay đổi DB chỉ qua migration có review | Thấp | 31 |
+
+## 4. OWASP API Top 10 (2023) — đối chiếu
+
+| OWASP | Mối đe dọa liên quan |
+|---|---|
+| API1 BOLA | T05, T06, T07 |
+| API2 Broken Authentication | T01–T04, T34 |
+| API3 Broken Object Property Level Authorization | T31, T32 |
+| API4 Unrestricted Resource Consumption | T02, T33 |
+| API5 Broken Function Level Authorization | T06, T10 |
+| API6 Unrestricted Access to Sensitive Business Flows | T02, T20 |
+| API7 SSRF | Không có endpoint nhận URL từ người dùng ở MVP |
+| API8 Security Misconfiguration | T29, DEPLOYMENT §6 (headers, CORS) |
+| API9 Improper Inventory Management | openapi.yaml là nguồn sự thật; test hợp đồng |
+| API10 Unsafe Consumption of APIs | T28; validate phản hồi SMS/LLM/HIS bằng zod |
+
+## 5. Rủi ro còn lại cao — cần quyết định của chủ sản phẩm
+1. **T11 Device spoofing**: cần tài liệu phần cứng về xác thực/ký dữ liệu tại thiết bị.
+2. **T21/T22 SOS & cảnh báo bị lỡ**: cần đối tác SMS dự phòng, cam kết dịch vụ, và lời tuyên bố giới hạn rõ ràng trong app.
+3. **T25 Mô hình nguy cơ**: cần thẩm định lâm sàng trước khi hiển thị bất kỳ con số nguy cơ nào.
+4. **T08 Người chăm sóc ép buộc**: cần thiết kế quy trình hỗ trợ/khiếu nại.

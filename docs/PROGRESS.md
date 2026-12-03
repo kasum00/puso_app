@@ -63,3 +63,8 @@ Tests after Phase 11: 57 unit/integration tests passing (services + ui 25, permi
 - Lint, typecheck, 142 unit, build, 11 E2E chạy lại trên mã nguồn cuối: đạt.
 - Cập nhật README, CHANGELOG, DECISIONS, RTM, SCREEN_REGISTRY, VISUAL_AUDIT, TEST_REPORT, SECURITY_REVIEW, KNOWN_LIMITATIONS, BACKEND_INTEGRATION_PLAN.
 - Đóng gói `puso-app-v2.zip` (không gồm node_modules, dist, kết quả test, .git, bí mật, cache).
+
+## Phase 16–17 — System architecture & backend design (03/12/2026)
+- 17 tài liệu trong `docs/backend/` (xem `docs/backend/BACKEND_PROGRESS.md`): kiến trúc modular monolith NestJS + PostgreSQL 16 + Redis/BullMQ, 21 module, DDL 64 bảng + ERD, kiến trúc dữ liệu sức khỏe, ma trận phân quyền, bảo mật, threat model (35 mối đe dọa), REST API + `openapi.yaml` (133 operation, hợp lệ OpenAPI 3.1), ánh xạ 75 màn hình → API, AI/risk, PUSO Watch, triển khai, lộ trình Phase 18–31, 20 quyết định (3 còn mở).
+- Kiểm chứng: `openapi-spec-validator` đạt; 18 sơ đồ Mermaid render được bằng mermaid 10.9.1; endpoint/bảng trong mapping khớp OpenAPI/DDL; Vitest 142/142 (không đổi mã frontend).
+- Chưa triển khai backend. Phụ thuộc ngoài (phần cứng, lâm sàng, bệnh viện, SMS/LLM/hosting, pháp lý) đánh dấu [EXT]/[CẦN XÁC NHẬN].

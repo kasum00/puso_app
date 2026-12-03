@@ -1,0 +1,202 @@
+# AUTHORIZATION MATRIX (Phase 16)
+
+> Mô hình: **kết hợp vai trò nền tảng + quyền sở hữu dữ liệu + grant theo phạm vi có thời hạn + đồng thuận theo mục đích** (không chỉ RBAC). Toàn bộ được thực thi ở backend (`access` module). Frontend `src/services/access/policy.ts` chỉ để hiển thị.
+
+## 1. Khái niệm
+
+| Khái niệm | Định nghĩa | Nguồn |
+|---|---|---|
+| **Principal** | Người gọi, lấy **duy nhất** từ access token đã xác minh: `{userId, sessionId, platformRole}` | `auth` |
+| **Subject** | Chủ dữ liệu (người được đo / có hồ sơ) | Tham số `memberId` → resolve; hoặc suy ra từ tài nguyên (`alert.subject_user_id`) |
+| **Owner** | Principal = Subject | — |
+| **Relationship** | `care_relationships` active, viewer → subject, có nhãn quan hệ | `family` |
+| **Grant** | `access_grants` active, chưa hết hạn: subject → grantee (user/provider), 1 scope, `read` hoặc `read_write` | `access` |
+| **Consent** | `consent_records` mới nhất của **subject** cho mục đích liên quan (`family_sharing`, `provider_sharing`, `ai_analysis`, `emergency_location`, `device_data`) | `consent` |
+| **Scope** | 10 phạm vi: `summary, vitals, insights, alerts, meds, appointments, records, sos, device, contact` (khớp `SCOPES` frontend) | hằng số |
+| **Platform role** | `user` (MVP). `provider_staff`, `admin` để dành cho Hospital CRM/Admin Console — **không có quyền đọc dữ liệu sức khỏe mặc định**; mọi truy cập vẫn cần grant | `identity` |
+
+`memberId` trong URL nhận UUID của subject hoặc bí danh `me`. Không có endpoint nào nhận `userId` của principal từ body/query.
+
+## 2. Hàm quyết định
+
+```text
+decide(principal, subjectId, scope, action) :
+  if principal.status != active                       → DENY(401/403 ACCOUNT_INACTIVE)
+  if subjectId == principal.userId                    → ALLOW            # chủ dữ liệu
+  rel   = activeRelationship(principal.userId, subjectId)   # chỉ áp dụng grantee_type=user
+  grant = activeGrant(subjectId, principal.userId, scope)   # revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
+  if rel is null and grant is null                    → DENY_NOT_FOUND (404 — không tiết lộ subject tồn tại)
+  if grant is null                                    → DENY(403 PERMISSION_DENIED{memberId, scope})
+  if not consentGranted(subjectId, 'family_sharing')  → DENY(403 PERMISSION_DENIED{reason: consent_withdrawn})
+  if action == write and grant.access_level != read_write → DENY(403 PERMISSION_DENIED{reason: read_only})
+  → ALLOW (+ audit nếu là dữ liệu sức khỏe)
+```
+
+- **Mặc định từ chối** (subject lạ, scope lạ, grant hết hạn, đồng thuận bị rút).
+- **403 vs 404:** có quan hệ nhưng thiếu scope → 403 `PERMISSION_DENIED` kèm `memberId` + `scope` (frontend `isAccessDenied` dựa vào `code` để hiện màn "Không có quyền" + nút xin quyền). Không có quan hệ → 404 (chống dò). Tài nguyên theo id (alert, record…) thuộc người không liên quan → 404.
+- **Thu hồi ngay:** không cache quyết định trong MVP; mỗi request đọc grant từ DB (truy vấn qua partial index, < 1 ms). Khi bật cache sau này: khóa Redis TTL ≤ 30 s và xóa chủ động theo sự kiện `access.grant.revoked`.
+- **Danh sách tổng hợp** (`GET /alerts`, `/appointments`, `/notifications`, `/family/members`, báo cáo gia đình): lọc **trong SQL** bằng `AccessQuery.visibleSubjects(principal, scope)` = `{principal} ∪ {subject | active grant(scope)}`; không lọc sau khi tải.
+- **Chỉ subject cấp/thu hồi grant** cho dữ liệu của mình. Người giám hộ hợp pháp/ủy quyền thay (người cao tuổi không tự dùng app) **chưa được hỗ trợ** — cần quy định nghiệp vụ và pháp lý **[CẦN XÁC NHẬN]**.
+
+## 3. Preset (DOCX X.4 — khớp `PRESETS` frontend)
+
+| Preset | Scope được cấp |
+|---|---|
+| `full` — Toàn bộ | cả 10 |
+| `summary` — Chỉ tóm tắt sức khỏe | summary, alerts, sos, contact, device |
+| `alerts` — Chỉ cảnh báo | alerts, sos, contact |
+| `emergency` — Chỉ khi khẩn cấp | sos, contact |
+| `appointments` — Lịch khám | summary, appointments, meds, contact |
+
+Áp preset = trong một giao dịch: thu hồi grant ngoài tập, tạo grant còn thiếu (`source='preset'`, `preset_id`), mức `read`. Mức `read_write` chỉ cấp từng scope thủ công **[CẦN XÁC NHẬN có cần không]**.
+
+## 4. Ngữ nghĩa từng scope
+
+| Scope | Đọc được | Ghi được (khi `read_write`) |
+|---|---|---|
+| `summary` | `status`/`statusLabel` của thành viên, việc chăm sóc (care tasks), tiến độ chương trình | tạo/hoàn thành care task |
+| `vitals` | latest, series, baseline, số đo, thông số cơ thể trong health profile | thêm/sửa số nhập tay **[CẦN XÁC NHẬN]** |
+| `insights` | insight AI, đánh giá nguy cơ; dùng dữ liệu subject trong trợ lý AI (cần thêm `vitals`) | — |
+| `alerts` | cảnh báo + chi tiết; nhận thông báo cảnh báo | đổi trạng thái (đã xem/theo dõi/đã xử lý) **[CẦN XÁC NHẬN]** |
+| `meds` | thuốc, lịch, dose events, tuân thủ | ghi nhận liều, thêm thuốc **[CẦN XÁC NHẬN]** |
+| `appointments` | lịch hẹn, hướng dẫn sau khám | đặt/đổi/hủy lịch thay **[CẦN XÁC NHẬN]** |
+| `records` | hồ sơ y tế + tệp, tiền sử/dị ứng trong health profile | tải tài liệu lên hồ sơ của subject **[CẦN XÁC NHẬN]** |
+| `sos` | thẻ y tế; sự kiện SOS đang hoạt động; vị trí **chỉ khi** sự kiện `active` và subject có consent `emergency_location` | — |
+| `device` | trạng thái thiết bị (pin, đồng bộ), `lastSyncMin` | — |
+| `contact` | số điện thoại của subject | — |
+
+## 5. Ma trận theo endpoint
+
+Cột: **Chủ** = principal là subject • **Grantee(scope)** = có quan hệ + grant scope tương ứng mức `read` • **Grantee RW** = grant `read_write` • **Quan hệ, không scope** • **Người lạ** = không quan hệ, không grant • **Provider** = cơ sở y tế có grant (truy cập qua Hospital CRM — ngoài phạm vi, chỉ ghi để hoàn chỉnh) • **Ẩn danh** = không token.
+Ký hiệu: ✅ cho phép • ❌403 `PERMISSION_DENIED` • ❌404 • 🔒 401 • — không áp dụng • ⚠️ cần xác nhận nghiệp vụ.
+
+| Endpoint (rút gọn `/api/v1`) | Scope | Chủ | Grantee(scope) | Grantee RW | Quan hệ, không scope | Người lạ | Provider | Ẩn danh |
+|---|---|---|---|---|---|---|---|---|
+| `POST /auth/register, /auth/login, /auth/otp/*, /auth/recovery/*` | — | — | — | — | — | — | — | ✅ (rate limit) |
+| `POST /auth/refresh` | — | ✅ cookie | — | — | — | — | — | 🔒 nếu không cookie |
+| `GET/PATCH /me`, `/me/consents*`, `/me/access-log`, `/auth/sessions*` | — | ✅ | — | — | — | — | — | 🔒 |
+| `GET /family/members` | summary/device/contact (redact) | ✅ (gồm chính mình) | ✅ trường theo scope | ✅ | ✅ chỉ tên + nhãn quan hệ, `status=restricted` | — (không xuất hiện) | — | 🔒 |
+| `GET /family/members/{id}` | như trên | ✅ | ✅ | ✅ | ✅ (redacted) | ❌404 | — | 🔒 |
+| `GET /members/{id}/access` | — | ✅ (tất cả true) | ✅ | ✅ | ✅ (tất cả false) | ❌404 | — | 🔒 |
+| `GET /family/members/{id}/permissions` (grantee xem được chia sẻ gì) | — | — | ✅ chỉ đọc | ✅ | ✅ | ❌404 | — | 🔒 |
+| `GET /me/grants`, `PUT /me/grants/users/{g}`, `POST …/preset`, `DELETE /me/grants/{id}` | — | ✅ (chỉ grant về dữ liệu của mình) | — | — | — | — | — | 🔒 |
+| `POST /members/{id}/access-requests` | — | — | ✅ (no-op nếu đã có) | ✅ | ✅ | ❌404 | — | 🔒 |
+| `POST /access-requests/{id}/approve\|decline` | — | ✅ (subject của request) | ❌404 | ❌404 | ❌404 | ❌404 | — | 🔒 |
+| `GET/PUT /me/health-profile`, `PUT /me/medical-history` | — | ✅ | — | — | — | — | — | 🔒 |
+| `GET /members/{id}/health-profile` | vitals (+records cho tiền sử/dị ứng) | ✅ | ✅ (redact theo records) | ✅ | ❌403 | ❌404 | ✅ theo grant | 🔒 |
+| `GET /members/{id}/vitals/latest`, `/series`, `/baselines`, `/measurements` | vitals | ✅ | ✅ | ✅ | ❌403 | ❌404 | ✅ (có `metric_filter`) | 🔒 |
+| `POST /members/{id}/measurements` | vitals (write) | ✅ | ❌403 ⚠️ | ✅ ⚠️ | ❌403 | ❌404 | ❌ | 🔒 |
+| `PATCH/DELETE /measurements/{mid}` | vitals (write) | ✅ (số nhập tay) | ❌403 | ✅ chỉ bản ghi do chính mình tạo ⚠️ | ❌403 | ❌404 | ❌ | 🔒 |
+| `POST /ingest/batches` | — | ✅ nếu là người đeo hoặc `assigned_by` của assignment hiệu lực | ❌ | ❌ | ❌ | ❌403 | ❌ | 🔒 |
+| `GET /devices`, `POST /devices/pairings`, `PATCH/DELETE /devices/{id}…` | — | ✅ (thiết bị gán cho mình hoặc mình đã ghép) | — | — | — | ❌404 | — | 🔒 |
+| `GET /devices/{id}/diagnostics` của người thân | device | ✅ | ✅ | ✅ | ❌403 | ❌404 | — | 🔒 |
+| `GET /alerts`, `GET /alerts/{id}` | alerts | ✅ | ✅ | ✅ | lọc bỏ / ❌403 | lọc bỏ / ❌404 | ✅ theo grant | 🔒 |
+| `PATCH /alerts/{id}` | alerts (write) | ✅ | ⚠️ (mock cho phép) | ✅ | ❌403 | ❌404 | ⚠️ | 🔒 |
+| `POST /alerts/{id}/read` | alerts | ✅ | ✅ (trạng thái đọc của riêng mình) | ✅ | ❌403 | ❌404 | — | 🔒 |
+| `POST /emergency/events…` | — | ✅ | ❌403 | ❌403 | ❌403 | ❌404 | ❌ | 🔒 |
+| `GET /emergency/events/{id}` | sos | ✅ | ✅ khi `active`/vừa kết thúc ⚠️ | ✅ | ❌403 | ❌404 | ⚠️ đối tác cấp cứu | 🔒 |
+| `GET /members/{id}/medical-card` | sos | ✅ | ✅ | ✅ | ❌403 | ❌404 | ⚠️ | 🔒 |
+| `GET/PUT /me/emergency-contacts` | — | ✅ | — | — | — | — | — | 🔒 |
+| `GET /notifications…` | theo `about_scope` | ✅ (thông báo của mình; ẩn mục về subject đã thu hồi scope) | — | — | — | — | — | 🔒 |
+| `GET /providers*`, `/doctors*` | — | ✅ mọi user | ✅ | ✅ | ✅ | ✅ | — | 🔒 |
+| `GET /appointments`, `GET /appointments/{id}`, `/follow-up` | appointments | ✅ | ✅ | ✅ | lọc bỏ / ❌403 | lọc bỏ / ❌404 | ✅ của cơ sở đó | 🔒 |
+| `POST /appointments`, `PATCH`, `POST …/cancel` | appointments (write) | ✅ | ⚠️ (mock cho phép) | ✅ | ❌403 | ❌404 | — | 🔒 |
+| `GET /members/{id}/medications`, `/dose-events`, `/medication-adherence` | meds | ✅ | ✅ | ✅ | ❌403 | ❌404 | ✅ theo grant | 🔒 |
+| `POST /members/{id}/medications`, `PATCH /medications/{id}`, `PATCH /dose-events/{id}` | meds (write) | ✅ | ⚠️ (mock cho phép) | ✅ | ❌403 | ❌404 | ❌ | 🔒 |
+| `GET /members/{id}/records`, `GET /records/{id}`, `GET /records/{id}/file` | records | ✅ | ✅ | ✅ | ❌403 | ❌404 | ✅ theo grant | 🔒 |
+| `POST /members/{id}/records/uploads`, `POST /members/{id}/records` | records (write) | ✅ | ❌403 ⚠️ | ✅ | ❌403 | ❌404 | ❌ | 🔒 |
+| `GET /reports/personal` | — | ✅ | — | — | — | — | — | 🔒 |
+| `GET /reports/family` | mỗi section theo scope | ✅ (chỉ subject cho phép; ghi `excluded`) | — | — | — | — | — | 🔒 |
+| `POST /reports/{id}/shares`, `DELETE /reports/shares/{id}` | — | ✅ người tạo báo cáo | — | — | — | — | — | 🔒 |
+| `GET /reports/shared/{token}` (người nhận qua link) | — | — | — | — | — | ✅ nếu token hợp lệ, chưa hết hạn/thu hồi ⚠️ | ✅ | ⚠️ cần đăng nhập? |
+| `GET /members/{id}/insights/latest`, `/risk-assessment*` | insights (+consent `ai_analysis` của subject) | ✅ | ✅ | ✅ | ❌403 | ❌404 | ⚠️ | 🔒 |
+| `POST /ai/conversations/{id}/messages` | ngữ cảnh: vitals+insights cho mỗi subject được nhắc tới | ✅ | dữ liệu người thân chỉ khi có cả 2 scope; nếu không → trả lời từ chối, không lỗi | — | từ chối | từ chối | — | 🔒 |
+| `GET /programs*`, `POST /programs/{id}/enrollments` | summary (xem tiến độ người thân) ⚠️ | ✅ | ✅ chỉ đọc tiến độ | ✅ ghi danh thay cần consent subject | ❌403 | ❌404 | ✅ bác sĩ phụ trách ⚠️ | 🔒 |
+| `GET/POST /members/{id}/goals`, `POST /goals/{id}/check-ins` | summary ⚠️ | ✅ | ✅ đọc | ⚠️ | ❌403 | ❌404 | — | 🔒 |
+| `GET /care-tasks`, `POST/PATCH/DELETE /care-tasks…` | summary | ✅ | ✅ (mock cho phép ghi khi có `summary`) | ✅ | ❌403 | ❌404 | — | 🔒 |
+| `POST /members/{id}/nudges` | relationship | — | ✅ | ✅ | ✅ (rate limit 3/ngày) | ❌404 | — | 🔒 |
+| `GET /me/data-requests`, `POST /data-requests/{id}/respond` | — | ✅ subject của yêu cầu | ❌404 | ❌404 | ❌404 | ❌404 | — | 🔒 |
+| `GET /resources/{kind}/{id}/owner` | — | ✅ | ✅ (chỉ trả id chủ, không nội dung) | ✅ | ✅ | ❌404 | — | 🔒 |
+
+### Khác biệt so với hành vi demo hiện tại (phải xử lý khi tích hợp)
+1. **12c "Quyền chia sẻ" của Bố:** demo cho người con bật/tắt quyền thay Bố. Backend: chỉ Bố đổi; với người con, màn này **chỉ đọc** + "Gửi yêu cầu cấp quyền". Màn quản lý chia sẻ của chính chủ là 21a.
+2. **21a/70 "Yêu cầu truy cập dữ liệu" của bệnh viện về Bố:** demo cho người con chấp nhận. Backend: chỉ subject (Bố) trả lời → `404` với người con.
+3. Các thao tác ghi cho người thân (nhập số đo 71, thêm thuốc 67, đặt lịch 15d/15e, tải tài liệu 18b, đổi trạng thái cảnh báo 10) hiện cho phép khi có scope đọc. Backend mặc định **chỉ cho phép khi `read_write`** cho tới khi nghiệp vụ xác nhận (BD-11).
+
+## 6. Quyền có thời hạn, khẩn cấp, cơ sở y tế
+
+| Tình huống | Cơ chế |
+|---|---|
+| Quyền có thời hạn | `access_grants.expires_at`; kiểm tra trong truy vấn quyết định; UI hiện "Hết hạn sau N ngày" (21a đã có) |
+| Thu hồi ngay | `DELETE /me/grants/{id}` → `revoked_at=now()` trong giao dịch → request kế tiếp của grantee nhận 403; sự kiện → thông báo grantee; frontend gọi `onPermissionChanged(qc)` khi nhận 403/thông báo |
+| Bác sĩ / cơ sở y tế | `grantee_type='provider'` từ `provider_data_requests` được subject chấp nhận; `metric_filter` giới hạn chỉ số; mặc định 30 ngày (seed). Truy cập thực tế qua Hospital CRM — **ngoài phạm vi**; mọi đọc ghi audit với `actor_type='provider'` |
+| Truy cập khẩn cấp | Chỉ qua scope `sos` đã được subject cấp trước. **"Break-glass" (truy cập không có grant trong cấp cứu) không có trong tài liệu nghiệp vụ → không thiết kế.** Nếu cần: phải có quy định pháp lý, phê duyệt, ghi audit đặc biệt và thông báo ngay cho subject |
+| Đồng thuận bị rút | Rút `family_sharing` → mọi grant user tạm vô hiệu (không xóa); rút `provider_sharing` → grant provider vô hiệu; rút `ai_analysis` → insights/risk/AI context của subject ngừng |
+| Gỡ quan hệ | Sự kiện `family.relationship.removed` → thu hồi mọi grant viewer←subject |
+| Tài khoản bị khóa/xóa | Mọi phiên bị thu hồi; grant từ/tới tài khoản vô hiệu |
+
+## 7. Family Permission Sequence
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Con as Minh Anh (viewer)
+  actor Bo as Bố (subject)
+  participant API
+  participant FAM as family
+  participant ACC as access
+  participant N as notifications
+  participant AUD as audit
+  Con->>API: POST /family/invitations {phone Bố, relationLabel "Bố"}
+  API->>FAM: tạo invitation (token, hết hạn 7 ngày)
+  FAM->>N: SMS/thông báo mời
+  Bo->>API: POST /family/invitations/{id}/accept
+  API->>FAM: tạo care_relationship (viewer=Con, subject=Bố)
+  FAM-->>ACC: event family.relationship.activated
+  Note over ACC: Chưa có grant nào — mặc định từ chối
+  Bo->>API: POST /me/grants/users/{Con}/preset {preset:"summary"}
+  API->>ACC: kiểm tra consent family_sharing của Bố · tạo 5 grant
+  ACC->>AUD: access.grant.created ×5
+  ACC->>N: báo Con "Bố đã chia sẻ…"
+  Con->>API: GET /members/{Bố}/vitals/latest
+  API->>ACC: decide(Con, Bố, vitals, read)
+  ACC-->>API: DENY 403 {code:PERMISSION_DENIED, memberId, scope:"vitals"}
+  API-->>Con: 403 → UI PermissionDenied + "Gửi yêu cầu"
+  Con->>API: POST /members/{Bố}/access-requests {scope:"vitals"}
+  API->>N: thông báo Bố
+  Bo->>API: POST /access-requests/{id}/approve
+  API->>ACC: tạo grant vitals (source=access_request)
+  Con->>API: GET /members/{Bố}/vitals/latest
+  API->>ACC: decide → ALLOW
+  ACC->>AUD: health.vitals.read (actor=Con, subject=Bố)
+  API-->>Con: 200 dữ liệu
+  Bo->>API: DELETE /me/grants/{vitalsGrantId}
+  API->>ACC: revoked_at=now()
+  ACC->>N: báo Con "quyền đã thay đổi"
+  Con->>API: GET /members/{Bố}/vitals/latest (request kế tiếp)
+  API-->>Con: 403 PERMISSION_DENIED → client onPermissionChanged(qc): xóa cache, xóa chat AI
+  Bo->>API: GET /me/access-log
+  API-->>Bo: "Minh Anh đã xem chỉ số sinh tồn lúc …" (màn 21b)
+```
+
+## 8. Audit bắt buộc
+
+| Hành động | `action` | Ghi khi |
+|---|---|---|
+| Đọc dữ liệu sức khỏe của subject khác | `health.<scope>.read` | mỗi request thành công (gộp: tối đa 1 bản ghi/actor/subject/scope/5 phút để tránh nổ log khi cuộn trang — vẫn đủ cho màn 21b) |
+| Bị từ chối | `access.denied` | mỗi lần (phát hiện dò quyền) |
+| Grant/revoke/preset/request/approve | `access.grant.*`, `access.request.*` | luôn |
+| Đồng thuận | `consent.granted/withdrawn` | luôn (cùng `consent_records`) |
+| Ghi/sửa/xóa số đo, thuốc, hồ sơ, lịch hẹn | `<module>.<entity>.<verb>` | luôn, không chứa giá trị |
+| Đăng nhập, refresh reuse, thu hồi phiên | `auth.*` | luôn |
+| SOS | `emergency.*` | luôn |
+| Cơ sở y tế đọc dữ liệu | `health.<scope>.read` (`actor_type=provider`) | luôn |
+
+## 9. Kiểm thử bắt buộc
+- Chuyển 23 ca của `src/tests/permissions.test.tsx` thành test API (Supertest) — cùng tên ca.
+- Test sinh tự động từ bảng §5: với mỗi endpoint × mỗi cột → kỳ vọng mã trạng thái.
+- IDOR: mọi endpoint `/{id}` với id của người lạ → 404; với id của người thân thiếu scope → 403.
+- Thu hồi: đọc → thu hồi → đọc lại trong cùng giây → 403.
+- Hết hạn: grant `expires_at` quá khứ → 403 mà không cần job.
+- Rút đồng thuận `family_sharing` → mọi grantee 403.
+- Danh sách tổng hợp không chứa bản ghi của subject thiếu scope (so sánh với truy vấn trực tiếp DB).

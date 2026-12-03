@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Unreleased — 03/12/2026 (Phase 16–17: kiến trúc hệ thống & thiết kế backend)
+
+### Thêm (chỉ tài liệu — chưa triển khai backend)
+- `docs/backend/`: 17 tài liệu kiến trúc, gồm `openapi.yaml` (OpenAPI 3.1, 133 operation) và ánh xạ 75 màn hình → API.
+- `docs/BACKEND_INTEGRATION_PLAN.md` ghi chú đã được thay bằng `docs/backend/`.
+
 ## 2.0.0 — 03/12/2026 (Phase 10–15: hoàn thiện frontend, kiểm toán, tinh chỉnh)
 
 ### Thêm

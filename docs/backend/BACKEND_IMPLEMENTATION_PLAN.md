@@ -1,0 +1,155 @@
+# BACKEND IMPLEMENTATION PLAN (Phase 18–31)
+
+> Lộ trình đề xuất để review. Không phase nào bắt đầu trước khi kiến trúc Phase 16–17 được duyệt. Mỗi phase kết thúc bằng code đã merge, test xanh trong CI, tài liệu cập nhật (`BACKEND_PROGRESS.md`), và **không** tuyên bố chức năng hoạt động thật khi phụ thuộc bên ngoài chưa có.
+>
+> **DoD chung (áp dụng mọi phase):** lint + typecheck sạch; unit + integration test xanh; endpoint mới có trong OpenAPI sinh từ code và khớp `docs/backend/openapi.yaml` (hoặc tài liệu được cập nhật có lý do); test phân quyền cho mọi endpoint đọc/ghi dữ liệu sức khỏe; audit cho thao tác nhạy cảm; không có bí mật trong repo; migration tiến/lùi được test; không sửa frontend ngoài phase 29.
+
+## Tổng quan
+
+| Phase | Tên | Phụ thuộc | Ước lượng (người-tuần) |
+|---|---|---|---|
+| 18 | Backend Foundation | — | 2 |
+| 19 | Authentication | 18 | 2 |
+| 20 | Identity, Consent, Audit | 19 | 1.5 |
+| 21 | Access Control & Family | 20 | 2.5 |
+| 22 | Health Data Core | 21 | 3 |
+| 23 | Devices & Ingestion | 22 + tài liệu phần cứng | 2 (+ chờ EXT) |
+| 24 | Alerts, Notifications, Emergency | 22 | 3 |
+| 25 | Medications, Records, Files | 21 | 2.5 |
+| 26 | Directory, Appointments, Reports, Programs | 21, 25 | 3 |
+| 27 | AI Assistant & Insights | 22 + LLM provider | 2 |
+| 28 | Risk Integration | 22 + mô hình được thẩm định | 1 (khung) |
+| 29 | Frontend Integration | 19–26 | 3 |
+| 30 | Performance & Security Testing | 29 | 2 |
+| 31 | Operations Readiness | 30 | 2 |
+
+Ước lượng là thô cho 1 kỹ sư backend có kinh nghiệm NestJS, cần hiệu chỉnh sau Phase 18.
+
+---
+
+## Phase 18 — Backend Foundation
+- **Mục tiêu:** khung dự án chạy được, chuẩn hóa mọi quy ước để các phase sau chỉ thêm module.
+- **Phạm vi:** thư mục `backend/` trong repo hiện tại (monorepo, không đụng `src/` frontend); NestJS 11 + TS strict; Prisma; Docker Compose dev; `common` kernel.
+- **Phụ thuộc:** duyệt kiến trúc.
+- **Công việc:** scaffold NestJS; cấu hình zod-validated env; pino + redaction; request id; problem+json filter + danh mục mã lỗi; `ZodValidationPipe`; cursor pagination helper; `Idempotency-Key` interceptor + bảng `idempotency_keys`; outbox table + relay job; BullMQ worker process; `/healthz`, `/readyz`; Docker Compose (postgres, redis, minio, clamav); migration khung + roles DB (`puso_app`, `puso_migrator`, `puso_readonly`); `metric_definitions` + `consent_purposes` seed; GitHub Actions `backend-ci`; `.env.example`; module boundary lint (eslint `no-restricted-imports` giữa module).
+- **Deliverables:** `backend/` chạy `docker compose up` + `npm run start:dev`; CI xanh; README backend.
+- **Tests:** unit cho error filter, pagination, idempotency (lặp/khác body/đang xử lý); integration `/readyz`; test redaction log.
+- **Tiêu chí chấp nhận:** dev mới khởi động được trong < 15 phút theo README; CI chạy < 10 phút; không bí mật trong repo (gitleaks).
+- **Rủi ro:** Prisma + partition/raw SQL phức tạp → spike sớm ở phase này với `health_measurements`.
+- **DoD:** DoD chung + quyết định BD-05 được kiểm chứng bằng một migration partition thật.
+
+## Phase 19 — Authentication
+- **Mục tiêu:** đăng ký/OTP/đăng nhập/refresh rotation/logout/phiên/khôi phục.
+- **Phạm vi:** module `auth`, `identity` tối thiểu (`users`); `SmsSender` port với adapter `log` (dev) — adapter nhà cung cấp thật khi chọn được.
+- **Phụ thuộc:** 18.
+- **Công việc:** argon2id; OTP HMAC + giới hạn; JWT EdDSA + JWKS + `kid`; refresh opaque + rotation + reuse detection; cookie `__Host-`; revoked sid trong Redis; rate limit Redis; endpoint §6.1 API_DESIGN; audit sự kiện auth.
+- **Deliverables:** 12 endpoint auth hoạt động trên dev.
+- **Tests:** rotation, reuse → thu hồi, OTP hết hạn/quá lượt, không dò tài khoản (phản hồi + thời gian), cookie flags, logout vô hiệu access token ngay, rate limit.
+- **Tiêu chí chấp nhận:** toàn bộ ca test bảo mật auth trong SECURITY §1 có test tự động.
+- **Rủi ro:** chưa có nhà cung cấp SMS → staging dùng danh sách số thử nghiệm; **không** giả lập "đã gửi".
+- **DoD:** DoD chung.
+
+## Phase 20 — Identity, Consent, Audit
+- **Mục tiêu:** hồ sơ tài khoản, onboarding lưu được, sổ đồng thuận, audit append-only.
+- **Phạm vi:** `identity`, `health-profile`, `consent`, `audit`.
+- **Phụ thuộc:** 19.
+- **Công việc:** `/me`, `/me/health-profile`, `/me/medical-history`, `/me/consents*`, `/me/access-log`; trigger append-only `audit_logs` + partition; `AuditService` (đồng bộ cho ghi, outbox cho đọc).
+- **Tests:** audit không UPDATE/DELETE được; consent history; PATCH chỉ trường cho phép (mass assignment).
+- **Tiêu chí chấp nhận:** dữ liệu 02c–02f lưu và đọc lại đúng.
+- **Rủi ro:** yêu cầu pháp lý về đồng thuận (L1) có thể đổi mô hình purpose → giữ purpose là dữ liệu có version.
+- **DoD:** DoD chung.
+
+## Phase 21 — Access Control & Family
+- **Mục tiêu:** Policy Decision Point, quan hệ gia đình, grant/preset/request, data request.
+- **Phạm vi:** `access`, `family` (kể cả care tasks, nudges).
+- **Phụ thuộc:** 20.
+- **Công việc:** `AccessPolicy.check/assert/scopesFor`, `AccessQuery.visibleSubjects` (SQL); `@RequireScope` decorator; serializer redaction (`FamilyMember`); lời mời + token; grants có hạn; thu hồi khi gỡ quan hệ/rút consent; endpoint §6 `family`, `access`.
+- **Tests:** chuyển 23 ca `src/tests/permissions.test.tsx` thành test API; ma trận endpoint × vai trò (AUTHORIZATION_MATRIX §5) sinh tự động; IDOR mọi `{id}`; 403 vs 404; grant hết hạn; caregiver không sửa được grant.
+- **Tiêu chí chấp nhận:** 100 % endpoint có `memberId` nằm trong test ma trận.
+- **Rủi ro:** các mục [CẦN XÁC NHẬN] (BD-11 read_write, preset mặc định) → triển khai theo mặc định an toàn, cấu hình được.
+- **DoD:** DoD chung.
+
+## Phase 22 — Health Data Core
+- **Mục tiêu:** lưu/đọc số đo, nhập tay, rollup, baseline tạm thời.
+- **Phạm vi:** `health-data`.
+- **Phụ thuộc:** 21.
+- **Công việc:** partition tháng + job tạo partition; manual CRUD + revisions; `/ingest/batches` (chưa cần thiết bị thật — dùng seed/ fixture); rollup hourly/daily qua outbox; latest/series/baselines; kiểm tra phạm vi kỹ thuật; seed dữ liệu giả cho dev.
+- **Tests:** idempotency lô + bản ghi; late data tính lại rollup; series đúng resolution; `RANGE_TOO_LARGE`; partition pruning (EXPLAIN); p95 series 90 ngày < 200 ms trên 50 triệu dòng giả.
+- **Tiêu chí chấp nhận:** màn 04–06e, 71 có đủ dữ liệu qua API (kiểm bằng contract test).
+- **Rủi ro:** hiệu năng rollup → đo sớm; ngưỡng TimescaleDB (BD-04).
+- **DoD:** DoD chung.
+
+## Phase 23 — Devices & Ingestion thật
+- **Mục tiêu:** ghép đôi, gán, trạng thái, firmware info.
+- **Phạm vi:** `devices`; xác thực phương án A (DEVICE_INTEGRATION §5).
+- **Phụ thuộc:** 22; **tài liệu phần cứng §12 [EXT]**; quyết định web/native (BD-14).
+- **Công việc:** manifest import; pairing; assignment lịch sử; status-reports; cảnh báo kỹ thuật (sự kiện cho phase 24); firmware releases.
+- **Tests:** không gán trùng; ingest ngoài khoảng assignment bị từ chối; chuyển chủ.
+- **Tiêu chí chấp nhận:** một thiết bị thật (hoặc trình mô phỏng do nhà sản xuất cung cấp) đồng bộ end-to-end.
+- **Rủi ro:** **chặn bởi EXT** — nếu thiếu tài liệu, phase chỉ làm phần server và đánh dấu "chưa kiểm chứng với phần cứng".
+- **DoD:** DoD chung + ghi rõ phần chưa kiểm chứng.
+
+## Phase 24 — Alerts, Notifications, Emergency
+- **Mục tiêu:** inbox thông báo, khung cảnh báo có version, SOS trung thực.
+- **Phạm vi:** `alerts`, `notifications`, `emergency`.
+- **Phụ thuộc:** 22 (23 cho cảnh báo kỹ thuật thiết bị).
+- **Công việc:** `alert_rules` registry (chỉ rule `approved` chạy; MVP chỉ rule kỹ thuật); dedup/cooldown; máy trạng thái; recipients theo grant; notifications in-app + SMS adapter; ưu tiên khẩn cấp; SOS lifecycle + timeline + vị trí theo consent; liên hệ khẩn cấp; thẻ y tế.
+- **Tests:** dedup; người nhận đúng tại thời điểm tạo và đọc; SOS kích hoạt kép đồng thời; timeline ghi "chưa gửi được" khi kênh lỗi; push không chứa giá trị đo.
+- **Tiêu chí chấp nhận:** SOS end-to-end trên staging với 2 tài khoản; giám sát tuổi job thông báo.
+- **Rủi ro:** không có rule lâm sàng được duyệt → không có cảnh báo lâm sàng (đúng thiết kế, phải được chủ sản phẩm chấp nhận); kênh SMS/push (EXT).
+- **DoD:** DoD chung.
+
+## Phase 25 — Medications, Records, Files
+- **Phạm vi:** `medications`, `records`, `files`.
+- **Phụ thuộc:** 21.
+- **Công việc:** thuốc + lịch + sinh dose events theo múi giờ; job đánh dấu missed; adherence; presigned upload; magic bytes; ClamAV; EXIF strip; presigned GET ngắn hạn.
+- **Tests:** dose events qua đổi giờ/ DST-free VN; adherence 14 ngày; tệp infected không tải được; URL hết hạn; IDOR.
+- **Tiêu chí chấp nhận:** màn 66–68, 18–18b chạy với API.
+- **Rủi ro:** ClamAV tốn RAM (~1 GB) → cân nhắc dịch vụ quét managed ở prod.
+- **DoD:** DoD chung.
+
+## Phase 26 — Directory, Appointments, Reports, Programs
+- **Phạm vi:** `care-directory`, `appointments`, `reports`, `programs`; provider data requests (dữ liệu do PUSO nhập ở MVP).
+- **Phụ thuộc:** 21, 25.
+- **Công việc:** danh bạ seed **đã được duyệt nguồn**; availability (`source=none` khi không có đối tác); đặt lịch pending + chống trùng; follow-up; báo cáo cá nhân/gia đình + snapshot + share link; programs/goals.
+- **Tests:** đặt song song cùng slot (một thắng, một `SLOT_TAKEN`); báo cáo không chứa scope bị thu hồi; share hết hạn 410; tiến độ chương trình.
+- **Tiêu chí chấp nhận:** 14–17b, 18c, 69, 70, 72–75 chạy với API.
+- **Rủi ro:** nội dung chương trình cần duyệt lâm sàng; HIS (EXT).
+- **DoD:** DoD chung.
+
+## Phase 27 — AI Assistant & Insights
+- **Phụ thuộc:** 22; lựa chọn LLM provider + đánh giá pháp lý (L2, L3).
+- **Công việc:** `LlmGateway` port; context builder lọc quyền; guardrails vào/ra; lưu hội thoại 90 ngày; insight template có version (`not_available` khi chưa có ngưỡng duyệt); red-team test suite.
+- **Tests:** prompt injection, rò rỉ dữ liệu người không có quyền, không xuất xác suất/chẩn đoán/liều, `AI_UNAVAILABLE`.
+- **Tiêu chí chấp nhận:** 100 % ca red-team đạt.
+- **Rủi ro:** không chọn được nhà cung cấp hợp lệ → giữ `AI_UNAVAILABLE` (UI đã hỗ trợ).
+- **DoD:** DoD chung.
+
+## Phase 28 — Risk Integration (khung)
+- **Phụ thuộc:** 22; **mô hình đã thẩm định [EXT]** cho phần tính toán thật.
+- **Công việc:** `risk_model_versions` registry; endpoint trả `not_available`; hợp đồng gọi FastAPI (OpenAPI riêng); FastAPI skeleton chỉ dev/staging với model `development`; trigger chặn ghi kết quả từ model chưa `approved`.
+- **Tests:** prod không bao giờ trả `available` khi không có model approved; completeness dưới ngưỡng → `insufficient_data`.
+- **Tiêu chí chấp nhận:** 07/07a hiển thị trạng thái trung thực.
+- **Rủi ro:** áp lực hiển thị điểm "cho đẹp" → bị chặn bởi thiết kế (trigger + test).
+- **DoD:** DoD chung.
+
+## Phase 29 — Frontend Integration
+- **Phạm vi:** `httpServices` + `apiClient` + adapter trong frontend; thứ tự FRONTEND_API_MAPPING §4; thay đổi hành vi C1–C14.
+- **Phụ thuộc:** 19–26 (27–28 có thể song song).
+- **Công việc:** `VITE_API_MODE`; MSW handlers sinh từ OpenAPI cho test; chuyển từng nhóm; giữ mock cho nhóm chưa có API.
+- **Tests:** toàn bộ test frontend hiện có chạy với MSW; E2E Playwright với backend staging cho luồng chính (đăng ký → onboarding → xem số đo → mời người thân → cấp quyền → người thân xem → SOS).
+- **Tiêu chí chấp nhận:** không màn nào trong 75 màn bị hồi quy giao diện (so ảnh với audit Phase 12–15).
+- **Rủi ro:** thay đổi hành vi 12c/21a cần UX duyệt.
+- **DoD:** DoD chung + visual regression.
+
+## Phase 30 — Performance & Security Testing
+- **Công việc:** k6 load test (ingest, series, list); kiểm thử theo OWASP ASVS L2 checklist + API Top 10; pentest bên ngoài **[EXT, khuyến nghị]**; rà soát threat model; dependency + image scan.
+- **Tiêu chí chấp nhận:** p95 < 300 ms cho đọc chính ở tải mục tiêu; không còn lỗ hổng mức cao/nghiêm trọng mở.
+- **Rủi ro:** phát hiện cần thay đổi thiết kế → ghi decision mới.
+- **DoD:** báo cáo kiểm thử + danh sách rủi ro còn lại được chủ sản phẩm chấp nhận.
+
+## Phase 31 — Operations Readiness
+- **Công việc:** chọn hosting (BD-15) sau đánh giá pháp lý; IaC; secret manager; PITR + diễn tập khôi phục; runbook sự cố; on-call; dashboard + cảnh báo; quy trình break-glass; chính sách lưu giữ chạy tự động; xuất audit sang storage bất biến.
+- **Tiêu chí chấp nhận:** diễn tập khôi phục đạt RTO/RPO mục tiêu; runbook được thử bằng game day.
+- **Rủi ro:** yêu cầu lưu trữ trong nước (L2) giới hạn lựa chọn nhà cung cấp.
+- **DoD:** checklist go-live ký duyệt bởi kỹ thuật + pháp lý + clinical owner (cho các tính năng lâm sàng).

@@ -1,0 +1,167 @@
+# SECURITY & PRIVACY ARCHITECTURE (Phase 16)
+
+> Thiết kế, chưa triển khai, chưa kiểm thử xâm nhập. **Không tuyên bố tuân thủ** pháp luật hay tiêu chuẩn nào; §10 liệt kê những gì phải được chuyên gia pháp lý/bảo mật đánh giá trước khi vận hành thật.
+> Rủi ro chi tiết: `THREAT_MODEL.md`. Phân quyền: `AUTHORIZATION_MATRIX.md`.
+
+## 1. Xác thực
+
+### 1.1 Đăng ký, OTP, đăng nhập
+
+| Hạng mục | Thiết kế |
+|---|---|
+| Định danh | Số điện thoại E.164 (bắt buộc), email tùy chọn. Social login / passwordless (DOCX II.1.1 [UX+]) **hoãn** |
+| Đăng ký | `POST /auth/register {fullName, phone, password}` → luôn `202 {challengeId, expiresAt, resendAfter}` kể cả khi số đã tồn tại (chống dò tài khoản); nếu đã tồn tại, SMS nói "số này đã có tài khoản" thay vì mã |
+| OTP | 6 chữ số từ CSPRNG; lưu `HMAC-SHA256(code, OTP_PEPPER)`; hết hạn 5 phút; tối đa 5 lần nhập sai/challenge; gửi lại sau 60 s; mỗi challenge một mục đích (`register/login/recovery/phone_change`) |
+| Môi trường dev | `SmsSender` giả ghi mã ra log **chỉ khi** `NODE_ENV=development`; staging dùng danh sách số thử nghiệm; mã demo `123456` của frontend **không** tồn tại trên backend |
+| Mật khẩu | ≥ 8 ký tự, ≤ 128, chặn mật khẩu phổ biến (danh sách cục bộ), không quy tắc ký tự bắt buộc (theo NIST SP 800-63B). Frontend hiện chấp nhận ≥ 6 → sửa khi tích hợp |
+| Băm | **argon2id** (m = 19 MiB, t = 2, p = 1 — mức tối thiểu khuyến nghị OWASP), rehash khi đổi tham số |
+| Đăng nhập | `POST /auth/login {login, password}` → lỗi chung `INVALID_CREDENTIALS` (không phân biệt sai số/sai mật khẩu); thời gian phản hồi hằng định (băm giả khi không có user) |
+
+### 1.2 Token và phiên
+
+| Hạng mục | Thiết kế |
+|---|---|
+| Access token | JWT ký **EdDSA (Ed25519)**, TTL **10 phút**; claims `iss`, `aud=puso-api`, `sub`, `sid`, `role`, `iat`, `exp`, `jti`; header `kid` để xoay khóa |
+| Refresh token | Opaque 256-bit; DB lưu SHA-256; TTL trượt 30 ngày, tuổi phiên tối đa tuyệt đối 30 ngày (sau đó đăng nhập lại) |
+| Rotation | Mỗi lần refresh: token cũ `used_at`, phát token mới `replaced_by`. **Token đã dùng xuất hiện lại → reuse detection: thu hồi cả phiên**, audit `auth.refresh_token.reuse_detected`, thông báo người dùng |
+| Lưu trữ phía client (web hiện tại) | Refresh token trong cookie `__Host-puso_rt` — `HttpOnly; Secure; SameSite=Strict; Path=/` *(prefix `__Host-` buộc Path=/ — endpoint refresh chỉ chấp nhận cookie này)*; access token chỉ trong bộ nhớ (không localStorage/sessionStorage) |
+| Native app (tương lai) | Keychain/Keystore; refresh qua body; gắn với `client_label` |
+| Thu hồi phiên | `auth_sessions.revoked_at`; tập `revoked_sid` trong Redis (TTL = TTL access token) được kiểm tra ở mỗi request → access token của phiên bị thu hồi hết hiệu lực ngay, không đợi hết hạn |
+| Đăng xuất | `POST /auth/logout` thu hồi phiên hiện tại + xóa cookie; client `qc.clear()` + xóa chat (đã có) |
+| Đăng xuất mọi thiết bị | `POST /auth/sessions/revoke-others` (DOCX II.1.1 [UX+]) |
+| Timeout không hoạt động | Phiên hết hạn nếu không refresh trong 30 ngày; app native có thể thêm khóa sinh trắc/PIN (DOCX LIX) |
+| Đổi mật khẩu / khôi phục | Thu hồi mọi phiên khác |
+
+### 1.3 Khôi phục tài khoản
+`POST /auth/recovery/start {phone}` (luôn 202) → OTP `recovery` → `POST /auth/recovery/complete {challengeId, code, newPassword}` → thu hồi mọi phiên. Mất số điện thoại: quy trình hỗ trợ thủ công có xác minh danh tính — **chưa thiết kế [CẦN XÁC NHẬN]**. Không dùng câu hỏi bí mật.
+
+### 1.4 Authentication Sequence Diagram
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Người dùng
+  participant APP as App (web)
+  participant API as API /auth
+  participant R as Redis (rate limit)
+  participant DB as PostgreSQL
+  participant SMS as SMS provider (EXT)
+  U->>APP: Họ tên, SĐT, mật khẩu (02a)
+  APP->>API: POST /auth/register
+  API->>R: rate limit (SĐT, IP)
+  API->>DB: user pending_verification (argon2id) + otp_challenge (HMAC)
+  API->>SMS: gửi mã (hàng đợi, retry)
+  API-->>APP: 202 {challengeId, expiresAt}
+  U->>APP: Nhập mã (02b)
+  APP->>API: POST /auth/otp/verify {challengeId, code}
+  API->>DB: so khớp HMAC, attempts<5, chưa hết hạn → users.status=active
+  API->>DB: tạo auth_session + refresh_token(hash)
+  API-->>APP: 200 {accessToken, expiresIn, user} + Set-Cookie __Host-puso_rt
+  Note over APP: access token chỉ giữ trong bộ nhớ
+  APP->>API: GET /me (Authorization: Bearer)
+  API->>R: sid bị thu hồi?
+  API-->>APP: 200
+  Note over APP,API: 10 phút sau, access token hết hạn
+  APP->>API: POST /auth/refresh (cookie, header X-Requested-With)
+  API->>DB: token_hash hợp lệ, chưa dùng → used_at · tạo token mới
+  API-->>APP: 200 {accessToken} + Set-Cookie (token mới)
+  alt Token cũ bị dùng lại (bị đánh cắp)
+    APP->>API: POST /auth/refresh (token đã dùng)
+    API->>DB: phát hiện reuse → revoke session, audit
+    API->>R: thêm sid vào revoked
+    API-->>APP: 401 SESSION_REVOKED → về /welcome
+  end
+```
+
+## 2. Rate limiting (Redis, sliding window)
+
+| Điểm | Giới hạn đề xuất |
+|---|---|
+| Gửi OTP | 3 / SĐT / 15 phút; 10 / SĐT / ngày; 20 / IP / giờ |
+| Nhập OTP | 5 lần / challenge (rồi hủy challenge) |
+| Đăng nhập thất bại | 5 / tài khoản / 15 phút → khóa tạm 15 phút (thông báo qua SMS); 30 / IP / 15 phút |
+| Refresh | 30 / phiên / phút |
+| API chung | 300 request / người dùng / phút; 60 / IP / phút cho endpoint công khai |
+| Ingestion | 60 lô / thiết bị / phút; lô ≤ 500 bản ghi, ≤ 1 MB |
+| Nhắc đo (nudge) | 3 / cặp người / ngày |
+| AI assistant | 30 tin nhắn / người / giờ (chi phí + lạm dụng) |
+| Tải tệp | 20 / người / giờ; ≤ 15 MB/tệp |
+
+Vượt giới hạn → `429` + `Retry-After`. Đây là tham số vận hành, điều chỉnh theo số liệu thật.
+
+## 3. Mã hóa
+
+| Lớp | Thiết kế |
+|---|---|
+| Đường truyền | TLS 1.2+ (ưu tiên 1.3) ở mọi điểm vào; HSTS `max-age=31536000; includeSubDomains`; kết nối API→PostgreSQL/Redis/S3 cũng dùng TLS ở staging/prod |
+| Lưu trữ — database | Mã hóa volume/storage của dịch vụ DB (AES-256) + backup mã hóa. **Không** mã hóa từng cột số đo (cần truy vấn/tổng hợp); bảo vệ bằng phân quyền + audit |
+| Lưu trữ — cột đặc biệt | Mã hóa phong bì (AES-256-GCM, khóa dữ liệu bọc bởi KMS) cho: `push_tokens.token_encrypted`, khóa bí mật thiết bị (nếu có) |
+| Lưu trữ — tệp | S3 SSE (KMS) + bucket private; tên object ngẫu nhiên, không PII |
+| Hash định danh trong log | `ip_hash`, số điện thoại trong log = HMAC với pepper riêng, xoay theo năm |
+
+## 4. Quản lý bí mật
+
+- Không có bí mật trong repo. `.env.example` chỉ chứa tên biến và giá trị giả cho dev; `.env` bị `.gitignore`.
+- Staging/prod: biến môi trường được bơm từ secret manager của nền tảng triển khai (chưa chọn nhà cung cấp — DEPLOYMENT_ARCHITECTURE §4).
+- Bí mật: `JWT_SIGNING_KEYS` (JWK set, có `kid`), `OTP_PEPPER`, `LOG_HASH_PEPPER`, `DATABASE_URL` (role `puso_app`), `MIGRATION_DATABASE_URL` (role `puso_migrator`, chỉ CI), `REDIS_URL`, `S3_*`, `SMS_API_KEY`, `LLM_API_KEY` (sau này).
+- Xoay khóa ký JWT mỗi 90 ngày: thêm khóa mới (ký), giữ khóa cũ (chỉ xác minh) ≥ TTL access token.
+- Cấu hình được kiểm tra bằng zod khi khởi động; thiếu biến → không khởi động.
+
+## 5. Audit logging
+- Bảng `audit_logs` append-only (trigger + quyền DB chỉ INSERT/SELECT), partition theo tháng.
+- Danh mục hành động bắt buộc: AUTHORIZATION_MATRIX §8.
+- **Không** ghi giá trị sức khỏe, mật khẩu, OTP, token vào audit hay log ứng dụng.
+- Người dùng xem được ai đã truy cập dữ liệu của mình (`GET /me/access-log`, màn 21b) — DOCX LIII.
+- Log ứng dụng (pino JSON) có redaction: `req.headers.authorization`, `cookie`, `*.password`, `*.code`, `*.value`, `*.value2`, `*.note`, `*.phone*`, body của mọi route `/members/*`, `/ingest/*`, `/ai/*`.
+
+## 6. Tối thiểu hóa & lưu giữ dữ liệu
+- Thu thập theo mục đích có đồng thuận riêng (không "accept all" — DOCX II.1.3).
+- Vị trí chỉ thu khi kích hoạt SOS và có consent `emergency_location`; không lưu vị trí khi tìm bệnh viện (tọa độ chỉ dùng trong request).
+- Thông báo lưu template + params thay vì văn bản tự do; nội dung đẩy qua push/SMS **không chứa giá trị đo** ("Bố có cảnh báo mới — mở PUSO để xem").
+- Log ứng dụng giữ 30 ngày; audit theo DATABASE_DESIGN §5.
+- Báo cáo chia sẻ là snapshot có hạn ≤ 90 ngày, thu hồi được.
+- Ẩn danh hóa khi xóa tài khoản (phone → hash, tên → "Người dùng đã xóa") sau thời gian chờ.
+
+## 7. Truy cập tệp an toàn
+1. Client xin upload: `POST /members/{id}/records/uploads {fileName, mime, size}` → kiểm tra quyền `records` (write), mime ∈ {`application/pdf`, `image/jpeg`, `image/png`} (UI 18b: JPG, PNG, PDF), size ≤ 15 MB → trả presigned PUT (5 phút, đúng `Content-Type` + `Content-Length`).
+2. Client tải trực tiếp lên S3/MinIO; gọi `POST /members/{id}/records` với `fileId`.
+3. Worker: kiểm tra magic bytes khớp mime, SHA-256, quét ClamAV → `clean | infected | failed`. Ảnh: loại bỏ metadata EXIF (có thể chứa GPS).
+4. Đọc: `GET /records/{id}/file` kiểm tra quyền mỗi lần, chỉ khi `clean`, trả presigned GET 60 s với `Content-Disposition: attachment`.
+5. Bucket không public, không liệt kê; CORS chỉ origin app.
+
+## 8. Sao lưu và khôi phục
+- PostgreSQL: snapshot hằng ngày + WAL archiving cho **PITR** (mục tiêu RPO ≤ 15 phút, RTO ≤ 4 giờ — mục tiêu đề xuất, cần xác nhận theo cam kết dịch vụ).
+- Giữ backup 35 ngày; một bản hằng tháng giữ 12 tháng; mã hóa; lưu ở vị trí/tài khoản tách biệt.
+- Object storage: versioning + replication (prod).
+- **Diễn tập khôi phục** hằng quý trên staging (Phase 31 có tiêu chí chấp nhận).
+- Xóa dữ liệu theo yêu cầu phải tính tới backup: dữ liệu đã xóa sẽ hết hạn khỏi backup theo chu kỳ giữ; ghi rõ trong chính sách quyền riêng tư **[CẦN XÁC NHẬN pháp lý]**.
+
+## 9. Ứng phó sự cố (khung)
+| Bước | Nội dung |
+|---|---|
+| Phát hiện | Cảnh báo: tỉ lệ 401/403 bất thường, refresh reuse, đọc dữ liệu hàng loạt của một actor, lỗi ingestion tăng, truy cập DB ngoài giờ |
+| Phân loại | Mức 1 (lộ dữ liệu sức khỏe/khóa) → Mức 3 (lỗi không lộ dữ liệu) |
+| Ngăn chặn | Thu hồi phiên/khóa tài khoản, xoay khóa JWT/pepper, chặn IP, tắt tính năng bằng feature flag |
+| Điều tra | Audit log + log ứng dụng theo `request_id`; giữ bằng chứng |
+| Thông báo | Người dùng bị ảnh hưởng và cơ quan có thẩm quyền theo thời hạn luật định **[CẦN XÁC NHẬN: thời hạn thông báo vi phạm dữ liệu cá nhân theo quy định hiện hành]** |
+| Khắc phục & rút kinh nghiệm | Postmortem không đổ lỗi, test hồi quy |
+
+Runbook chi tiết và người trực là việc của Phase 31.
+
+## 10. Yêu cầu pháp lý cần chuyên gia xác minh trước khi triển khai thật tại Việt Nam
+
+> Đây là **danh sách việc cần kiểm tra**, không phải ý kiến pháp lý. Số hiệu và hiệu lực văn bản phải được kiểm chứng tại thời điểm triển khai; có thể đã có văn bản thay thế/hướng dẫn mới.
+
+| # | Lĩnh vực | Văn bản cần rà soát (tham chiếu) | Câu hỏi cho chuyên gia |
+|---|---|---|---|
+| L1 | Bảo vệ dữ liệu cá nhân | Nghị định 13/2023/NĐ-CP; Luật Bảo vệ dữ liệu cá nhân 2025 và văn bản hướng dẫn | Dữ liệu sức khỏe là dữ liệu nhạy cảm: điều kiện đồng thuận, hồ sơ đánh giá tác động xử lý, nghĩa vụ thông báo vi phạm, quyền rút đồng thuận/xóa, đồng thuận thay cho người cao tuổi |
+| L2 | An ninh mạng, lưu trữ dữ liệu | Luật An ninh mạng 2018; Nghị định 53/2022/NĐ-CP | PUSO có thuộc diện phải lưu trữ dữ liệu tại Việt Nam không; ảnh hưởng tới lựa chọn cloud/LLM nước ngoài |
+| L3 | Chuyển dữ liệu ra nước ngoài | Như L1 | Dùng nhà cung cấp LLM/SMS/push ở nước ngoài có phải lập hồ sơ chuyển dữ liệu không |
+| L4 | Trang thiết bị y tế / phần mềm y tế | Nghị định 98/2021/NĐ-CP và các văn bản sửa đổi | PUSO Watch và tính năng đánh giá nguy cơ đột quỵ có bị phân loại là trang thiết bị y tế (kể cả phần mềm) không; yêu cầu đăng ký lưu hành |
+| L5 | Khám chữa bệnh, hồ sơ bệnh án | Luật Khám bệnh, chữa bệnh 2023; quy định của Bộ Y tế về hồ sơ bệnh án điện tử | Khi hiển thị/lưu kết quả từ bệnh viện, PUSO có nghĩa vụ lưu giữ nào; thời hạn lưu giữ |
+| L6 | Giao dịch điện tử | Luật Giao dịch điện tử 2023 | Giá trị pháp lý của đồng thuận điện tử, nhật ký đồng thuận |
+| L7 | Tin nhắn OTP/thương hiệu | Quy định chống tin nhắn rác và tin nhắn thương hiệu | Điều kiện gửi OTP/SMS mời qua brandname |
+| L8 | Người tiêu dùng, thanh toán | Luật Bảo vệ quyền lợi người tiêu dùng 2023 | Khi triển khai gói dịch vụ (màn 24) |
+| L9 | Cấp cứu | Quy định về cấp cứu ngoại viện, đối tác 115 | Điều kiện tích hợp điều phối cấp cứu (hiện không triển khai) |
+
+Tiêu chuẩn tham chiếu kỹ thuật (không tuyên bố tuân thủ): OWASP ASVS 4.0 mức 2 làm checklist kiểm thử; OWASP API Security Top 10 (2023); ISO/IEC 27001 / HIPAA chỉ làm tham khảo thực hành tốt.
