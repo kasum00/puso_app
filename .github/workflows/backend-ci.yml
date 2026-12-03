@@ -1,0 +1,103 @@
+# Backend CI (DEPLOYMENT_ARCHITECTURE §9). Runs only when backend/ or its design docs change.
+name: backend-ci
+
+on:
+  pull_request:
+    paths: ['backend/**', 'docs/backend/**', '.github/workflows/backend-ci.yml']
+  push:
+    branches: [main]
+    paths: ['backend/**', 'docs/backend/**', '.github/workflows/backend-ci.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16.10
+        env:
+          POSTGRES_DB: puso
+          POSTGRES_USER: puso_admin
+          POSTGRES_PASSWORD: ci-admin-password
+        ports: ['55432:5432']
+        options: >-
+          --health-cmd "pg_isready -U puso_admin -d puso" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7.4
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      # Throw-away CI credentials for the ephemeral service containers only.
+      APP_ORIGIN: http://localhost:5173
+      DATABASE_URL: postgresql://puso_app:ci-app-password@127.0.0.1:55432/puso?schema=public
+      MIGRATION_DATABASE_URL: postgresql://puso_migrator:ci-migrator-password@127.0.0.1:55432/puso?schema=public
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Create database roles (same script as docker compose)
+        env:
+          PGPASSWORD: ci-admin-password
+          POSTGRES_USER: puso_admin
+          POSTGRES_DB: puso
+          PUSO_MIGRATOR_PASSWORD: ci-migrator-password
+          PUSO_APP_PASSWORD: ci-app-password
+          PGHOST: 127.0.0.1
+          PGPORT: 55432
+        run: sh docker/postgres/init/01-roles.sh
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Apply migrations
+        run: npm run db:migrate
+      - name: Schema drift (migrations vs prisma/schema.prisma)
+        run: npm run db:drift
+      - run: npm run test:int
+      - run: npm run build
+      - name: Dependency audit (report only, never --force)
+        # Known at Phase 18: 4 high advisories in Prisma 6 CLI config deps (effect, deepmerge-ts),
+        # fixed only in Prisma 7 (major). Tracked as BD-21; reported here, not auto-fixed.
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
+  secrets-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  image:
+    runs-on: ubuntu-24.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t puso-backend:ci backend
+      - name: Scan image (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: puso-backend:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'

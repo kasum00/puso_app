@@ -1,0 +1,46 @@
+/**
+ * Machine-readable error catalog. Must stay in sync with docs/backend/API_DESIGN.md §5.
+ * A unit test compares this table with the documented catalog.
+ */
+export const ERROR_CODES = {
+  VALIDATION_FAILED: { status: 422, title: 'Dữ liệu không hợp lệ' },
+  UNAUTHENTICATED: { status: 401, title: 'Chưa xác thực' },
+  SESSION_REVOKED: { status: 401, title: 'Phiên đã bị thu hồi' },
+  INVALID_CREDENTIALS: { status: 401, title: 'Thông tin đăng nhập không đúng' },
+  ACCOUNT_LOCKED: { status: 423, title: 'Tài khoản tạm khóa' },
+  OTP_INVALID: { status: 400, title: 'Mã xác thực không đúng' },
+  OTP_EXPIRED: { status: 410, title: 'Mã xác thực đã hết hạn' },
+  OTP_ATTEMPTS_EXCEEDED: { status: 429, title: 'Nhập sai quá số lần cho phép' },
+  OTP_RESEND_TOO_SOON: { status: 429, title: 'Chưa thể gửi lại mã' },
+  PERMISSION_DENIED: { status: 403, title: 'Không có quyền truy cập dữ liệu này' },
+  FORBIDDEN: { status: 403, title: 'Không được phép' },
+  NOT_FOUND: { status: 404, title: 'Không tìm thấy' },
+  CONFLICT: { status: 409, title: 'Xung đột trạng thái' },
+  INVALID_STATE_TRANSITION: { status: 409, title: 'Chuyển trạng thái không hợp lệ' },
+  SLOT_TAKEN: { status: 409, title: 'Khung giờ đã được đặt' },
+  SLOT_UNAVAILABLE: { status: 422, title: 'Khung giờ không khả dụng' },
+  DEVICE_ALREADY_ASSIGNED: { status: 409, title: 'Thiết bị đã được gán' },
+  DEVICE_UNKNOWN: { status: 422, title: 'Thiết bị không hợp lệ' },
+  DEVICE_NOT_ASSIGNED: { status: 403, title: 'Thiết bị chưa được gán' },
+  CONSENT_REQUIRED: { status: 403, title: 'Cần đồng thuận' },
+  CONSENT_LOCKED: { status: 409, title: 'Không thể rút đồng thuận bắt buộc' },
+  OUT_OF_TECHNICAL_RANGE: { status: 422, title: 'Giá trị ngoài giới hạn kỹ thuật' },
+  NOT_EDITABLE: { status: 409, title: 'Không thể sửa' },
+  RANGE_TOO_LARGE: { status: 422, title: 'Khoảng thời gian quá lớn' },
+  IDEMPOTENCY_KEY_REUSED: { status: 422, title: 'Idempotency-Key đã dùng cho yêu cầu khác' },
+  IDEMPOTENCY_IN_PROGRESS: { status: 409, title: 'Yêu cầu cùng Idempotency-Key đang xử lý' },
+  PAYLOAD_TOO_LARGE: { status: 413, title: 'Dữ liệu quá lớn' },
+  UNSUPPORTED_MEDIA_TYPE: { status: 415, title: 'Định dạng không được hỗ trợ' },
+  FILE_NOT_UPLOADED: { status: 409, title: 'Tệp chưa được tải lên' },
+  FILE_NOT_READY: { status: 409, title: 'Tệp đang được kiểm tra' },
+  FILE_BLOCKED: { status: 410, title: 'Tệp bị chặn' },
+  INVITATION_EXPIRED: { status: 410, title: 'Lời mời đã hết hạn' },
+  REQUEST_EXPIRED: { status: 410, title: 'Yêu cầu đã hết hạn' },
+  SHARE_EXPIRED: { status: 410, title: 'Chia sẻ đã hết hạn' },
+  LIMIT_REACHED: { status: 409, title: 'Đã đạt giới hạn' },
+  RATE_LIMITED: { status: 429, title: 'Quá nhiều yêu cầu' },
+  AI_UNAVAILABLE: { status: 503, title: 'AI tạm thời không khả dụng' },
+  INTERNAL: { status: 500, title: 'Lỗi hệ thống' },
+} as const satisfies Record<string, { status: number; title: string }>
+
+export type ErrorCode = keyof typeof ERROR_CODES

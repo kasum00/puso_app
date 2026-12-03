@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Unreleased — Phase 18: Backend Foundation
+
+### Thêm
+- `backend/`: NestJS 11 + Prisma 6 + BullMQ — kernel dùng chung (lỗi RFC 9457, validation zod, phân trang cursor, logging có redaction, Idempotency-Key, outbox, worker), `/healthz` `/readyz`, migration SQL thô + role DB, Docker Compose, Dockerfile, 46 test (15 unit, 31 integration). Chưa có endpoint nghiệp vụ.
+- `.github/workflows/backend-ci.yml` (chưa chạy trên GitHub).
+
 ## Unreleased — 03/12/2026 (Phase 16–17: kiến trúc hệ thống & thiết kế backend)
 
 ### Thêm (chỉ tài liệu — chưa triển khai backend)

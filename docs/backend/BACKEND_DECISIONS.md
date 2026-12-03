@@ -23,7 +23,9 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 | BD-17 | Không cache quyết định phân quyền ở MVP | Đề xuất |
 | BD-18 | API trả ISO 8601 + mã `snake_case`; định dạng hiển thị ở adapter frontend | Đề xuất |
 | BD-19 | Chỉ chủ dữ liệu cấp/thu hồi quyền và trả lời yêu cầu dữ liệu | Đề xuất (đổi hành vi demo) |
-| BD-20 | Backend đặt trong `backend/` của repo hiện tại | Đề xuất |
+| BD-20 | Backend đặt trong `backend/` của repo hiện tại | Đã áp dụng (Phase 18) |
+| BD-21 | Giữ Prisma 6 ở Phase 18; đánh giá nâng Prisma 7 trước Phase 22 | **Mở** |
+| BD-22 | Hàm `ensure_monthly_partitions` chạy SECURITY DEFINER để worker (không có DDL) tạo partition | Đã áp dụng (Phase 18) |
 
 ---
 
@@ -47,6 +49,8 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 
 ### BD-05 Prisma + SQL thô
 - Prisma cho model/CRUD/type-safety; migration SQL thô cho partition, CHECK, partial unique index, trigger append-only, `tstzrange`. Truy vấn series/rollup dùng `$queryRaw` có tham số (không nối chuỗi). Spike ở Phase 18 để xác nhận; nếu Prisma cản trở partition quá nhiều → cân nhắc Kysely/Drizzle cho module `health-data` (ghi lại decision mới).
+
+- **Kết quả spike Phase 18:** migration SQL thô + `schema.prisma` hoạt động cùng nhau; `prisma migrate diff` bỏ qua CHECK, partial index, hàm SQL nên kiểm tra drift (`npm run db:drift`) chỉ báo lệch thật. Bảng partition theo tháng được tạo/định tuyến/prune đúng (test tích hợp `database.spec.ts`). Lưu ý: điều kiện thời gian phải là tham số/literal — biểu thức `timestamptz + interval` chỉ STABLE nên pruning dời sang lúc thực thi.
 
 ### BD-06 Redis + BullMQ + outbox
 - Sự kiện quan trọng (ingested → rollup, alert → notification, SOS) ghi `outbox_events` cùng transaction với thay đổi dữ liệu; relay đẩy sang BullMQ; consumer idempotent. Sự kiện nhẹ dùng event emitter trong tiến trình.
@@ -94,6 +98,14 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 
 ### BD-20 Vị trí mã backend
 - Thư mục `backend/` trong repo hiện tại (cùng CI, cùng tài liệu, chia sẻ schema zod sau này qua `packages/shared` nếu cần). Không di chuyển mã frontend.
+
+### BD-21 Prisma 6 và cảnh báo `npm audit` — **MỞ**
+- `npm audit --omit=dev` báo 4 lỗ hổng mức cao trong phụ thuộc cấu hình của Prisma 6 CLI (`effect` ReDoS, `deepmerge-ts`), chỉ được vá ở Prisma 7 (major, đổi cấu hình `prisma.config.ts` và generator).
+- Đánh giá: đường mã bị ảnh hưởng chạy khi CLI đọc cấu hình (migrate/generate), không nhận dữ liệu người dùng lúc chạy API → rủi ro thực tế thấp, nhưng phải xử lý.
+- Quyết định đề xuất: **không** `npm audit fix --force`; CI báo cáo (không chặn); spike nâng Prisma 7 trước Phase 22 (module health-data dùng raw SQL nhiều nhất).
+
+### BD-22 Tạo partition bằng SECURITY DEFINER
+- Role ứng dụng `puso_app` không có DDL. Hàm `ensure_monthly_partitions(parent, months_ahead)` thuộc `puso_migrator`, `SECURITY DEFINER`, `search_path` cố định, chỉ nhận bảng partitioned, giới hạn 0–24 tháng; `puso_app` chỉ có EXECUTE. Thay thế: chạy job tạo partition bằng role migrator (cần thêm bí mật trong worker) — bị loại.
 
 ## Câu hỏi mở cần chủ sản phẩm / chuyên gia trả lời
 1. BD-11 phạm vi ghi thay người thân.

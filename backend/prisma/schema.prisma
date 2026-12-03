@@ -1,0 +1,75 @@
+// PUSO backend — Prisma schema (Phase 18 foundation).
+// Source of truth for table design: docs/backend/DATABASE_DESIGN.md.
+// What Prisma cannot express (CHECK constraints, partial indexes, partitions, triggers,
+// SQL functions) lives in hand-written SQL migrations under prisma/migrations (BD-05).
+// Workflow: write migration.sql by hand, apply with `npm run db:migrate`, keep this file in
+// sync; CI fails if `prisma migrate diff` finds drift between the two.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Reference catalog of health metrics. Technical limits only — never clinical thresholds.
+model MetricDefinition {
+  code           String   @id
+  displayName    String   @map("display_name")
+  unit           String
+  valueKind      String   @map("value_kind")
+  hasValue2      Boolean  @default(false) @map("has_value2")
+  manualAllowed  Boolean  @map("manual_allowed")
+  allowedSources String[] @map("allowed_sources")
+  techMin        Decimal  @map("tech_min") @db.Decimal
+  techMax        Decimal  @map("tech_max") @db.Decimal
+  tech2Min       Decimal? @map("tech2_min") @db.Decimal
+  tech2Max       Decimal? @map("tech2_max") @db.Decimal
+  decimals       Int      @db.SmallInt
+  rollup         String
+
+  @@map("metric_definitions")
+}
+
+/// Consent purposes with versioned text. version 0 = draft text not yet legally approved.
+model ConsentPurpose {
+  code              String    @id
+  version           Int
+  title             String
+  bodyMarkdown      String    @map("body_markdown")
+  requiredForDevice Boolean   @default(false) @map("required_for_device")
+  defaultExpiryDays Int?      @map("default_expiry_days")
+  publishedAt       DateTime? @map("published_at") @db.Timestamptz(6)
+
+  @@map("consent_purposes")
+}
+
+/// Stored responses for Idempotency-Key replay (API_DESIGN §1). Purged after IDEMPOTENCY_TTL_HOURS.
+model IdempotencyKey {
+  userId         String   @map("user_id") @db.Uuid
+  route          String
+  key            String
+  requestHash    String   @map("request_hash")
+  responseStatus Int?     @map("response_status") @db.SmallInt
+  responseBody   Json?    @map("response_body")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([userId, route, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
+}
+
+/// Transactional outbox (BD-06). Payload holds ids only — never health values.
+model OutboxEvent {
+  id          BigInt    @id @default(autoincrement())
+  type        String
+  payload     Json
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  attempts    Int       @default(0) @db.SmallInt
+  lastError   String?   @map("last_error")
+
+  @@map("outbox_events")
+}

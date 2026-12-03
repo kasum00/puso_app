@@ -42,4 +42,36 @@
 2. Thay đổi hành vi so với demo: BD-19 (12c, 21a, 70), C1–C14.
 3. 11 câu hỏi mở trong BACKEND_DECISIONS.
 
-## Phase 18 — Backend Foundation — ⏸ Chưa bắt đầu (chờ duyệt kiến trúc)
+## Phase 18 — Backend Foundation — ✅ Xong (03/12/2026)
+
+Kiến trúc Phase 16–17 được duyệt. Mã nằm trong `backend/` (README hướng dẫn chạy). Không có endpoint nghiệp vụ; frontend không đổi.
+
+### Đã làm
+| Hạng mục | Kết quả |
+|---|---|
+| Khung dự án | NestJS 11.2, TypeScript 5.9 strict, 2 process `api` (`dist/main.js`) và `worker` (`dist/worker.js`) |
+| Cấu hình | zod-validated env, dừng khi thiếu biến, thông báo lỗi không in giá trị |
+| Lỗi | RFC 9457 problem+json + `code` + `requestId`; danh mục 38 mã khớp API_DESIGN §5 (test tự động so với tài liệu) |
+| HTTP | Prefix `/api/v1`; `/healthz`, `/readyz` ngoài prefix; body ≤ 1 MB; header bảo mật, `Cache-Control: no-store`; CORS chỉ đúng `APP_ORIGIN`; `X-Request-Id` |
+| Validation / phân trang | `ZodValidationPipe` (strict, lỗi theo trường); cursor keyset mờ, limit 1–100 |
+| Logging | pino (nestjs-pino), redaction token/cookie/mật khẩu/giá trị đo/SĐT/body |
+| Idempotency | `@Idempotent()` + bảng `idempotency_keys`: replay, khác body → 422, đang chạy → 409, lỗi → nhả key, theo user + route, TTL 24 h |
+| Outbox | `OutboxService.add(tx, …)` cùng transaction, chặn payload chứa giá trị sức khỏe; relay `FOR UPDATE SKIP LOCKED` → BullMQ `jobId=outbox-<id>` |
+| Worker | Event router, job dọn idempotency (mỗi giờ) + outbox đã publish > 7 ngày (03:15 hằng ngày), liveness `127.0.0.1:3001/healthz` |
+| Database | 2 migration SQL thô: `metric_definitions` (12 chỉ số, giới hạn kỹ thuật), `consent_purposes` (6 mục đích, **bản nháp version 0**), `idempotency_keys`, `outbox_events`, hàm `ensure_monthly_partitions`; role `puso_migrator` / `puso_app` / `puso_readonly`; `db:drift` |
+| Hạ tầng dev | `docker-compose.yml` (Postgres 16.10, Redis 7.4; MinIO/ClamAV profile `files`; api/worker profile `app`), Dockerfile multi-stage chạy user `node` |
+| CI | `.github/workflows/backend-ci.yml`: lint, typecheck, unit, migrate, drift, integration, build, audit (báo cáo), gitleaks, build image + Trivy |
+
+### Đã kiểm chứng (chạy thật trên máy dev)
+- Lint, typecheck, build: sạch.
+- Unit 15/15; integration 31/31 trên Postgres 16 + Redis 7 thật (DB `puso_test`, Redis DB 15).
+- `db:drift`: không lệch.
+- `docker build` thành công; container `api` trả `/readyz` = ready; container `worker` khởi động.
+
+### Chưa kiểm chứng / giới hạn
+- Workflow GitHub Actions **chưa chạy** (chưa push); job gitleaks/Trivy chỉ được viết, chưa thực thi.
+- `npm audit --omit=dev`: 4 cảnh báo mức cao trong Prisma 6 CLI → BD-21 (không `--force`).
+- Văn bản đồng thuận là bản nháp; Phase 20 phải từ chối ghi đồng thuận với version 0 ngoài dev/test.
+- `TestPrincipalGuard` (header `x-test-user`) chỉ tồn tại trong thư mục test.
+
+## Phase 19 — Authentication — ⏸ Chưa bắt đầu

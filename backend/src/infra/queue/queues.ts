@@ -1,0 +1,16 @@
+/**
+ * Queue names. Events from the outbox are routed to a queue by the module prefix of their
+ * type (`<module>.<entity>.<verb>`). Modules add their consumers in later phases.
+ */
+export const QUEUE_DOMAIN_EVENTS = 'domain-events'
+export const QUEUE_MAINTENANCE = 'maintenance'
+
+export const JOB_PURGE_IDEMPOTENCY = 'purge-idempotency-keys'
+export const JOB_PURGE_OUTBOX = 'purge-published-outbox'
+
+export interface DomainEventJob {
+  outboxId: string
+  type: string
+  payload: Record<string, unknown>
+  createdAt: string
+}
