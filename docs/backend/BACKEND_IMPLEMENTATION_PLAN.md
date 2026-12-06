@@ -14,7 +14,7 @@
 | 20 | Identity, Consent, Audit | 19 | 1.5 |
 | 21 | Access Control & Family | 20 | 2.5 |
 | 22 | Health Data Core | 21 | 3 |
-| 23 | Devices & Ingestion | 22 + tài liệu phần cứng | 2 (+ chờ EXT) |
+| 23 | Devices & Ingestion | 22 + tài liệu phần cứng | ⏸ HOÃN (BD-50) |
 | 24 | Alerts, Notifications, Emergency | 22 | 3 |
 | 25 | Medications, Records, Files | 21 | 2.5 |
 | 26 | Directory, Appointments, Reports, Programs | 21, 25 | 3 |
@@ -89,7 +89,9 @@
 - **DoD:** DoD chung.
 - **Kết quả (Phase 22, cục bộ):** `PHASE_22_REPORT.md`; BD-44…BD-49; 8 operation. Khác kế hoạch: `/ingest/batches` chạy **chỉ ở chế độ fixture** vì chưa có danh tính thiết bị (BD-45); idempotency toàn cục bằng bảng `measurement_keys` (BD-44); baseline tính lúc đọc, mặc định `not_available` (BD-48); **mục tiêu "p95 series 90 ngày < 200 ms trên 50 triệu dòng" chưa được kiểm chứng** — chỉ đo trên ≈ 0,7 triệu dòng tổng hợp (series ngày 60 ngày p95 ≈ 13 ms); không tuyên bố scale (Phase 30).
 
-## Phase 23 — Devices & Ingestion thật
+## Phase 23 — Devices & Ingestion thật — ⏸ HOÃN (HARDWARE UNAVAILABLE)
+> **Trạng thái (BD-50):** chủ dự án hoãn toàn bộ phase vì chưa có PUSO Watch, tài liệu phần cứng hay SDK. Không làm phần "chỉ server", không có 23A/23B, không mô phỏng thiết bị. Nội dung dưới đây là kế hoạch gốc, giữ nguyên để mở lại; **tiêu chí chấp nhận chưa đạt**. Phase 24–31 không đánh số lại. Chi tiết phụ thuộc: `PHASE_23_DEFERRAL_REPORT.md`.
+
 - **Mục tiêu:** ghép đôi, gán, trạng thái, firmware info.
 - **Phạm vi:** `devices`; xác thực phương án A (DEVICE_INTEGRATION §5).
 - **Phụ thuộc:** 22; **tài liệu phần cứng §12 [EXT]**; quyết định web/native (BD-14).
@@ -102,7 +104,7 @@
 ## Phase 24 — Alerts, Notifications, Emergency
 - **Mục tiêu:** inbox thông báo, khung cảnh báo có version, SOS trung thực.
 - **Phạm vi:** `alerts`, `notifications`, `emergency`.
-- **Phụ thuộc:** 22 (23 cho cảnh báo kỹ thuật thiết bị).
+- **Phụ thuộc:** 22 (23 cho cảnh báo kỹ thuật thiết bị — **hoãn cùng Phase 23**; Phase 24 vẫn làm được phần còn lại, xem `PHASE_23_DEFERRAL_REPORT.md`).
 - **Công việc:** `alert_rules` registry (chỉ rule `approved` chạy; MVP chỉ rule kỹ thuật); dedup/cooldown; máy trạng thái; recipients theo grant; notifications in-app + SMS adapter; ưu tiên khẩn cấp; SOS lifecycle + timeline + vị trí theo consent; liên hệ khẩn cấp; thẻ y tế.
 - **Tests:** dedup; người nhận đúng tại thời điểm tạo và đọc; SOS kích hoạt kép đồng thời; timeline ghi "chưa gửi được" khi kênh lỗi; push không chứa giá trị đo.
 - **Tiêu chí chấp nhận:** SOS end-to-end trên staging với 2 tài khoản; giám sát tuổi job thông báo.
@@ -145,7 +147,7 @@
 
 ## Phase 29 — Frontend Integration
 - **Phạm vi:** `httpServices` + `apiClient` + adapter trong frontend; thứ tự FRONTEND_API_MAPPING §4; thay đổi hành vi C1–C14.
-- **Phụ thuộc:** 19–26 (27–28 có thể song song).
+- **Phụ thuộc:** 19–26 (27–28 có thể song song). **Nhóm màn Devices (03, 03a–03c, 19–19b) giữ mock cho tới khi Phase 23 được mở lại.**
 - **Công việc:** `VITE_API_MODE`; MSW handlers sinh từ OpenAPI cho test; chuyển từng nhóm; giữ mock cho nhóm chưa có API.
 - **Tests:** toàn bộ test frontend hiện có chạy với MSW; E2E Playwright với backend staging cho luồng chính (đăng ký → onboarding → xem số đo → mời người thân → cấp quyền → người thân xem → SOS).
 - **Tiêu chí chấp nhận:** không màn nào trong 75 màn bị hồi quy giao diện (so ảnh với audit Phase 12–15).

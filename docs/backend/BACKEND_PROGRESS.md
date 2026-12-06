@@ -176,3 +176,13 @@ Unit 110, integration 295 (15 suite), lint/tsc/build/prisma validate/db:status/d
 
 ### Chưa làm / giới hạn
 `npm audit` đầy đủ còn 20 moderate (devDependencies); 7 CVE OS không có bản vá; mục tiêu p95 ở 50M dòng chưa kiểm chứng; không kết nối thiết bị thật; CI GitHub chưa chạy. Phase 23 (thiết bị) chưa bắt đầu.
+
+## Phase 23 — Devices & Ingestion thật — ⏸ HOÃN (HARDWARE UNAVAILABLE)
+
+Quyết định của chủ dự án: hoãn **toàn bộ** phase (BD-50). Chi tiết phụ thuộc và phần còn lại của lộ trình: [`PHASE_23_DEFERRAL_REPORT.md`](PHASE_23_DEFERRAL_REPORT.md).
+
+### Đã làm
+Không có mã nào. Mốc hiện tại vẫn là Phase 22 (`a763c9c`); không migration mới; ingest Phase 22 và khóa production giữ nguyên.
+
+### Chưa làm / lý do
+Toàn bộ phạm vi Phase 23: chưa có phần cứng, tài liệu hay SDK; tiêu chí chấp nhận gốc chưa đạt; BD-14 mở.

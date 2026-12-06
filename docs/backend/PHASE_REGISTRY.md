@@ -6,7 +6,7 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 - Số và tên phase lấy nguyên văn từ kế hoạch đã duyệt (`docs/IMPLEMENTATION_PLAN.md` cho Phase 0–9, `docs/PROGRESS.md` cho Phase 10–17, `docs/backend/BACKEND_IMPLEMENTATION_PLAN.md` cho Phase 18–31).
 - Phase chèn thêm dùng số thập phân (19.1) và **không** đánh số lại các phase sau. Lộ trình đã duyệt không bị thay đổi ngầm; mọi thay đổi phạm vi phải ghi ở cột "Ghi chú / hoãn lại" và trong `BACKEND_DECISIONS.md`.
 - "✅ Xong" chỉ dùng khi có commit và kiểm chứng ghi trong `BACKEND_PROGRESS.md` / `docs/PROGRESS.md`. CI trên GitHub chưa từng chạy (chưa push), nên mọi phase backend đều mang trạng thái **"CI từ xa: chưa kiểm chứng"**.
-- Trạng thái: ✅ Xong · 🟡 Xong cục bộ, chờ kiểm chứng từ xa · ⏳ Chưa bắt đầu · ⛔ Bị chặn bởi phụ thuộc ngoài.
+- Trạng thái: ✅ Xong · 🟡 Xong cục bộ, chờ kiểm chứng từ xa · ⏳ Chưa bắt đầu · ⛔ Bị chặn bởi phụ thuộc ngoài · ⏸ Hoãn có chủ đích theo quyết định của chủ dự án (BD-50).
 
 ## 1. Tổng quan
 
@@ -26,8 +26,8 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 | 20 | Identity, Consent, Audit | 🟡 | `9c5d4f7` | 19.1 |
 | 21 | Access Control & Family | 🟡 | commit "Phase 21" (xem `git log --grep "Phase 21"`) | 20 |
 | 22 | Health Data Core | 🟡 | commit "Phase 22" (xem `git log --grep "Phase 22"`) | 21 |
-| 23 | Devices & Ingestion thật | ⛔ (tài liệu phần cứng, BD-14) | — | 22 + EXT |
-| 24 | Alerts, Notifications, Emergency | ⏳ (kênh SMS/push: EXT) | — | 22 (23) |
+| 23 | Devices & Ingestion thật | ⏸ **HOÃN — chưa có phần cứng** (toàn bộ phase, BD-50; BD-14 vẫn mở) | — | 22 + EXT |
+| 24 | Alerts, Notifications, Emergency | ⏳ (kênh SMS/push: EXT; cảnh báo kỹ thuật thiết bị hoãn cùng Phase 23) | — | 22 (23 hoãn) |
 | 25 | Medications, Records, Files | ⏳ | — | 21 |
 | 26 | Directory, Appointments, Reports, Programs | ⏳ | — | 21, 25 |
 | 27 | AI Assistant & Insights | ⛔ (nhà cung cấp LLM + pháp lý) | — | 22 + EXT |
@@ -86,8 +86,11 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 - **Đạt tiêu chí chấp nhận ở mức nào:** mỗi lời gọi `health.*` của màn 04–06e, 71 có operation đã triển khai với trao đổi 2xx và negative được kiểm chứng hợp đồng. Frontend **chưa** nối API (Phase 29).
 - **Chưa làm / chặn ngoài:** ingest từ thiết bị thật (Phase 23, BD-14); tham số lâm sàng `HEALTH_BASELINE_MIN_DAYS` (baseline mặc định `not_available`); rollup tuần/tháng; chính sách lưu giữ; thao tác ghi thay người thân (BD-11); 17 phát hiện HIGH/CRITICAL OS của image; CI GitHub chưa chạy.
 
-### Phase 23 — Devices & Ingestion thật
-- **Phạm vi:** `devices`, pairing, assignment, status, firmware. **Chặn:** tài liệu phần cứng (DEVICE_INTEGRATION §12), BD-14.
+### Phase 23 — Devices & Ingestion thật — ⏸ HOÃN: HARDWARE UNAVAILABLE
+- **Phạm vi (không đổi):** `devices`, pairing, assignment, status, firmware. **Chặn:** tài liệu phần cứng (DEVICE_INTEGRATION §12), BD-14.
+- **Quyết định của chủ dự án (BD-50):** hoãn **toàn bộ** Phase 23, kể cả phần "độc lập phần cứng" (không có 23A/23B; không ghi nhận chia nhỏ). Lý do: chưa có PUSO Watch thật, tài liệu phần cứng chính thức hay SDK của nhà sản xuất. Tiêu chí chấp nhận gốc (thiết bị thật hoặc trình mô phỏng của nhà sản xuất đồng bộ end-to-end) **chưa đạt**.
+- **Giữ nguyên:** toàn bộ triển khai Phase 22 (nhập tay, ingest chế độ fixture, rollup, baseline); khóa ingest ở staging/production (`HEALTH_INGEST_FIXTURE_MODE` bị từ chối bởi kiểm tra môi trường; mặc định `403 DEVICE_NOT_ASSIGNED`); không có bảng `devices`, không có trình mô phỏng hay giao thức đoán trước. BD-14 vẫn **mở**.
+- **Điều kiện mở lại:** có tài liệu phần cứng (§12) hoặc trình mô phỏng/SDK của nhà sản xuất, và quyết định BD-14. Phân tích phụ thuộc và phần có thể/không thể làm: `PHASE_23_DEFERRAL_REPORT.md`.
 
 ### Phase 24 — Alerts, Notifications, Emergency
 - **Phạm vi:** `alerts`, `notifications`, `emergency`. **Chặn một phần:** kênh SMS/push; rule lâm sàng được duyệt.
@@ -125,9 +128,10 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 | 20 cảnh báo moderate trong devDependencies (jest → glob/minimatch) | Phase 30 hoặc khi Jest phát hành bản vá | Chỉ ở công cụ test, không có trong image runtime |
 | Xóa dữ liệu thật sau 30 ngày, hủy yêu cầu xóa, xử lý bản sao lưu | Chờ quyết định pháp lý (câu hỏi mở 10); không sớm hơn Phase 31 | Phase 20 chỉ ghi nhận yêu cầu và ngắt truy cập (BD-33) |
 | Văn bản đồng thuận được duyệt | Khi có tài liệu pháp lý (L1) | Hiện version 0 = bản nháp, chặn khi cấp ở staging/production |
-| `CONSENT_LOCKED`, `preferredProviderId`, `weight` onboarding | Phase 23 / 26 / 29 | Cần devices, directory; `weight` số đo đã có (Phase 22) nhưng onboarding vẫn là thuộc tính hồ sơ — nối ở Phase 29 |
-| `FamilyMember.status`/`device` | Phase 23 (device), chưa có bộ phân loại cho status | Không bịa phân loại: giữ `null` |
-| Ingest thật, danh tính thiết bị, `deviceClockOffsetMs`, `DEVICE_NOT_ASSIGNED_AT_TIME` | Phase 23 | Chặn bởi tài liệu phần cứng (BD-14); Phase 22 chỉ có chế độ fixture |
+| `CONSENT_LOCKED`, `preferredProviderId`, `weight` onboarding | Phase 23 (**hoãn**) / 26 / 29 | Cần devices, directory; `weight` số đo đã có (Phase 22) nhưng onboarding vẫn là thuộc tính hồ sơ — nối ở Phase 29 |
+| `FamilyMember.status`/`device` | Phase 23 (**hoãn**; `device` giữ `null`), chưa có bộ phân loại cho status | Không bịa phân loại: giữ `null` |
+| Ingest thật, danh tính thiết bị, `deviceClockOffsetMs`, `DEVICE_NOT_ASSIGNED_AT_TIME` | Phase 23 (**hoãn**, BD-50) | Chặn bởi tài liệu phần cứng (BD-14); Phase 22 chỉ có chế độ fixture |
+| Hiệu năng baseline: tính lúc đọc (`median_28d_v0`, ≈ 83 ms SQL ở bộ ~44k dòng/28 ngày) đang là nút cổ chai của `latest`; cân nhắc baseline tính sẵn | Phase 30 (hiệu năng) | Chỉ đánh giá; giữ nguyên ngữ nghĩa trung vị trên số đo thô (không dùng trung vị của trung bình ngày); không tối ưu sớm |
 | Tham số lâm sàng của baseline (`HEALTH_BASELINE_MIN_DAYS`), ngưỡng `stale_after_hours` được duyệt | Khi clinical owner / sản phẩm quyết | Mặc định `not_available`; ngưỡng tạm thời (BD-48/49) |
 | Chính sách lưu giữ/xóa số đo, rollup tuần/tháng | Phase 31 / 29 | Không bịa thời hạn lưu giữ |
 | Thông báo cho người dùng khi phát hiện tái sử dụng refresh token (M-4) | Phase 24 | Cần module notifications; hiện có audit |

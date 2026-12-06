@@ -49,6 +49,7 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 | BD-47 | Rollup là dữ liệu dẫn xuất, **tính lại từ số đo thô** (xóa + chèn) trong cùng giao dịch ghi, khóa tư vấn theo (subject, metric); chất lượng `poor` được đếm nhưng không vào thống kê | Đã áp dụng (Phase 22) |
 | BD-48 | Baseline tính **lúc đọc** (trung vị 28 ngày, chỉ `good`/`fair`), không lưu bảng; số ngày tối thiểu là tham số lâm sàng chưa được duyệt → mặc định `not_available` | Đã áp dụng (Phase 22) |
 | BD-49 | Biến thể (phương pháp HRV, bối cảnh đường huyết), đơn vị cố định, thời gian UTC + ngày địa phương, ngưỡng "cũ" (`stale_after_hours`) là tham số sản phẩm tạm thời, không lâm sàng | Đã áp dụng (Phase 22) |
+| BD-50 | **Hoãn toàn bộ Phase 23** (devices, pairing, assignment, status, firmware, ingest thật): chưa có phần cứng, tài liệu hay SDK; giữ khóa ingest; BD-14 vẫn mở; không mô phỏng thiết bị | Đã quyết (chủ dự án) |
 
 ---
 
@@ -301,3 +302,9 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 11. Quy trình khôi phục khi mất số điện thoại.
 13. Kênh gửi lời mời gia đình (SMS) và xác minh email — cần nhà cung cấp (BD-26, BD-37, BD-38).
 14. Đổi image nền (Alpine) hay chấp nhận rủi ro OS Debian chưa vá — xem bảng đăng ký lỗ hổng, `PHASE_21_REPORT.md` §9.
+
+## BD-50 — Hoãn toàn bộ Phase 23 (thiết bị)
+- **Quyết định (chủ dự án):** hoãn **toàn bộ** Phase 23 — không có "23A" (phần độc lập phần cứng) hay "23B" (tích hợp thật). Lý do: không có PUSO Watch vật lý, tài liệu phần cứng chính thức (DEVICE_INTEGRATION §12) hay SDK nhà sản xuất.
+- **Hệ quả:** (1) triển khai Phase 22 giữ nguyên, kể cả ingest chế độ fixture và `403 DEVICE_NOT_ASSIGNED` mặc định (BD-45); (2) **khóa manifest/xác thực thiết bị ở production giữ nguyên**: `HEALTH_INGEST_FIXTURE_MODE` bị từ chối ở staging/production, không có bảng `devices`, không có đường nào tạo "danh tính thiết bị đáng tin"; (3) không viết giao thức, trình mô phỏng, adapter giả hay thiết kế đoán trước (UUID GATT, gói tin, chữ ký, kiểm tra serial, hiệu chỉnh, OTA); (4) `FamilyMember.device` và `CONSENT_LOCKED` giữ nguyên trạng thái chưa kích hoạt; (5) **BD-14 vẫn MỞ** cho tới khi có tài liệu phần cứng; (6) không đánh số lại phase.
+- **Mở lại khi:** có tài liệu phần cứng §12 hoặc trình mô phỏng/SDK của nhà sản xuất **và** BD-14 được quyết. Khi đó thiết kế đã duyệt (DEVICE_INTEGRATION, DATABASE_DESIGN §3.6, API_DESIGN) vẫn là nguồn chuẩn.
+- **Một thử triển khai không được giữ:** trong phiên làm việc, một bản nháp "độc lập phần cứng" (migration + module `devices`) đã được viết rồi **hủy** trước commit, và migration thử trên DB dev đã được gỡ (bảng rỗng; `db:status`/`db:drift`/`db:immutable` xanh). Không có gì của bản nháp nằm trong lịch sử git.
