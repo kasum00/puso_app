@@ -3,9 +3,11 @@
 NestJS modular monolith with two processes (`api`, `worker`), PostgreSQL 16 and Redis/BullMQ.
 Design documents: [`../docs/backend/`](../docs/backend/) (start with `SYSTEM_ARCHITECTURE.md`).
 
-**Status: Phase 19.1 — Foundation and authentication hardening.** Platform layer (Phase 18) plus
-registration/OTP, password and OTP login, refresh-token rotation, sessions, recovery, account status with
-immediate revocation, asynchronous SMS, and `GET /me`. No other business endpoints yet. The frontend still
+**Status: Phase 20 — Identity, health profile, consent and audit (local, remote CI not run).** Platform layer
+(Phase 18), authentication and hardening (19/19.1), plus `PATCH /me`, health profile and self-reported medical
+history, an append-only consent ledger, `GET /me/access-log` and an account deletion *request* (records the
+request and ends access; nothing is erased yet). Only the user's own data is reachable; no `/members/*`, family
+or health-data endpoints yet. The frontend still
 runs entirely on its mock services. Phase list and status: [`../docs/backend/PHASE_REGISTRY.md`](../docs/backend/PHASE_REGISTRY.md).
 
 ## Requirements

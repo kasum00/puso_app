@@ -35,13 +35,14 @@ model MetricDefinition {
 
 /// Consent purposes with versioned text. version 0 = draft text not yet legally approved.
 model ConsentPurpose {
-  code              String    @id
+  code              String          @id
   version           Int
   title             String
-  bodyMarkdown      String    @map("body_markdown")
-  requiredForDevice Boolean   @default(false) @map("required_for_device")
-  defaultExpiryDays Int?      @map("default_expiry_days")
-  publishedAt       DateTime? @map("published_at") @db.Timestamptz(6)
+  bodyMarkdown      String          @map("body_markdown")
+  requiredForDevice Boolean         @default(false) @map("required_for_device")
+  defaultExpiryDays Int?            @map("default_expiry_days")
+  publishedAt       DateTime?       @map("published_at") @db.Timestamptz(6)
+  records           ConsentRecord[]
 
   @@map("consent_purposes")
 }
@@ -79,20 +80,24 @@ model OutboxEvent {
 // ---------------------------------------------------------------------------
 
 model User {
-  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  phoneE164           String         @unique @map("phone_e164")
-  email               String?        @unique
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phoneE164           String               @unique @map("phone_e164")
+  email               String?              @unique
   /// argon2id. Read/written only by the auth module.
-  passwordHash        String?        @map("password_hash")
-  phoneVerifiedAt     DateTime?      @map("phone_verified_at") @db.Timestamptz(6)
-  status              String         @default("pending_verification")
-  platformRole        String         @default("user") @map("platform_role")
-  timeZone            String         @default("Asia/Ho_Chi_Minh") @map("time_zone")
-  locale              String         @default("vi-VN")
-  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  deletionRequestedAt DateTime?      @map("deletion_requested_at") @db.Timestamptz(6)
-  deletedAt           DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  passwordHash        String?              @map("password_hash")
+  phoneVerifiedAt     DateTime?            @map("phone_verified_at") @db.Timestamptz(6)
+  status              String               @default("pending_verification")
+  platformRole        String               @default("user") @map("platform_role")
+  timeZone            String               @default("Asia/Ho_Chi_Minh") @map("time_zone")
+  locale              String               @default("vi-VN")
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletionRequestedAt DateTime?            @map("deletion_requested_at") @db.Timestamptz(6)
+  deletedAt           DateTime?            @map("deleted_at") @db.Timestamptz(6)
   profile             UserProfile?
+  healthProfile       HealthProfile?
+  medicalHistory      MedicalHistoryItem[]
+  consentRecords      ConsentRecord[]
+  deletionRequests    DeletionRequest[]
   otpChallenges       OtpChallenge[]
   sessions            AuthSession[]
 
@@ -100,15 +105,17 @@ model User {
 }
 
 model UserProfile {
-  userId       String    @id @map("user_id") @db.Uuid
-  fullName     String    @map("full_name")
-  shortName    String?   @map("short_name")
-  birthDate    DateTime? @map("birth_date") @db.Date
-  sex          String?
-  usageRole    String?   @map("usage_role")
-  avatarFileId String?   @map("avatar_file_id") @db.Uuid
-  updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  userId                String    @id @map("user_id") @db.Uuid
+  fullName              String    @map("full_name")
+  shortName             String?   @map("short_name")
+  birthDate             DateTime? @map("birth_date") @db.Date
+  sex                   String?
+  usageRole             String?   @map("usage_role")
+  avatarFileId          String?   @map("avatar_file_id") @db.Uuid
+  /// First completion wins; never cleared.
+  onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@map("user_profiles")
 }
@@ -191,4 +198,71 @@ model AuditLog {
   @@index([subjectUserId, occurredAt(sort: Desc)], map: "audit_logs_subject_idx")
   @@index([actorUserId, occurredAt(sort: Desc)], map: "audit_logs_actor_idx")
   @@map("audit_logs")
+}
+
+/// Phase 20. NULL = not provided. preferred_provider_id has no FK until Phase 26 (directory).
+model HealthProfile {
+  userId               String   @id @map("user_id") @db.Uuid
+  heightCm             Decimal? @map("height_cm") @db.Decimal(5, 1)
+  bloodType            String?  @map("blood_type")
+  smoking              String?
+  alcohol              String?
+  activityLevel        String?  @map("activity_level")
+  goals                String[] @default([])
+  preferredProviderId  String?  @map("preferred_provider_id") @db.Uuid
+  /// NULL = never answered; none_known = explicitly declared nothing; provided = has items.
+  medicalHistoryStatus String?  @map("medical_history_status")
+  updatedAt            DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("health_profiles")
+}
+
+/// Partial index medical_history_items_user_idx (deleted_at IS NULL) lives only in SQL.
+model MedicalHistoryItem {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  category   String
+  label      String
+  note       String?
+  since      DateTime? @db.Date
+  source     String    @default("self_reported")
+  recordedAt DateTime  @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("medical_history_items")
+}
+
+/// Append-only (trigger + INSERT/SELECT grants). Current state = newest record per (user, purpose).
+model ConsentRecord {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  purpose        String
+  purposeVersion Int            @map("purpose_version")
+  granted        Boolean
+  expiresAt      DateTime?      @map("expires_at") @db.Timestamptz(6)
+  source         String
+  recordedAt     DateTime       @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  ipHash         String?        @map("ip_hash")
+  clientLabel    String?        @map("client_label")
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  purposeRef     ConsentPurpose @relation(fields: [purpose], references: [code], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([userId, purpose, recordedAt(sort: Desc), id(sort: Desc)], map: "consent_records_user_purpose_idx")
+  @@index([userId, recordedAt(sort: Desc), id(sort: Desc)], map: "consent_records_user_time_idx")
+  @@map("consent_records")
+}
+
+/// Partial unique index deletion_requests_one_pending_idx (status = 'pending') lives only in SQL.
+model DeletionRequest {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  status       String   @default("pending")
+  requestedAt  DateTime @default(now()) @map("requested_at") @db.Timestamptz(6)
+  scheduledFor DateTime @map("scheduled_for") @db.Timestamptz(6)
+  ipHash       String?  @map("ip_hash")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("deletion_requests")
 }

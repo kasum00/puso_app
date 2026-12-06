@@ -341,6 +341,14 @@ CREATE INDEX ON medical_history_items (user_id, category) WHERE deleted_at IS NU
 -- Loại M. Đọc bởi người khác cần scope 'records'.
 ```
 
+### 3.4.1 Triển khai Phase 20 (migration `20261205000000_identity_consent`, `20261205000100_medical_history_status`)
+Khác với DDL thiết kế ở trên (bản đã triển khai là bản đúng):
+- `user_profiles.onboarding_completed_at timestamptz` (NULL = chưa hoàn tất onboarding; lần hoàn tất đầu tiên được giữ).
+- `health_profiles`: thêm `goals text[]` (≤ 10), `medical_history_status` (`none_known`/`provided`, NULL = chưa trả lời); **bỏ** `activity_goal_min` và giá trị `unspecified` (NULL thay cho "không rõ"); `preferred_provider_id` chưa có FK (bảng `healthcare_providers` ở Phase 26) và API chỉ nhận NULL.
+- `medical_history_items`: thêm `since date`; bỏ `code_system`/`code` (chưa có nguồn mã hóa xác minh); chỉ mục một phần `(user_id, category) WHERE deleted_at IS NULL`.
+- `consent_records`: đúng thiết kế; thêm chỉ mục `(user_id, recorded_at DESC, id DESC)` cho lịch sử; trigger `consent_records_no_update_delete` chặn UPDATE/DELETE với mọi role; `puso_app` chỉ SELECT/INSERT. `consent_purposes` giữ nguyên cột đã có (`default_expiry_days`, `published_at` nullable, version 0 = bản nháp).
+- `deletion_requests` (mới, không có trong thiết kế gốc): `id, user_id, status (pending/cancelled/completed), requested_at, scheduled_for, ip_hash`; chỉ mục duy nhất một phần `(user_id) WHERE status='pending'`. Chỉ ghi nhận yêu cầu; không có hàng nào chuyển sang `completed` ở Phase 20 vì chưa có quy trình xóa.
+
 ### 3.5 health-data
 
 ```sql

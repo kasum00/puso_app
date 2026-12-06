@@ -91,6 +91,14 @@ sequenceDiagram
 - `enableCors` chỉ trả header CORS khi `Origin` **khớp chính xác** `APP_ORIGIN`; origin khác không nhận header nào. `credentials: true` là cần thiết vì `/auth/refresh` và `/auth/logout` dùng cookie `__Host-puso_rt` khi frontend và API khác origin; rủi ro được giới hạn bởi: khớp origin chính xác (không wildcard, không regex), cookie `SameSite=Strict`, header `X-Requested-With: puso` bắt buộc (buộc preflight), và kiểm tra `Origin` ở refresh. Nếu triển khai frontend và API cùng origin (reverse proxy), có thể tắt CORS hoàn toàn.
 - Header được phép/hiển thị: cố định trong `src/bootstrap.ts` (`Authorization`, `Content-Type`, `Idempotency-Key`, `X-Requested-With`, `X-Request-Id`; hiển thị `X-Request-Id`, `Retry-After`, `Idempotent-Replayed`).
 
+### 1.7 Dữ liệu cá nhân và yêu cầu xóa tài khoản (Phase 20)
+- **Mass assignment:** `PATCH /me` và các `PUT` dùng schema zod `strict` với danh sách trường cho phép; `role`, `status`, `id`, `phone`, `passwordHash`, `phoneVerifiedAt`, mọi mốc thời gian bảo mật bị từ chối bằng 422 và có test. Đổi số điện thoại đã xác minh **không** có đường tắt (cần quy trình xác minh riêng, chưa có).
+- **Chủ thể** luôn là `principal.userId`; không có tham số định danh người khác. Đọc của người khác là Phase 21.
+- **Xóa tài khoản:** cần mật khẩu hiện tại (xác nhận gần đây); giao dịch duy nhất ghi yêu cầu + `deletion_pending` + thu hồi mọi phiên; token access/refresh cũ bị từ chối kể cả khi Redis mất dữ liệu (PostgreSQL là nguồn sự thật, BD-29). Chỉ *yêu cầu* và *ngắt truy cập* được triển khai; xóa thật, hủy yêu cầu, thời hạn lưu giữ và bản sao lưu chưa (BD-33).
+- **Đồng thuận:** sổ chỉ-thêm, theo mục đích, có phiên bản văn bản (BD-34). Văn bản version 0 là bản nháp, bị chặn khi cấp ở staging/production.
+- **Audit:** chi tiết chỉ chứa tên trường/mã/số lượng, không giá trị (`AuditService` từ chối khóa nhạy cảm). `GET /me/access-log` chỉ trả phép chiếu hẹp (BD-36). Phản hồi `/api/v1/*` đều `Cache-Control: no-store`.
+- **Chưa xác minh:** email được lưu **chưa xác minh** và dùng làm định danh đăng nhập thứ hai — một người dùng có thể "chiếm" một email chưa ai dùng; xác minh email thuộc phase sau. Lỗi 409 khi email đã tồn tại cho phép người đã đăng nhập dò email (giảm thiểu: cần tài khoản đã xác minh SĐT; chưa có rate limit riêng).
+
 ## 2. Rate limiting (Redis, sliding window)
 
 | Điểm | Giới hạn đề xuất |
@@ -99,6 +107,7 @@ sequenceDiagram
 | Nhập OTP | 5 lần / challenge (rồi hủy challenge) |
 | Đăng nhập thất bại (19.1, BD-30) | 5 / (tài khoản, IP) / 15 phút → khóa cặp đó 15 phút; 20 / tài khoản (mọi IP) / 60 phút → throttle tăng dần 5/15/30/60 phút; 30 / IP / 15 phút. SMS báo khóa ≤ 1/giờ. Đăng nhập OTP không bị throttle mật khẩu chặn |
 | Đổi mật khẩu sai | 5 / người dùng / 15 phút → 429; không khóa đăng nhập |
+| Xác nhận mật khẩu cho thao tác nguy hiểm (Phase 20: yêu cầu xóa tài khoản) | 5 sai / người dùng / 15 phút → 429 (`reauth_fail`, bucket riêng); audit `auth.reauth.failed` |
 | Refresh | 30 / phiên / phút |
 | API chung | 300 request / người dùng / phút; 60 / IP / phút cho endpoint công khai |
 | Ingestion | 60 lô / thiết bị / phút; lô ≤ 500 bản ghi, ≤ 1 MB |

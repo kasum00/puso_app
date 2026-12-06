@@ -132,6 +132,8 @@ Mỗi mục: **Trách nhiệm • Entities • Dependencies • Public interface
 - **Failure:** xóa tài khoản phải xử lý dữ liệu đã chia sẻ, báo cáo đã chia sẻ, thiết bị gán — quy trình hoãn 30 ngày **[CẦN XÁC NHẬN pháp lý]**.
 - **Testing:** không lộ PII qua `GET /me` của người khác (không tồn tại endpoint), PATCH chỉ trường cho phép.
 
+> **Đã triển khai ở Phase 20** (`backend/src/modules/{users,health-profile,consent,audit}`): `identity` = module `users` (`GET/PATCH /me`, `POST /me/deletion-request`; `Me`/`toMe` ở `common/identity`); `health-profile` (`GET/PUT /me/health-profile`, `GET/PUT /me/medical-history` — chỉ của chính chủ); `consent` (`GET /me/consents`, `PUT /me/consents/{purpose}`, `GET /me/consents/history`); phần **đọc** của `audit` = module `audit` (`GET /me/access-log`; `AuditService.record` vẫn ở `common/audit`). `UserDirectory` chưa cần nên chưa có. Module `users` chỉ phụ thuộc `auth` qua `AccountAccessService` (`confirmPassword`, `setAccountStatus`). Xem BD-33…BD-36.
+
 ### 4.3 `access` — Authorization & Sharing Permissions
 - **Trách nhiệm:** Policy Decision Point duy nhất; quản lý **grant** (chủ dữ liệu → người được cấp: người dùng hoặc cơ sở y tế; theo scope; có thời hạn; thu hồi ngay), preset (5 mức DOCX X.4), access request (người xem xin quyền), data request từ cơ sở y tế (màn 21a/70), tra chủ sở hữu tài nguyên (`resolveOwner`).
 - **Entities:** `AccessGrant`, `AccessRequest`, `ProviderDataRequest`, `AccessPreset` (hằng số trong mã, khớp `PRESETS` frontend).

@@ -145,3 +145,8 @@ Chi tiết, ma trận đóng phát hiện và số liệu kiểm thử: [`PHASE_
 - Workflow GitHub Actions **chưa chạy** (chưa push). Gitleaks/Trivy chạy cục bộ qua container — xem báo cáo.
 - Nhà cung cấp SMS thật, quy trình xóa tài khoản đầy đủ (Phase 20), phân quyền gia đình (Phase 21) chưa làm.
 - Chưa kiểm thử xâm nhập; không phải tuyên bố an toàn hay tuân thủ.
+
+
+## Phase 20 — Identity, Health Profile, Consent and Audit — 🟡 Xong cục bộ, chờ review
+
+Chi tiết, số liệu kiểm thử và ma trận tiêu chí: [`PHASE_20_REPORT.md`](PHASE_20_REPORT.md). Quyết định: BD-33…BD-36. CI GitHub chưa chạy (chưa push).

@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Unreleased — Phase 20: Identity, Health Profile, Consent and Audit
+
+### Thêm
+- `PATCH /me` (allowlist, onboarding), `GET/PUT /me/health-profile`, `GET/PUT /me/medical-history`, `GET /me/consents`, `PUT /me/consents/{purpose}`, `GET /me/consents/history`, `GET /me/access-log`, `POST /me/deletion-request` (cần mật khẩu; chỉ ghi nhận + ngắt truy cập).
+- Migration `20261205000000_identity_consent`, `20261205000100_medical_history_status`: `health_profiles`, `medical_history_items`, `consent_records` (chỉ-thêm), `deletion_requests`, `user_profiles.onboarding_completed_at`.
+- `AccountAccessService.confirmPassword`, hook giao dịch của `setAccountStatus`; `PHASE_20_REPORT.md`, BD-33…BD-36.
+
+### Thay đổi
+- `Me` có `onboardingCompletedAt`; `Me`/`toMe` chuyển sang `common/identity`; test migration có kịch bản nâng cấp từ Phase 19 và từ Phase 19.1.
+
 ## Unreleased — Phase 19.1: Backend Foundation and Authentication Hardening
 
 ### Thêm

@@ -180,6 +180,31 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 - `Dockerfile` có target `runtime` (mặc định, chỉ phụ thuộc production, không Prisma CLI/TypeScript) và `migrate` (Prisma CLI, chạy `migrate deploy` bằng role migrator).
 - `QUEUE_PREFIX` (mặc định `bull`) tách không gian khóa BullMQ: test dùng prefix riêng mỗi worker Jest và mỗi app; môi trường dùng chung Redis có thể tách nhau.
 
+## BD-33 — Vòng đời yêu cầu xóa tài khoản (Phase 20)
+- **Bốn trạng thái phải phân biệt:** (1) *đã yêu cầu xóa* — hàng `deletion_requests.status='pending'`; (2) *đã ngắt truy cập* — `users.status='deletion_pending'` và mọi phiên bị thu hồi; (3) *đang xử lý xóa dữ liệu*; (4) *đã xóa vĩnh viễn* (`users.deleted_at`, `status='deleted'`). **Phase 20 chỉ làm (1) và (2)**, trong **một** giao dịch (`AccountAccessService.setAccountStatus(..., inTransaction)`): hàng yêu cầu + đổi trạng thái + thu hồi phiên + audit + outbox cùng commit hoặc cùng hủy. (3) và (4) **chưa được triển khai**; API trả `status: "pending"` và `scheduledFor`, không bao giờ nói "đã xóa".
+- **Xác nhận gần đây:** phải gửi mật khẩu hiện tại (`currentPassword`); sai tối đa 5 lần/15 phút (`reauth_fail`, 429), có audit `auth.reauth.failed`; không khóa đăng nhập. Token bị đánh cắp một mình không đủ để yêu cầu xóa.
+- **Không dùng `Idempotency-Key`** cho endpoint này (khác thiết kế gốc, cờ `I`): kho idempotency lưu băm của body, mà body chứa mật khẩu — băm không có muối đó có thể bị dò ngoại tuyến. Trùng lặp được chặn bằng chỉ mục duy nhất một yêu cầu `pending` mỗi người (409) và bằng việc thu hồi phiên (401).
+- **Trì hoãn 30 ngày** lấy từ API_DESIGN §6.2 (đã duyệt), ghi ở `scheduled_for`. **Chưa có** worker xóa sau hạn, **chưa có** hủy yêu cầu (đăng nhập bị từ chối ở `deletion_pending`, BD-29; cần quy trình phục hồi riêng), **chưa** xử lý bản sao lưu và thời hạn lưu giữ pháp lý — xem câu hỏi mở 10. Không tuyên bố bản sao lưu đã bị xóa.
+
+## BD-34 — Sổ đồng thuận (Phase 20)
+- `consent_records` chỉ thêm (trigger chặn UPDATE/DELETE với **mọi** role, kể cả migrator; `puso_app` chỉ INSERT/SELECT). Trạng thái hiện tại = bản ghi mới nhất theo (người dùng, mục đích); hết hạn (`expires_at`) thì không còn tính là đã đồng ý.
+- Đồng thuận theo **mục đích** (6 mục đích của `consent_purposes`); không có "đồng ý chung". Mỗi quyết định ghi `purpose_version`; client phải gửi `textVersion` đúng phiên bản hiện hành, sai → 409 (người dùng không thể đồng ý với văn bản họ chưa thấy). Gửi lại cùng quyết định → không ghi thêm bản ghi (khóa tư vấn theo (user, purpose)); bản ghi dùng `clock_timestamp()` để thứ tự chặt chẽ.
+- **Rút đồng thuận** = ghi một quyết định `granted=false`; nó có nghĩa là *dừng xử lý theo mục đích đó từ thời điểm này*, **không** xóa dữ liệu đã có và không xóa bằng chứng đồng thuận cũ. Các module sau (Phase 21+) phải kiểm tra đồng thuận trước khi xử lý.
+- **Đồng thuận không thay thế phân quyền:** nó chỉ là một điều kiện đầu vào cho `AccessPolicy` của Phase 21 (consent + grant + quan hệ). Phase 20 không triển khai chia sẻ.
+- **Văn bản đồng thuận:** hiện là bản nháp **version 0** (`DRAFT — chờ văn bản đã được duyệt pháp lý`). Ở `staging`/`production`, **cấp** đồng thuận trên văn bản version 0 bị từ chối (409); rút luôn được phép. Văn bản thật là phụ thuộc bên ngoài (L1), chưa có.
+- `CONSENT_LOCKED` (rút đồng thuận bắt buộc cho thiết bị đang dùng) cần module `devices` (Phase 23): **chưa được kích hoạt**, không giả lập.
+- Các khung `source` phía máy chủ (`device_pairing`, `provider_request`) không nhận từ client.
+
+## BD-35 — Hồ sơ sức khỏe và tiền sử bệnh (Phase 20)
+- `health_profiles` chỉ chứa thuộc tính, không chứa số đo (cân nặng là số đo — Phase 22). Giá trị thiếu là `NULL`/`[]`, không bao giờ là giá trị mặc định "bình thường". `PUT` thay thế toàn bộ tập trường ghi được. Giới hạn chỉ là giới hạn kỹ thuật (chiều cao 50–250 cm, 1 chữ số thập phân).
+- `preferredProviderId` chỉ nhận `null` cho tới Phase 26 (chưa có danh bạ để kiểm chứng; không FK).
+- Tiền sử: client chỉ tạo được mục `self_reported`; `provider_verified` không do client đặt và không bị `PUT` chạm tới. `medical_history_status` phân biệt *chưa trả lời* (`not_provided`) với *khai rõ không có* (`none_known`) với *có mục* (`provided`) — màn 02e có lựa chọn "Không có bệnh lý nền", một danh sách rỗng không biểu diễn được điều đó. Mục khớp (nhóm + nhãn, không phân biệt hoa thường) được cập nhật tại chỗ để giữ `id` và `recorded_at`; mục bị bỏ là xóa mềm.
+- Bổ sung so với thiết kế: `GET /me/health-profile` và `GET /me/medical-history` (đọc lại của chính chủ). Thiết kế chỉ có `GET /members/{memberId}/...` thuộc Phase 21 và bị cấm mở sớm.
+
+## BD-36 — Nhật ký truy cập dữ liệu của tôi (Phase 20)
+- `GET /me/access-log` là một **phép chiếu hẹp** của `audit_logs`: chỉ bản ghi có `subject_user_id` = người gọi, do **người khác** thực hiện, có `action` thuộc không gian `data.*`, `outcome ∈ {allowed, denied}`. Sự kiện bảo mật (đăng nhập, đổi mật khẩu…), hành động của chính mình và sự kiện ẩn danh không hiện. Trường trả về cố định: `at, actorName, actorType, action, scope, outcome` — không có `ip_hash`, `request_id`, `client_label`, `resource_id`, `details`.
+- Quy ước cho các phase sau: mọi lần đọc dữ liệu của người khác phải ghi audit `data.<tài nguyên>.<hành động>` với `subject_user_id`. Hiện chưa có endpoint đọc chéo người dùng nào, nên danh sách thường rỗng — đó là trạng thái đúng, không phải lỗi.
+
 ## Câu hỏi mở cần chủ sản phẩm / chuyên gia trả lời
 1. BD-11 phạm vi ghi thay người thân.
 2. Preset mặc định khi chấp nhận lời mời (đề xuất: không cấp gì cho tới khi chủ dữ liệu chọn).
@@ -190,5 +215,6 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 7. Clinical owner cho quy tắc cảnh báo, insight, mô hình nguy cơ, nội dung chương trình, danh sách từ khóa khẩn cấp.
 8. Nhà cung cấp SMS, push, LLM, hosting (sau đánh giá pháp lý).
 9. Tài liệu phần cứng PUSO Watch (DEVICE_INTEGRATION §12) và BD-14.
-10. Quy trình xóa tài khoản và xử lý dữ liệu trong backup (pháp lý L1).
+10. Quy trình xóa tài khoản và xử lý dữ liệu trong backup (pháp lý L1). *Phase 20 chỉ ghi nhận yêu cầu và ngắt truy cập (BD-33); xóa thật, hủy yêu cầu, thời hạn lưu giữ và bản sao lưu vẫn mở.*
+12. Văn bản đồng thuận được duyệt pháp lý cho 6 mục đích (đang là bản nháp version 0, BD-34).
 11. Quy trình khôi phục khi mất số điện thoại.

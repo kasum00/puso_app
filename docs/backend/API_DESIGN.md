@@ -189,6 +189,8 @@ Ký hiệu: **Auth** `public` = không cần token (có rate limit), `user` = ac
 | POST | `/auth/recovery/complete` | Đặt mật khẩu mới bằng OTP; thu hồi mọi phiên | public | challenge recovery hợp lệ | RecoveryCompleteRequest | 204  | OTP_INVALID, OTP_EXPIRED, VALIDATION_FAILED | — | — | 02 (quên mật khẩu) |
 | PUT | `/me/password` | Đổi mật khẩu; thu hồi các phiên khác | user | chính user + mật khẩu hiện tại | ChangePasswordRequest | 204  | INVALID_CREDENTIALS, VALIDATION_FAILED, RATE_LIMITED (5 lần sai/15 phút — không khóa đăng nhập) | — | — | 21 |
 
+> **Phase 20 — khác biệt so với bảng thiết kế:** `POST /me/deletion-request` nhận body `{ currentPassword }` (xác nhận gần đây) và **không** dùng `Idempotency-Key` (BD-33); trả `DeletionRequest { id, status: 'pending', scheduledFor }` — chỉ là yêu cầu, chưa xóa dữ liệu. Thêm `GET /me/health-profile` và `GET /me/medical-history` (đọc lại của chính chủ; `MedicalHistory.declaration`). `PATCH /me` nhận `locale` `vi|en|vi-VN|en-US` (lưu `vi-VN`/`en-US`), `onboardingCompleted: true`. `PUT /me/consents/{purpose}` nhận thêm `source` tùy chọn (`onboarding|settings`). Lỗi 409 `CONFLICT` cho: email đã dùng, phiên bản văn bản đồng thuận đã đổi/chưa có văn bản duyệt, yêu cầu xóa trùng. `CONSENT_LOCKED` chưa phát sinh (cần Phase 23).
+
 > **Nguồn sự thật cho endpoint đã triển khai** là `openapi.yaml` (operation có `x-implemented: true`), được kiểm chứng bằng kiểm thử hợp đồng (BD-27). Bảng trên là tóm tắt; khi lệch, `openapi.yaml` + test thắng. `GET /me` (chỉ đọc) và `/healthz`, `/readyz` cũng đã triển khai.
 
 ### 6.2 `identity`

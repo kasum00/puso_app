@@ -103,6 +103,8 @@ export const RATE_LIMITS = {
   loginFailuresPerAccount: { name: 'login_fail_acct', limit: 20, windowMs: 60 * MIN },
   /** Wrong current password on PUT /me/password, per user. Separate from login: never locks login. */
   passwordChangeFailures: { name: 'pw_change_fail', limit: 5, windowMs: 15 * MIN },
+  /** Wrong password when confirming a destructive action (account deletion). Separate bucket from password change. */
+  reauthFailures: { name: 'reauth_fail', limit: 5, windowMs: 15 * MIN },
   refreshPerSession: { name: 'refresh_sid', limit: 30, windowMs: MIN },
   publicPerIp: { name: 'public_ip', limit: 60, windowMs: MIN },
   userPerMinute: { name: 'user', limit: 300, windowMs: MIN },

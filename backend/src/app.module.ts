@@ -19,6 +19,9 @@ import { SmsDispatcher } from './infra/sms/sms-queue'
 import { AuthModule } from './modules/auth'
 import { HealthController } from './modules/health/health.controller'
 import { UsersModule } from './modules/users'
+import { AuditReadModule } from './modules/audit'
+import { ConsentModule } from './modules/consent'
+import { HealthProfileModule } from './modules/health-profile'
 
 /** Test seams. Production wiring passes nothing. */
 export interface AppExtras {
@@ -62,7 +65,7 @@ export class AppModule {
   static forRoot(env: Env, extra: AppExtras = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule],
+      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule, HealthProfileModule, ConsentModule, AuditReadModule],
       controllers: [HealthController, ...(extra.controllers ?? [])],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },

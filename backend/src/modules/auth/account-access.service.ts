@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common'
 import { AuditService } from '../../common/audit/audit.service'
 import { SessionState } from '../../common/auth/session-state'
 import { AppError } from '../../common/errors/app-error'
+import { RATE_LIMITS, RateLimiter } from '../../common/rate-limit/rate-limiter'
 import { Clock } from '../../common/time/clock'
-import { PrismaService } from '../../infra/prisma/prisma.service'
+import { PrismaService, type Tx } from '../../infra/prisma/prisma.service'
+import { PasswordHasher } from './password'
 import type { RequestContext } from './request-context'
 import { reasonForStatus, SessionsService } from './sessions.service'
 
@@ -41,7 +43,28 @@ export class AccountAccessService {
     private readonly state: SessionState,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly limiter: RateLimiter,
+    private readonly passwords: PasswordHasher,
   ) {}
+
+  /**
+   * Recent-authentication check for destructive actions: the caller must prove knowledge of the
+   * current password. Wrong attempts are limited per user (5 / 15 min → 429) and audited; they never
+   * lock login.
+   */
+  async confirmPassword(userId: string, password: string, action: string, ctx: RequestContext = SYSTEM_CONTEXT): Promise<void> {
+    const rule = RATE_LIMITS.reauthFailures
+    const allowed = await this.limiter.peek(rule, userId)
+    if (!allowed.allowed) throw new AppError('RATE_LIMITED', undefined, { retryAfter: allowed.retryAfter })
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, status: true, passwordHash: true } })
+    if (!user || user.status !== 'active') throw new AppError('UNAUTHENTICATED')
+    if (!(await this.passwords.verify(user.passwordHash, password))) {
+      await this.limiter.hit(rule, userId)
+      await this.audit.record({ action: 'auth.reauth.failed', outcome: 'denied', actorType: 'user', actorUserId: userId, subjectUserId: userId, requestId: ctx.requestId, ipHash: ctx.ipHash, clientLabel: ctx.clientLabel, details: { reason: 'wrong_current_password', for: action } })
+      throw new AppError('INVALID_CREDENTIALS')
+    }
+    await this.limiter.reset(rule, userId)
+  }
 
   /** Ends every session of the user; their access tokens stop working immediately. */
   async revokeAllSessions(userId: string, reason: RevokeAllReason, ctx: RequestContext = SYSTEM_CONTEXT): Promise<number> {
@@ -51,9 +74,11 @@ export class AccountAccessService {
   /**
    * Changes the account status. Leaving `active` revokes every session in the same database
    * transaction as the status change (and marks them in Redis first), so no existing access or
-   * refresh token survives it. Returns the previous status.
+   * refresh token survives it. `inTransaction` runs in that same transaction (after the row lock,
+   * before the change) so related records commit or fail together with the status change.
+   * Returns the previous status.
    */
-  async setAccountStatus(userId: string, status: ManagedAccountStatus, actor: AccountActor, ctx: RequestContext = SYSTEM_CONTEXT): Promise<string> {
+  async setAccountStatus(userId: string, status: ManagedAccountStatus, actor: AccountActor, ctx: RequestContext = SYSTEM_CONTEXT, inTransaction?: (tx: Tx, previous: string) => Promise<void>): Promise<string> {
     if (actor.type !== 'system' && !actor.userId) throw new Error('actor.userId is required for admin and user actors')
     const now = this.clock.now()
     const pre = status === 'active' ? [] : (await this.prisma.authSession.findMany({ where: { userId, revokedAt: null }, select: { id: true } })).map((s) => s.id)
@@ -67,6 +92,7 @@ export class AccountAccessService {
         if (previous === 'pending_verification' || previous === 'deleted') {
           if (previous !== status) throw new AppError('INVALID_STATE_TRANSITION')
         }
+        if (inTransaction) await inTransaction(tx, previous)
         await tx.user.update({ where: { id: userId }, data: { status } })
         let revoked: string[] = []
         if (status !== 'active') {

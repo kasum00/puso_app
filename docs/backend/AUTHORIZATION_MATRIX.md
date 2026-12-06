@@ -75,6 +75,10 @@ Ký hiệu: ✅ cho phép • ❌403 `PERMISSION_DENIED` • ❌404 • 🔒 401
 | `POST /auth/register, /auth/login, /auth/otp/*` (gồm `/auth/otp/login/start` — 19.1), `/auth/recovery/*` | — | — | — | — | — | — | — | ✅ (rate limit) |
 | `POST /auth/refresh` | — | ✅ cookie | — | — | — | — | — | 🔒 nếu không cookie |
 | `GET/PATCH /me`, `PUT /me/password`, `POST /auth/logout`, `/me/consents*`, `/me/access-log`, `/auth/sessions*` | — | ✅ | — | — | — | — | — | 🔒 |
+| `GET/PUT /me/health-profile`, `GET/PUT /me/medical-history` (Phase 20) | — | ✅ chỉ của mình | — | — | — | — | — | 🔒 |
+| `POST /me/deletion-request` (Phase 20) | — | ✅ + mật khẩu hiện tại | — | — | — | — | — | 🔒 |
+
+> **Phase 20:** mọi endpoint `/me/*` lấy chủ thể từ access token đã xác minh; không có `memberId`/`userId` trong đường dẫn, query hay body (body `strict` → 422 nếu có). Không có endpoint `/members/{id}/...` nào được mở trước Phase 21 (404 trong test). Đồng thuận **không** thay thế phân quyền (BD-34).
 
 > **Phase 19.1:** endpoint public được đánh dấu `@Public()` trong mã; mọi route khác mặc định cần access token (guard toàn cục). Test `test/integration/contract.spec.ts` kiểm tra tập `@Public` khớp đúng các operation `security: []` trong `openapi.yaml` (thêm route public mà không khai báo → fail). Access token của tài khoản không còn `active` hoặc của phiên đã thu hồi bị từ chối ngay ở request kế tiếp (BD-29). Chưa có endpoint nào đọc dữ liệu của người dùng khác — module phân quyền là Phase 21 (audit H-3).
 | `GET /family/members` | summary/device/contact (redact) | ✅ (gồm chính mình) | ✅ trường theo scope | ✅ | ✅ chỉ tên + nhãn quan hệ, `status=restricted` | — (không xuất hiện) | — | 🔒 |

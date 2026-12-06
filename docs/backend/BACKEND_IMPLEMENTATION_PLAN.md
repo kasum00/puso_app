@@ -65,6 +65,7 @@
 - **Tiêu chí chấp nhận:** dữ liệu 02c–02f lưu và đọc lại đúng.
 - **Rủi ro:** yêu cầu pháp lý về đồng thuận (L1) có thể đổi mô hình purpose → giữ purpose là dữ liệu có version.
 - **DoD:** DoD chung.
+- **Kết quả (Phase 20, cục bộ):** `PHASE_20_REPORT.md`; BD-33…BD-36. Bổ sung `GET /me/health-profile`, `GET /me/medical-history`; yêu cầu xóa cần mật khẩu và chưa xóa dữ liệu; hủy yêu cầu và worker xóa **chưa** làm (chờ câu hỏi mở 10).
 
 ## Phase 21 — Access Control & Family
 - **Mục tiêu:** Policy Decision Point, quan hệ gia đình, grant/preset/request, data request.

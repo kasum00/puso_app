@@ -749,18 +749,38 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "409":
+          description: CONFLICT (email đã được dùng)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/deletion-request:
     post:
       tags:
       - identity
-      summary: Yêu cầu xóa tài khoản (hoãn 30 ngày)
+      summary: Yêu cầu xóa tài khoản (hoãn 30 ngày; cần mật khẩu hiện tại)
       operationId: postMeDeletionRequest
       description: '**Authorization:** chính user.
 
 
         **Screens:** 21'
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '202':
           description: Accepted
@@ -769,17 +789,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/DeletionRequest'
         '401':
-          description: UNAUTHENTICATED
+          description: UNAUTHENTICATED | SESSION_REVOKED | INVALID_CREDENTIALS (sai mật khẩu hiện tại)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '409':
           description: CONFLICT
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED (5 lần sai mật khẩu/15 phút)
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (giao dịch bị hủy toàn bộ; tài khoản không đổi)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeletionRequestBody"
   /members/{memberId}/health-profile:
     get:
       tags:
@@ -848,7 +896,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HealthProfile'
+                $ref: "#/components/schemas/HealthProfile"
         '401':
           description: UNAUTHENTICATED
           content:
@@ -861,6 +909,39 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "500":
+          description: INTERNAL
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+    get:
+      tags:
+      - health-profile
+      summary: Đọc thông tin nền của chính tôi
+      operationId: getMeHealthProfile
+      description: "**Authorization:** chính user. Bổ sung so với thiết kế: bản đọc lại của chính chủ (Phase 20); đọc dữ liệu người khác (`/members/{memberId}/...`) thuộc Phase 21."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthProfile"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/medical-history:
     get:
       tags:
@@ -929,7 +1010,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MedicalHistory'
+                $ref: "#/components/schemas/MedicalHistory"
         '401':
           description: UNAUTHENTICATED
           content:
@@ -942,6 +1023,39 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "500":
+          description: INTERNAL
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+    get:
+      tags:
+      - health-profile
+      summary: Đọc tiền sử tự khai của chính tôi
+      operationId: getMeMedicalHistory
+      description: "**Authorization:** chính user. Bổ sung so với thiết kế: bản đọc lại của chính chủ (Phase 20); đọc dữ liệu người khác (`/members/{memberId}/...`) thuộc Phase 21."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicalHistory"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/vitals/latest:
     get:
       tags:
@@ -2734,6 +2848,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "500":
+          description: INTERNAL
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/consents/{purpose}:
     put:
       tags:
@@ -2770,17 +2891,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '409':
-          description: CONSENT_LOCKED
+          description: CONFLICT (văn bản đã đổi phiên bản / chưa có văn bản được duyệt) | CONSENT_LOCKED (dành cho Phase 23)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
           description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "500":
+          description: INTERNAL
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/consents/history:
     get:
       tags:
@@ -2818,6 +2946,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/access-log:
     get:
       tags:
@@ -2867,6 +3008,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /alerts:
     get:
       tags:
@@ -6243,7 +6397,6 @@ components:
       - locale
     MePatch:
       type: object
-      additionalProperties: false
       properties:
         fullName:
           type: string
@@ -6252,11 +6405,13 @@ components:
         email:
           anyOf:
           - type: string
+            maxLength: 254
             format: email
-          - type: 'null'
+            pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+          - type: "null"
         birthDate:
           type: string
-          format: date
+          pattern: ^\d{4}-\d{2}-\d{2}$
         sex:
           type: string
           enum:
@@ -6265,11 +6420,15 @@ components:
           - other
         timeZone:
           type: string
+          minLength: 1
+          maxLength: 64
         locale:
           type: string
           enum:
           - vi
           - en
+          - vi-VN
+          - en-US
         usageRole:
           type: string
           enum:
@@ -6279,6 +6438,8 @@ components:
           - senior
         onboardingCompleted:
           type: boolean
+          const: true
+      additionalProperties: false
     DeletionRequest:
       type: object
       additionalProperties: false
@@ -6370,30 +6531,61 @@ components:
       - memberId
     HealthProfileUpdate:
       type: object
-      additionalProperties: false
       properties:
         heightCm:
-          type: number
-          minimum: 50
-          maximum: 250
+          anyOf:
+          - type: number
+            minimum: 50
+            maximum: 250
+          - type: "null"
         bloodType:
-          type: string
+          anyOf:
+          - type: string
+            enum:
+            - A+
+            - A-
+            - B+
+            - B-
+            - AB+
+            - AB-
+            - O+
+            - O-
+            - unknown
+          - type: "null"
         smoking:
-          type: string
+          anyOf:
+          - type: string
+            enum:
+            - never
+            - former
+            - current
+          - type: "null"
         alcohol:
-          type: string
+          anyOf:
+          - type: string
+            enum:
+            - none
+            - occasional
+            - regular
+          - type: "null"
         activityLevel:
-          type: string
+          anyOf:
+          - type: string
+            enum:
+            - low
+            - moderate
+            - high
+          - type: "null"
         goals:
+          maxItems: 10
           type: array
           items:
             type: string
+            minLength: 1
             maxLength: 80
         preferredProviderId:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
+          type: "null"
+      additionalProperties: false
     MedicalHistoryItem:
       type: object
       additionalProperties: false
@@ -6447,19 +6639,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Scope'
+        declaration:
+          type: string
+          enum:
+          - not_provided
+          - none_known
+          - provided
+          description: not_provided = chưa trả lời; none_known = khai rõ "không có"; provided = có mục.
       required:
       - memberId
       - items
       - redacted
+      - declaration
     MedicalHistoryUpdate:
       type: object
-      additionalProperties: false
       properties:
         items:
+          maxItems: 50
           type: array
           items:
             type: object
-            additionalProperties: false
             properties:
               category:
                 type: string
@@ -6471,18 +6670,23 @@ components:
                 - other
               label:
                 type: string
+                minLength: 1
                 maxLength: 120
               note:
                 type: string
                 maxLength: 500
               since:
                 type: string
-                format: date
+                pattern: ^\d{4}-\d{2}-\d{2}$
             required:
             - category
             - label
+            additionalProperties: false
+        noKnownConditions:
+          type: boolean
       required:
       - items
+      additionalProperties: false
     Measurement:
       type: object
       additionalProperties: false
@@ -7747,15 +7951,21 @@ components:
       - items
     ConsentUpdate:
       type: object
-      additionalProperties: false
       properties:
         granted:
           type: boolean
         textVersion:
           type: string
+          pattern: ^\d{1,6}$
+        source:
+          type: string
+          enum:
+          - onboarding
+          - settings
       required:
       - granted
       - textVersion
+      additionalProperties: false
     ConsentHistoryPage:
       type: object
       additionalProperties: false
@@ -9794,3 +10004,13 @@ components:
       required:
       - status
       - checks
+    DeletionRequestBody:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - currentPassword
+      additionalProperties: false

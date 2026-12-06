@@ -1,18 +1,36 @@
-import { Controller, Get } from '@nestjs/common'
-import { CurrentPrincipal, type Principal } from '../../common/auth/principal'
-import { AppError } from '../../common/errors/app-error'
-import { PrismaService } from '../../infra/prisma/prisma.service'
-import { toMe, type Me } from './me'
+import { Body, Controller, Get, HttpCode, Patch, Post, Req } from '@nestjs/common'
+import { CurrentPrincipal, type Principal, type RequestWithPrincipal } from '../../common/auth/principal'
+import { ZodValidationPipe } from '../../common/validation/zod.pipe'
+import { Inject } from '@nestjs/common'
+import { ENV, type Env } from '../../config/env'
+import { requestContext } from '../auth'
+import type { Me } from '../../common/identity/me'
+import { MeService, type DeletionRequestView } from './me.service'
+import { DeletionRequestSchema, MePatchSchema, type DeletionRequestBody, type MePatchBody } from './schemas'
 
-/** Phase 19 ships the read-only `GET /me` needed by login; profile editing arrives in Phase 20. */
+/** Identity endpoints. The subject is always the authenticated principal — never a client-supplied id. */
 @Controller('me')
 export class MeController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly me: MeService, @Inject(ENV) private readonly env: Env) {}
 
   @Get()
-  async me(@CurrentPrincipal() p: Principal): Promise<Me> {
-    const user = await this.prisma.user.findUnique({ where: { id: p.userId }, include: { profile: true } })
-    if (!user || user.status !== 'active') throw new AppError('UNAUTHENTICATED')
-    return toMe(user, user.profile)
+  get(@CurrentPrincipal() p: Principal): Promise<Me> {
+    return this.me.get(p.userId)
+  }
+
+  @Patch()
+  patch(@CurrentPrincipal() p: Principal, @Req() req: RequestWithPrincipal, @Body(new ZodValidationPipe(MePatchSchema)) body: MePatchBody): Promise<Me> {
+    return this.me.patch(p.userId, body, requestContext(req, this.env.LOG_HASH_PEPPER))
+  }
+
+  /**
+   * Requires the current password. Deliberately NOT `@Idempotent()`: the idempotency store keeps a hash
+   * of the request body, which here contains a password. Duplicates are handled by the unique pending
+   * request instead (409) and by session revocation (401).
+   * 202: the request is recorded and access ends; nothing is erased yet. */
+  @Post('deletion-request')
+  @HttpCode(202)
+  deletion(@CurrentPrincipal() p: Principal, @Req() req: RequestWithPrincipal, @Body(new ZodValidationPipe(DeletionRequestSchema)) body: DeletionRequestBody): Promise<DeletionRequestView> {
+    return this.me.requestDeletion(p.userId, body.currentPassword, requestContext(req, this.env.LOG_HASH_PEPPER))
   }
 }

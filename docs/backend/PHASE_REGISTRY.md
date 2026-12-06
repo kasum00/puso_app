@@ -23,8 +23,8 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 | 18 | Backend Foundation | 🟡 | `7322901` | 16–17 |
 | 19 | Authentication | 🟡 | `283570e` | 18 |
 | **19.1** | **Backend Foundation and Authentication Hardening** (chèn thêm) | 🟡 | commit "Phase 19.1" (xem `git log --grep "Phase 19.1"`) | 19, audit `PHASE_16_19_AUDIT.md` |
-| 20 | Identity, Consent, Audit | ⏳ — **chờ phê duyệt** | — | 19.1 |
-| 21 | Access Control & Family | ⏳ | — | 20 |
+| 20 | Identity, Consent, Audit | 🟡 | commit "Phase 20" (xem `git log --grep "Phase 20"`) | 19.1 |
+| 21 | Access Control & Family | ⏳ — **chờ phê duyệt** | — | 20 |
 | 22 | Health Data Core | ⏳ | — | 21 |
 | 23 | Devices & Ingestion thật | ⛔ (tài liệu phần cứng, BD-14) | — | 22 + EXT |
 | 24 | Alerts, Notifications, Emergency | ⏳ (kênh SMS/push: EXT) | — | 22 (23) |
@@ -68,9 +68,10 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 - **Chặn ngoài:** CI GitHub chưa chạy (cần quyền push); nhà cung cấp SMS (BD-26).
 
 ### Phase 20 — Identity, Consent, Audit
-- **Phạm vi (kế hoạch, giữ nguyên):** `identity`, `health-profile`, `consent`, `audit`: `/me` (PATCH), `/me/health-profile`, `/me/medical-history`, `/me/consents*`, `/me/access-log`; quy trình yêu cầu xóa tài khoản (`/me/deletion-request`) dựa trên `AccountAccessService.setAccountStatus('deletion_pending')` đã có ở 19.1.
-- **Tiêu chí chấp nhận:** dữ liệu 02c–02f lưu và đọc lại đúng; audit không sửa/xóa được; PATCH chỉ trường cho phép.
-- **Chặn ngoài:** văn bản đồng thuận thật (pháp lý L1); quy trình xóa dữ liệu trong backup (câu hỏi mở 10).
+- **Phạm vi (kế hoạch, giữ nguyên):** `identity`, `health-profile`, `consent`, `audit`: `/me` (PATCH), `/me/health-profile`, `/me/medical-history`, `/me/consents*`, `/me/access-log`; yêu cầu xóa tài khoản (`/me/deletion-request`) dựa trên `AccountAccessService.setAccountStatus('deletion_pending')`.
+- **Đã làm (cục bộ):** 10 operation (8 theo thiết kế + `GET /me/health-profile`, `GET /me/medical-history` bổ sung) với `x-implemented`; migration `20261205000000_identity_consent`, `20261205000100_medical_history_status`; sổ đồng thuận chỉ-thêm; yêu cầu xóa = ghi nhận + ngắt truy cập (xem BD-33). Báo cáo: `PHASE_20_REPORT.md`.
+- **Tiêu chí chấp nhận:** dữ liệu 02c–02f lưu và đọc lại đúng (trừ năm sinh/cân nặng — xem FRONTEND_API_MAPPING §3.2); audit không sửa/xóa được; PATCH chỉ trường cho phép.
+- **Chặn ngoài / chưa làm:** văn bản đồng thuận được duyệt (L1; hiện version 0); quy trình xóa thật + hủy yêu cầu + lưu giữ pháp lý + xóa trong backup (câu hỏi mở 10); xác minh email; CI GitHub chưa chạy.
 
 ### Phase 21 — Access Control & Family
 - **Phạm vi:** PDP `AccessPolicy`, quan hệ gia đình, grant/preset/request, data request (audit H-3).
@@ -116,5 +117,7 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 | Xác minh CI trên GitHub (H-1) | Khi được phép push | Không push khi chưa có ủy quyền |
 | Nhà cung cấp SMS thật | Khi có hợp đồng | BD-26; không tích hợp nhà cung cấp trả phí |
 | 20 cảnh báo moderate trong devDependencies (jest → glob/minimatch) | Phase 30 hoặc khi Jest phát hành bản vá | Chỉ ở công cụ test, không có trong image runtime |
-| Quy trình xóa tài khoản đầy đủ | Phase 20 | Yêu cầu 19.1 cấm làm |
+| Xóa dữ liệu thật sau 30 ngày, hủy yêu cầu xóa, xử lý bản sao lưu | Chờ quyết định pháp lý (câu hỏi mở 10); không sớm hơn Phase 31 | Phase 20 chỉ ghi nhận yêu cầu và ngắt truy cập (BD-33) |
+| Văn bản đồng thuận được duyệt | Khi có tài liệu pháp lý (L1) | Hiện version 0 = bản nháp, chặn khi cấp ở staging/production |
+| `CONSENT_LOCKED`, `preferredProviderId`, `weight` onboarding | Phase 23 / 26 / 22 | Cần devices, directory, health-data |
 | Thông báo cho người dùng khi phát hiện tái sử dụng refresh token (M-4) | Phase 24 | Cần module notifications; hiện có audit |

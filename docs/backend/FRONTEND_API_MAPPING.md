@@ -313,6 +313,31 @@ Backend xoay refresh token mỗi lần dùng và coi việc dùng lại token c�
 
 **Không có "grace period" cho token cũ.** Cho phép dùng lại refresh token vừa xoay trong N giây sẽ mở cửa sổ cho kẻ đánh cắp cookie dùng song song với nạn nhân mà không bị phát hiện (THREAT_MODEL, mục refresh). Chỉ xem xét lại khi có dữ liệu thực tế cho thấy lỗi đua giữa tab vẫn xảy ra sau khi đã làm 1–3, và phải kèm phân tích mối đe dọa mới.
 
+## 3.2 Ánh xạ onboarding và hồ sơ (Phase 20, đã có API; frontend vẫn dùng mock tới Phase 29)
+
+Trích từ `src/stores/onboarding.ts`, `HealthProfileSetup.tsx`, `MedicalHistory.tsx`, `InitialConsent.tsx`. Frontend **không** được sửa ở Phase 20; bảng dưới là yêu cầu cho Phase 29.
+
+| Màn | Dữ liệu frontend | API | Chuyển đổi bắt buộc | Ghi chú |
+|---|---|---|---|---|
+| 02c | `role: 'both' \| 'self' \| 'senior'` | `PATCH /me { usageRole }` | giữ nguyên giá trị (API còn nhận `caregiver`) | Chỉ là tùy chọn trải nghiệm, không phân quyền |
+| 02d | `sex: 'Nữ' \| 'Nam'` ("Giới tính sinh học") | `PATCH /me { sex }` | `Nữ`→`female`, `Nam`→`male` | `other` có sẵn nhưng UI chưa có; không suy ra giới tính từ nơi khác |
+| 02d | `birthYear` (chỉ **năm**) | `PATCH /me { birthDate }` | **Chưa khớp:** API cần ngày đầy đủ `YYYY-MM-DD`; frontend chỉ thu năm. Không được tự bịa `-01-01`. Cần đổi UI thu ngày sinh (hoặc quyết định sản phẩm về tuổi gần đúng) | Yêu cầu thay đổi frontend, ghi ở PHASE_20_REPORT §Hạn chế |
+| 02d | `height` (cm) | `PUT /me/health-profile { heightCm }` | số, 50–250, tối đa 1 chữ số thập phân (UI giới hạn 100–230, chặt hơn) | `PUT` thay toàn bộ: gửi lại mọi trường đã có |
+| 02d | `weight` (kg) | — | **Không lưu ở Phase 20**: cân nặng là số đo (`weight` metric) → `POST /members/me/measurements` ở Phase 22 | Giá trị onboarding sẽ ghi như số đo nhập tay |
+| 02d | `blood: 'O (Rh+)' … 'Chưa rõ'` | `PUT /me/health-profile { bloodType }` | `O (Rh+)`→`O+`, `A (Rh+)`→`A+`, `B (Rh+)`→`B+`, `AB (Rh+)`→`AB+`, `Chưa rõ`→`unknown` (hoặc bỏ trống = chưa trả lời); nhóm Rh âm có trong API nhưng UI chưa cho chọn | `unknown` ≠ không gửi |
+| 02e | `conditions: string[]` (5 nhãn + "Không có bệnh lý nền") | `PUT /me/medical-history { items, noKnownConditions }` | mỗi nhãn → `{ category: 'condition', label }`; "Không có bệnh lý nền" → `noKnownConditions: true` + `items` không có `condition` | Phân biệt "không có" với "chưa trả lời" (`declaration`) |
+| 02e | `note` (dị ứng thuốc / lưu ý khác) | cùng API | một mục `{ category: 'allergy' \| 'other', label: <tiêu đề ≤120>, note: <nội dung ≤500> }` | Luôn `self_reported`; UI đã ghi "chưa được cơ sở y tế xác minh" — đúng |
+| 02f | `consents.vitals` (bắt buộc) | `PUT /me/consents/device_data` | `{ granted, textVersion }` — `textVersion` lấy từ `GET /me/consents` (hiện `"0"` = bản nháp) | UI phải hiển thị văn bản đúng phiên bản; bản nháp chưa phải văn bản pháp lý |
+| 02f | `consents.ai` | `PUT /me/consents/ai_analysis` | như trên | |
+| 02f | `consents.sos` | `PUT /me/consents/emergency_location` | như trên | Tên nhãn UI ≠ mã mục đích |
+| 02f | "Đồng ý và hoàn tất hồ sơ" | `PATCH /me { onboardingCompleted: true }` | gọi **sau** các bước trên | `Me.onboardingCompletedAt` thay cho cờ cục bộ; chỉ đặt một lần, không hoàn tác |
+| 05, 20 | hồ sơ cá nhân | `GET /me`, `GET /me/health-profile`, `GET /me/medical-history` | `null` = chưa cung cấp (không hiển thị như giá trị bình thường); `goals` rỗng = chưa chọn | Hai `GET /me/...` là bổ sung Phase 20 (BD-35) |
+| 21 | Yêu cầu xóa tài khoản | `POST /me/deletion-request { currentPassword }` | phải hỏi lại mật khẩu; 401 `INVALID_CREDENTIALS` sai mật khẩu; 429 sau 5 lần sai; 409 đã có yêu cầu | **Sau 202 mọi token bị thu hồi** → UI phải đăng xuất ngay và nói rõ "đã ghi nhận yêu cầu, tài khoản đã khóa truy cập, dữ liệu chưa bị xóa"; đăng nhập lại sẽ bị từ chối; chưa có "hủy yêu cầu" |
+| 21a | Quản lý đồng thuận | `GET /me/consents`, `PUT /me/consents/{purpose}`, `GET /me/consents/history` | `granted:false` = **rút** (dừng xử lý từ giờ), không phải xóa dữ liệu; lịch sử giữ nguyên | Phiên bản văn bản đổi → 409, phải hiển thị lại |
+| 21b | Ai đã xem dữ liệu của tôi | `GET /me/access-log?from&to&cursor&limit` | `items[]: { at, actorName, actorType, action, scope, outcome }`; `scope` có thể `null`; `nextCursor` mờ đục | Rỗng cho tới khi Phase 21+ ghi `data.*`; rỗng là đúng, không hiển thị như lỗi |
+
+**Định dạng chung:** thời điểm ISO 8601 UTC; ngày `YYYY-MM-DD`; trường nullable luôn có mặt với giá trị `null` ở `GET`; trường `PATCH`/`PUT` không gửi = không đổi (`PATCH`) hoặc xóa (`PUT` hồ sơ/tiền sử). Mọi trường lạ → 422 (`strict`).
+
 ## 4. Thứ tự thay mock bằng API
 
 | Bước | Nhóm | Màn | Lý do thứ tự | Phase backend |

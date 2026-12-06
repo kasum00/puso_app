@@ -66,6 +66,13 @@
 | T38 | **Lộ OTP qua hàng đợi/log** | I | Người đọc được Redis/BullMQ thấy mã OTP và SĐT | (19.1, BD-28) job không có SĐT; mã niêm phong AES-256-GCM (khóa HKDF từ pepper, AAD = challengeId); job xóa khi xong; mã chỉ in log ở `development` | Thấp (kẻ có cả Redis lẫn pepper vẫn mở được — pepper nằm trong secret store) | 19.1 |
 | T39 | **Tài khoản bị tạm ngưng vẫn dùng token cũ** | E | Tạm ngưng/xóa tài khoản nhưng access token 10 phút còn hiệu lực | (19.1) `setAccountStatus` thu hồi mọi phiên trong cùng transaction; guard kiểm tra `users.status` khi hỏi DB; OTP login không bỏ qua tạm ngưng (403 sau khi mã đúng) | Thấp | 19.1 |
 | T40 | **Đặc tả API lệch với mã (inventory)** | I | Endpoint ẩn hoặc public ngoài ý muốn | (19.1, BD-27) test route ↔ spec hai chiều, `@Public` ↔ `security: []`, validate mọi trao đổi integration | Thấp | 19.1 |
+| T41 | **Mass assignment trên hồ sơ** | E | PATCH/PUT kèm `role`, `status`, `userId`, `phoneVerifiedAt` | (Phase 20) schema `strict` + allowlist; test 11 payload bị 422 và DB không đổi | Thấp | 20 |
+| T42 | **Yêu cầu xóa tài khoản trái phép** | T/D | Kẻ có access token đánh cắp xóa tài khoản | (Phase 20, BD-33) cần mật khẩu hiện tại; sai 5 lần → 429 + audit; giao dịch duy nhất; hiệu lực chỉ là ngắt truy cập, chưa xóa dữ liệu | Trung bình | 20 |
+| T43 | **Giả mạo/ghi đè bằng chứng đồng thuận** | R/T | Sửa hoặc xóa bản ghi đồng thuận để chối bỏ | (Phase 20, BD-34) trigger chặn UPDATE/DELETE cho mọi role; test cả `puso_app` và migrator; bản ghi lưu phiên bản văn bản | Thấp | 20 |
+| T44 | **Đồng thuận trên văn bản chưa duyệt** | R | Ghi nhận đồng ý với văn bản nháp như thật | (Phase 20) version 0 bị từ chối khi cấp ở staging/production; `textVersion` phải khớp; phụ thuộc pháp lý L1 vẫn mở | Trung bình | 20 |
+| T45 | **Lộ nhật ký nội bộ qua `/me/access-log`** | I | Trả IP, request id, chi tiết, sự kiện bảo mật của người khác | (Phase 20, BD-36) phép chiếu cố định 6 trường, chỉ `data.*` của người khác; test không lộ trường ẩn | Thấp | 20 |
+| T46 | **Đua giữa yêu cầu xóa và refresh/yêu cầu song song** | E | Refresh đồng thời để giữ phiên sống; hai yêu cầu xóa | (Phase 20) khóa hàng `users` + chỉ mục duy nhất yêu cầu `pending`; test song song: đúng một yêu cầu, không còn phiên chưa thu hồi | Thấp | 20 |
+| T47 | **Mật khẩu lọt vào kho idempotency** | I | Băm body chứa mật khẩu lưu trong `idempotency_keys` | (Phase 20) endpoint xóa tài khoản không dùng `Idempotency-Key` | Thấp | 20 |
 
 > **Grace period cho refresh token: không áp dụng.** Cho phép token vừa xoay dùng lại trong N giây sẽ làm T03 (kẻ lấy cắp cookie dùng song song) không bị reuse detection phát hiện trong cửa sổ đó. Lỗi đua giữa các tab được xử lý phía client (FRONTEND_API_MAPPING §3.1).
 

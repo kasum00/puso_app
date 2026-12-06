@@ -241,6 +241,13 @@ Liên kết ra ngoài miền: `doctors`, `healthcare_providers`, `users` (xem §
 
 ```mermaid
 erDiagram
+  deletion_requests {
+    uuid id PK
+    uuid user_id FK
+    text status "pending|cancelled|completed"
+    timestamptz requested_at
+    timestamptz scheduled_for "Phase 20: chỉ ghi nhận yêu cầu"
+  }
   health_profiles {
     uuid user_id PK,FK
     numeric height_cm "nullable"
@@ -248,8 +255,9 @@ erDiagram
     text smoking "nullable"
     text alcohol "nullable"
     text activity_level "nullable"
-    smallint activity_goal_min "nullable"
-    uuid preferred_provider_id FK "nullable"
+    text_array goals
+    text medical_history_status "none_known|provided, NULL = chưa trả lời"
+    uuid preferred_provider_id "nullable, chưa FK (Phase 26)"
     timestamptz updated_at
   }
   medical_history_items {
@@ -257,10 +265,9 @@ erDiagram
     uuid user_id FK
     text category
     text label
-    text code_system "nullable"
-    text code "nullable"
     text note "nullable"
-    text source
+    date since "nullable"
+    text source "self_reported|provider_verified"
     timestamptz recorded_at
     timestamptz deleted_at "nullable"
   }
@@ -865,6 +872,7 @@ erDiagram
   users ||--o{ family_invitations : "inviter_user_id/accepted_by"
   users ||--o{ care_tasks : "subject_user_id/created_by/assignee_user_id/completed_by"
   users ||--o{ health_profiles : "user_id"
+  users ||--o{ deletion_requests : "user_id"
   users ||--o{ medical_history_items : "user_id"
   users ||--o{ health_measurements : "subject_user_id/created_by"
   users ||--o{ measurement_revisions : "changed_by"

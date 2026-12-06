@@ -11,6 +11,8 @@ export interface Me {
   birthDate: string | null
   sex: 'male' | 'female' | 'other' | null
   usageRole: 'self' | 'caregiver' | 'both' | 'senior' | null
+  /** First time onboarding was completed; null until then. */
+  onboardingCompletedAt: string | null
 }
 
 export function toMe(user: User, profile: UserProfile | null): Me {
@@ -25,5 +27,6 @@ export function toMe(user: User, profile: UserProfile | null): Me {
     birthDate: profile?.birthDate ? profile.birthDate.toISOString().slice(0, 10) : null,
     sex: sex === 'male' || sex === 'female' || sex === 'other' ? sex : null,
     usageRole: (profile?.usageRole as Me['usageRole']) ?? null,
+    onboardingCompletedAt: profile?.onboardingCompletedAt ? profile.onboardingCompletedAt.toISOString() : null,
   }
 }
