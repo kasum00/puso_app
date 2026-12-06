@@ -10,8 +10,8 @@ import { AuthService, type LoginResult } from './auth.service'
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './cookie'
 import { requestContext } from './request-context'
 import {
-  ChangePasswordSchema, LoginSchema, OtpResendSchema, OtpVerifySchema, RecoveryCompleteSchema, RecoveryStartSchema, RegisterSchema,
-  type ChangePasswordBody, type LoginBody, type OtpResendBody, type OtpVerifyBody, type RecoveryCompleteBody, type RecoveryStartBody, type RegisterBody,
+  ChangePasswordSchema, LoginSchema, OtpLoginStartSchema, OtpResendSchema, OtpVerifySchema, RecoveryCompleteSchema, RecoveryStartSchema, RegisterSchema,
+  type ChangePasswordBody, type LoginBody, type OtpLoginStartBody, type OtpResendBody, type OtpVerifyBody, type RecoveryCompleteBody, type RecoveryStartBody, type RegisterBody,
 } from './schemas'
 import { SessionsService } from './sessions.service'
 
@@ -51,7 +51,7 @@ export class AuthController {
   async verify(@Req() req: RequestWithPrincipal, @Res({ passthrough: true }) res: Response, @Body(new ZodValidationPipe(OtpVerifySchema)) body: OtpVerifyBody) {
     const ctx = this.ctx(req)
     await this.auth.enforcePublicLimit(ctx)
-    return this.respondWithSession(res, await this.auth.verifyRegistration(body, ctx))
+    return this.respondWithSession(res, await this.auth.verifyOtp(body, ctx))
   }
 
   @Public()
@@ -61,6 +61,16 @@ export class AuthController {
     const ctx = this.ctx(req)
     await this.auth.enforcePublicLimit(ctx)
     return this.auth.resend(body, ctx)
+  }
+
+  /** "Đăng nhập bằng OTP": always 202 with a challenge; the code is sent only to an account that can log in. */
+  @Public()
+  @Post('otp/login/start')
+  @HttpCode(202)
+  async otpLoginStart(@Req() req: RequestWithPrincipal, @Body(new ZodValidationPipe(OtpLoginStartSchema)) body: OtpLoginStartBody) {
+    const ctx = this.ctx(req)
+    await this.auth.enforcePublicLimit(ctx)
+    return this.auth.startOtpLogin(body, ctx)
   }
 
   @Public()

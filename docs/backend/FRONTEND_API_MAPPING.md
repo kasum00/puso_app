@@ -24,6 +24,7 @@ Ký hiệu: **R** bắt buộc cho MVP • **O** tùy chọn • **S** dùng chu
 |---|---|---|---|---|---|---|---|
 | **01** | Chào mừng | `/welcome` | — | — | (tĩnh) | — | L |
 | **02** | Đăng nhập | `/login` | `auth.login` | auth | `POST /auth/login` | users, auth_sessions, refresh_tokens | R |
+|  |  |  | `(mới)` | auth | `POST /auth/otp/login/start` → `POST /auth/otp/verify` (19.1) | otp_challenges, auth_sessions | R+X |
 |  |  |  | `(mới)` | — | `POST /auth/recovery/start` | — | O |
 | **02a** | Đăng ký tài khoản | `/register` | `auth.register` | auth | `POST /auth/register` | users, otp_challenges | R+X |
 | **02b** | Xác thực OTP | `/register/otp` | `auth.verifyOtp` | auth | `POST /auth/otp/verify` | otp_challenges, auth_sessions | R+X |
@@ -292,9 +293,25 @@ Ký hiệu: **R** bắt buộc cho MVP • **O** tùy chọn • **S** dùng chu
 | C9 | 15e | Lịch đặt xong là "đã xác nhận" | Trạng thái `pending` cho tới khi cơ sở xác nhận (EXT) | Không giả lập thành công |
 | C10 | 07, 07a, 05 | Điểm nguy cơ seed | `status: not_available` cho tới khi có model được thẩm định; UI hiện trạng thái trống đã có | Không tự tạo thuật toán lâm sàng |
 | C11 | 15, 15b, 15c | Rating seed | `rating: null` → ẩn sao | Không có nguồn thật |
-| C12 | 02a | Mật khẩu ≥ 6 | ≥ 8 + kiểm tra mật khẩu phổ biến | SECURITY §1.1 |
+| C12 | 02, 02a | Mật khẩu ≥ 6 (`utils/validation.ts`, mock `auth.login`) | ≥ 8 + kiểm tra mật khẩu phổ biến (server trả 422 nếu < 8) | SECURITY §1.1 |
+| C15 | 02 → 02b | Link "Đăng nhập bằng OTP" mở `/register/otp` (màn xác thực của đăng ký); `verifyOtp(code)` không có `challengeId` | `POST /auth/otp/login/start {phone}` → lưu `challengeId` (bộ nhớ/route state, không localStorage) → `POST /auth/otp/verify {challengeId, code}` → TokenResponse. Interface `AuthService.verifyOtp` cần thêm `challengeId`; SĐT chuẩn hóa E.164 trước khi gửi (`0912…` → `+84912…`) | M-6; một màn OTP phục vụ cả đăng ký và đăng nhập |
+| C16 | 02, 02b | Lỗi chung | Phân biệt: 401 `INVALID_CREDENTIALS`; 423 `ACCOUNT_LOCKED` + `Retry-After` → gợi ý "Đăng nhập bằng OTP"; 403 `FORBIDDEN` (tài khoản tạm ngưng) → thông báo liên hệ hỗ trợ, không cho thử lại; 202 của `otp/login/start` **không** có nghĩa là SMS đã tới (BD-24) | BD-29, BD-30 |
 | C13 | 19, 19a, 19b | Kết nối/hiệu chuẩn/cập nhật firmware giả lập | Thao tác BLE chạy trên app (EXT); backend chỉ nhận báo cáo kết quả | DEVICE_INTEGRATION |
 | C14 | toàn app | Nhãn thời gian dựng sẵn | ISO + adapter định dạng | §1 |
+
+## 3.1 Yêu cầu bắt buộc với refresh token (Phase 19.1, audit M-5)
+
+Backend xoay refresh token mỗi lần dùng và coi việc dùng lại token cũ là đánh cắp (thu hồi cả phiên — `SESSION_REVOKED`). Vì vậy `apiClient` **phải**:
+
+1. **Single-flight trong một tab:** chỉ có tối đa một `POST /auth/refresh` đang chạy; mọi request nhận 401 `UNAUTHENTICATED` chờ chung promise đó rồi thử lại **một lần** với access token mới.
+2. **Đồng bộ giữa các tab:** cookie refresh dùng chung cho mọi tab. Dùng Web Locks API (`navigator.locks.request('puso-refresh', …)`) để chỉ một tab refresh tại một thời điểm; tab nhận được access token mới phát qua `BroadcastChannel('puso-auth')` để các tab khác dùng luôn (access token chỉ nằm trong bộ nhớ, không localStorage). Trình duyệt không có Web Locks: fallback BroadcastChannel + chờ ngẫu nhiên ngắn, chấp nhận rủi ro nhỏ phải đăng nhập lại.
+3. **Không refresh chủ động song song:** nếu refresh trước khi hết hạn (khuyến nghị ~60 s trước `exp`), cũng đi qua cùng lock ở bước 2.
+4. **`401 SESSION_REVOKED` (ở bất kỳ endpoint nào, kể cả refresh) → đăng xuất cục bộ ngay:** xóa access token, `queryClient.clear()`, xóa dữ liệu chat, phát `logout` qua BroadcastChannel, chuyển `/welcome`. Không thử refresh lại.
+5. **Đăng xuất đồng bộ:** `POST /auth/logout` ở một tab → phát `logout` để mọi tab xóa trạng thái.
+6. **Thử lại an toàn:** chỉ tự thử lại sau refresh với request idempotent (GET, PUT, DELETE) hoặc request có `Idempotency-Key`; POST không có key thì báo lỗi cho người dùng thay vì gửi lại ngầm.
+7. **403 `FORBIDDEN` khi refresh** (thiếu `X-Requested-With: puso`/Origin sai) là lỗi cấu hình client, không phải hết phiên.
+
+**Không có "grace period" cho token cũ.** Cho phép dùng lại refresh token vừa xoay trong N giây sẽ mở cửa sổ cho kẻ đánh cắp cookie dùng song song với nạn nhân mà không bị phát hiện (THREAT_MODEL, mục refresh). Chỉ xem xét lại khi có dữ liệu thực tế cho thấy lỗi đua giữa tab vẫn xảy ra sau khi đã làm 1–3, và phải kèm phân tích mối đe dọa mới.
 
 ## 4. Thứ tự thay mock bằng API
 

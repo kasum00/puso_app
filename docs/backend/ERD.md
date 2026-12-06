@@ -2,6 +2,7 @@
 
 > **Sinh tự động** từ DDL trong `DATABASE_DESIGN.md` (nguồn sự thật duy nhất) bằng script phân tích `CREATE TABLE`; không sửa tay. 64 bảng, chia 6 sơ đồ theo miền + 1 sơ đồ tổng quan quan hệ liên miền.
 > Ký hiệu: `PK` khóa chính, `FK` khóa ngoại, `"nullable"` cột cho phép NULL. Kiểu Mermaid: `numeric(10,3)` → `numeric`, `text[]` → `text_arr`. Quan hệ `||--o{` = FK NOT NULL, `|o--o{` = FK nullable, `||--o|` = 1–1 (PK là FK).
+> Phase 19.1: ERD được cập nhật theo DDL đã đồng bộ (cột `users.email` là `text`). Giá trị hợp lệ của `users.status`, `auth_sessions.revoke_reason`, `otp_challenges.delivery_status` và danh sách index: DATABASE_DESIGN §3.1.
 > `audit_logs`, `idempotency_keys`, `outbox_events` cố ý không có FK (log phải tồn tại độc lập với vòng đời bản ghi nghiệp vụ).
 
 ## 1. Identity, Auth, Consent, Audit
@@ -11,7 +12,7 @@ erDiagram
   users {
     uuid id PK
     text phone_e164
-    citext email "nullable"
+    text email "nullable"
     text password_hash "nullable"
     timestamptz phone_verified_at "nullable"
     text status

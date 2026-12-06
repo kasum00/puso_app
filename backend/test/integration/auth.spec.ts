@@ -5,7 +5,7 @@ import { Redis } from 'ioredis'
 import request from 'supertest'
 import { AccessTokenService } from '../../src/common/auth/jwt'
 import { sha256Hex } from '../../src/common/crypto/hashing'
-import { CapturingSmsSender, startTestApp } from './helpers'
+import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
 
 /**
  * Phase 19 security tests against real Postgres + Redis (SECURITY_ARCHITECTURE §1–2).
@@ -25,7 +25,7 @@ const XRW = { 'X-Requested-With': 'puso' }
 const phone = () => `+849${String(randomInt(0, 100_000_000)).padStart(8, '0')}`
 
 beforeAll(async () => {
-  app = await startTestApp({ smsSender: sms })
+  app = await startTestApp({ sms })
   http = app.getHttpServer()
 })
 afterAll(async () => {
@@ -34,7 +34,8 @@ afterAll(async () => {
   redis.disconnect()
 })
 beforeEach(async () => {
-  await redis.flushdb()
+  await sms.settled()
+  await resetRedis(redis)
   sms.clear()
 })
 
@@ -53,7 +54,7 @@ async function register(p = phone(), password = PASSWORD) {
 /** Registers and verifies; returns tokens of the first session. */
 async function signUp(p = phone()) {
   const { challengeId } = await register(p)
-  const res = await request(http).post('/api/v1/auth/otp/verify').send({ challengeId, code: sms.lastCodeFor(p) }).expect(200)
+  const res = await request(http).post('/api/v1/auth/otp/verify').send({ challengeId, code: await sms.codeFor(p) }).expect(200)
   return { phone: p, access: res.body.accessToken as string, refresh: refreshCookieFrom(res), userId: res.body.user.id as string, res }
 }
 
@@ -75,7 +76,7 @@ describe('registration + OTP', () => {
     const { phone: p, challengeId, res } = await register()
     expect(Object.keys(res.body).sort()).toEqual(['challengeId', 'expiresAt', 'resendAfter'])
     expect(res.headers['set-cookie']).toBeUndefined()
-    const code = sms.lastCodeFor(p)
+    const code = await sms.codeFor(p)
     expect(code).toMatch(/^\d{6}$/)
     const row = await db.otpChallenge.findUniqueOrThrow({ where: { id: challengeId } })
     expect(row.codeHash).not.toContain(code)
@@ -87,11 +88,14 @@ describe('registration + OTP', () => {
     expect(user.passwordHash?.startsWith('$argon2id$')).toBe(true)
   })
 
-  it('records a failed SMS as delivery_failed (not as sent) and still answers 202', async () => {
-    sms.failNext = true
+  it('records a failed SMS as delivery_failed (not as sent) after the last retry, and still answers 202', async () => {
+    sms.failNext = 3
     const { challengeId } = await register()
+    await sms.settled()
     const row = await db.otpChallenge.findUniqueOrThrow({ where: { id: challengeId } })
     expect(row.deliveryStatus).toBe('delivery_failed')
+    expect(sms.calls).toHaveLength(3)
+    expect(sms.sent).toHaveLength(0)
   })
 
   it('verify → TokenResponse + __Host- refresh cookie with strict flags; account active; audited', async () => {
@@ -110,7 +114,7 @@ describe('registration + OTP', () => {
   it('a consumed challenge cannot be used again', async () => {
     const p = phone()
     const { challengeId } = await register(p)
-    const code = sms.lastCodeFor(p)
+    const code = await sms.codeFor(p)
     await request(http).post('/api/v1/auth/otp/verify').send({ challengeId, code }).expect(200)
     const again = await request(http).post('/api/v1/auth/otp/verify').send({ challengeId, code }).expect(400)
     expect(again.body.code).toBe('OTP_INVALID')
@@ -119,15 +123,17 @@ describe('registration + OTP', () => {
   it('expired OTP → 410 OTP_EXPIRED', async () => {
     const p = phone()
     const { challengeId } = await register(p)
+    // Let delivery finish first: a challenge that expires before the worker runs is (correctly) never sent.
+    const code = await sms.codeFor(p)
     await db.otpChallenge.update({ where: { id: challengeId }, data: { expiresAt: new Date(Date.now() - 1000) } })
-    const res = await request(http).post('/api/v1/auth/otp/verify').send({ challengeId, code: sms.lastCodeFor(p) }).expect(410)
+    const res = await request(http).post('/api/v1/auth/otp/verify').send({ challengeId, code }).expect(410)
     expect(res.body.code).toBe('OTP_EXPIRED')
   })
 
   it('5 wrong codes kill the challenge — even the right code is refused afterwards', async () => {
     const p = phone()
     const { challengeId } = await register(p)
-    const right = sms.lastCodeFor(p)
+    const right = await sms.codeFor(p)
     const wrong = right === '000000' ? '111111' : '000000'
     const codes: string[] = []
     for (let i = 0; i < 5; i++) codes.push((await request(http).post('/api/v1/auth/otp/verify').send({ challengeId, code: wrong })).body.code)
@@ -141,7 +147,7 @@ describe('registration + OTP', () => {
   it('concurrent guesses cannot exceed 5 counted attempts', async () => {
     const p = phone()
     const { challengeId } = await register(p)
-    const wrong = sms.lastCodeFor(p) === '000000' ? '111111' : '000000'
+    const wrong = await sms.codeFor(p) === '000000' ? '111111' : '000000'
     await Promise.all(Array.from({ length: 12 }, () => request(http).post('/api/v1/auth/otp/verify').send({ challengeId, code: wrong })))
     expect((await db.otpChallenge.findUniqueOrThrow({ where: { id: challengeId } })).attempts).toBe(5)
   })
@@ -155,7 +161,7 @@ describe('registration + OTP', () => {
     await db.otpChallenge.update({ where: { id: challengeId }, data: { createdAt: new Date(Date.now() - 61_000) } })
     const res = await request(http).post('/api/v1/auth/otp/resend').send({ challengeId }).expect(202)
     expect(res.body.challengeId).not.toBe(challengeId)
-    const code = sms.lastCodeFor(p)
+    const code = await sms.codeFor(p)
     await request(http).post('/api/v1/auth/otp/verify').send({ challengeId, code }).expect(400)
     await request(http).post('/api/v1/auth/otp/verify').send({ challengeId: res.body.challengeId, code }).expect(200)
   })
@@ -163,7 +169,7 @@ describe('registration + OTP', () => {
   it('re-registering an unverified number retires the earlier challenge (no takeover via a stale code)', async () => {
     const p = phone()
     const first = await register(p)
-    const firstCode = sms.lastCodeFor(p)
+    const firstCode = await sms.codeFor(p)
     await register(p, NEW_PASSWORD)
     const res = await request(http).post('/api/v1/auth/otp/verify').send({ challengeId: first.challengeId, code: firstCode }).expect(400)
     expect(res.body.code).toBe('OTP_INVALID')
@@ -194,6 +200,7 @@ describe('no account enumeration', () => {
     const a = await request(http).post('/api/v1/auth/register').send({ fullName: 'X', phone: existing.phone, password: PASSWORD })
     const b = await request(http).post('/api/v1/auth/register').send({ fullName: 'X', phone: phone(), password: PASSWORD })
     expect(strip(a)).toEqual(strip(b))
+    await sms.settled()
     const notice = sms.sent.find((s) => s.phone === existing.phone)
     expect(notice?.message).toEqual({ kind: 'account_exists' })
     for (const code of ['000000', '123456']) {
@@ -207,7 +214,7 @@ describe('no account enumeration', () => {
   it('register: similar response time for new vs existing numbers', async () => {
     const existing = await signUp()
     const time = async (p: string) => {
-      await redis.flushdb()
+      await resetRedis(redis)
       const t = process.hrtime.bigint()
       await request(http).post('/api/v1/auth/register').send({ fullName: 'X', phone: p, password: PASSWORD }).expect(202)
       return Number(process.hrtime.bigint() - t) / 1e6
@@ -233,7 +240,7 @@ describe('no account enumeration', () => {
     expect(unknown.body.detail).toBe(wrong.body.detail)
 
     const time = async (p: string) => {
-      await redis.flushdb()
+      await resetRedis(redis)
       const t = process.hrtime.bigint()
       await login(p, 'not the password at all')
       return Number(process.hrtime.bigint() - t) / 1e6
@@ -264,6 +271,7 @@ describe('no account enumeration', () => {
     const b = await request(http).post('/api/v1/auth/recovery/start').send({ phone: unknownPhone })
     expect(strip(a)).toEqual(strip(b))
     expect(a.status).toBe(202)
+    await sms.settled()
     expect(sms.sent.map((s) => s.phone)).toEqual([u.phone])
     const decoy = await db.otpChallenge.findUniqueOrThrow({ where: { id: b.body.challengeId } })
     expect(decoy.deliveryStatus).toBe('suppressed')
@@ -289,11 +297,11 @@ describe('login, lockout and rate limits', () => {
 
   it('rejects an expired access token', async () => {
     const u = await signUp()
-    const { token } = app.get(AccessTokenService).sign({ userId: u.userId, sessionId: (await db.authSession.findFirstOrThrow({ where: { userId: u.userId } })).id, role: 'user' }, new Date(Date.now() - 11 * 60_000))
+    const { token } = await app.get(AccessTokenService).sign({ userId: u.userId, sessionId: (await db.authSession.findFirstOrThrow({ where: { userId: u.userId } })).id, role: 'user' }, new Date(Date.now() - 11 * 60_000))
     await request(http).get('/api/v1/me').set(bearer(token)).expect(401)
   })
 
-  it('locks the account for 15 min after 5 failures (even for the right password) and notifies the owner', async () => {
+  it('locks the (account, IP) pair for 15 min after 5 failures (even for the right password) and notifies the owner', async () => {
     const u = await signUp()
     sms.clear()
     for (let i = 0; i < 5; i++) expect((await login(u.phone, 'wrong password!')).body.code).toBe('INVALID_CREDENTIALS')
@@ -301,6 +309,7 @@ describe('login, lockout and rate limits', () => {
     expect(locked.status).toBe(423)
     expect(locked.body.code).toBe('ACCOUNT_LOCKED')
     expect(Number(locked.headers['retry-after'])).toBeGreaterThan(14 * 60)
+    await sms.settled()
     expect(sms.sent).toEqual([{ phone: u.phone, message: { kind: 'account_locked', minutes: 15 } }])
     expect(await db.auditLog.count({ where: { action: 'auth.login.locked', subjectUserId: u.userId } })).toBe(1)
   })
@@ -438,9 +447,10 @@ describe('password recovery and change', () => {
   it('recovery: OTP → new password; every session revoked; old password stops working', async () => {
     const u = await signUp()
     const start = await request(http).post('/api/v1/auth/recovery/start').send({ phone: u.phone }).expect(202)
+    const code = await sms.codeFor(u.phone)
     await request(http)
       .post('/api/v1/auth/recovery/complete')
-      .send({ challengeId: start.body.challengeId, code: sms.lastCodeFor(u.phone), newPassword: NEW_PASSWORD })
+      .send({ challengeId: start.body.challengeId, code, newPassword: NEW_PASSWORD })
       .expect(204)
     await request(http).get('/api/v1/me').set(bearer(u.access)).expect(401)
     expect((await login(u.phone)).status).toBe(401)
@@ -451,7 +461,7 @@ describe('password recovery and change', () => {
   it('a registration challenge cannot complete a recovery (purpose bound)', async () => {
     const p = phone()
     const { challengeId } = await register(p)
-    const res = await request(http).post('/api/v1/auth/recovery/complete').send({ challengeId, code: sms.lastCodeFor(p), newPassword: NEW_PASSWORD }).expect(400)
+    const res = await request(http).post('/api/v1/auth/recovery/complete').send({ challengeId, code: await sms.codeFor(p), newPassword: NEW_PASSWORD }).expect(400)
     expect(res.body.code).toBe('OTP_INVALID')
   })
 

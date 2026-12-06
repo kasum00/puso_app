@@ -8,14 +8,14 @@ import { ProblemFilter } from './common/errors/problem.filter'
 import { AuditService } from './common/audit/audit.service'
 import { AuthGuard } from './common/auth/auth.guard'
 import { AccessTokenService } from './common/auth/jwt'
-import { SessionRevocation } from './common/auth/session-revocation'
+import { SessionState } from './common/auth/session-state'
 import { RateLimiter } from './common/rate-limit/rate-limiter'
 import { IdempotencyInterceptor } from './common/idempotency/idempotency.interceptor'
 import { OutboxService } from './common/outbox/outbox.service'
 import { Clock, SystemClock } from './common/time/clock'
 import { PrismaService } from './infra/prisma/prisma.service'
 import { createRedis, REDIS } from './infra/redis/redis'
-import { LogSmsSender, SmsSender } from './infra/sms/sms-sender'
+import { SmsDispatcher } from './infra/sms/sms-queue'
 import { AuthModule } from './modules/auth'
 import { HealthController } from './modules/health/health.controller'
 import { UsersModule } from './modules/users'
@@ -23,8 +23,6 @@ import { UsersModule } from './modules/users'
 /** Test seams. Production wiring passes nothing. */
 export interface AppExtras {
   controllers?: DynamicModule['controllers']
-  /** Replaces the SMS adapter (tests capture codes instead of reading logs). */
-  smsSender?: SmsSender
 }
 
 /** Shared kernel available to every module (BACKEND_MODULE_DESIGN §4.22). */
@@ -33,7 +31,7 @@ export interface AppExtras {
 export class CoreModule implements OnApplicationShutdown {
   constructor(@Inject(REDIS) private readonly redis: Redis) {}
 
-  static forRoot(env: Env, extra: AppExtras = {}): DynamicModule {
+  static forRoot(env: Env): DynamicModule {
     return {
       module: CoreModule,
       providers: [
@@ -45,10 +43,11 @@ export class CoreModule implements OnApplicationShutdown {
         AuditService,
         RateLimiter,
         AccessTokenService,
-        SessionRevocation,
-        { provide: SmsSender, useFactory: () => extra.smsSender ?? new LogSmsSender(env.NODE_ENV) },
+        SessionState,
+        // The API only enqueues SMS; the worker process owns the provider (M-1).
+        SmsDispatcher,
       ],
-      exports: [ENV, Clock, REDIS, PrismaService, OutboxService, AuditService, RateLimiter, AccessTokenService, SessionRevocation, SmsSender],
+      exports: [ENV, Clock, REDIS, PrismaService, OutboxService, AuditService, RateLimiter, AccessTokenService, SessionState, SmsDispatcher],
     }
   }
 
@@ -63,7 +62,7 @@ export class AppModule {
   static forRoot(env: Env, extra: AppExtras = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env, extra), AuthModule, UsersModule],
+      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule],
       controllers: [HealthController, ...(extra.controllers ?? [])],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },

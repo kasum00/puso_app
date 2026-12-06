@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto'
 
 /** SHA-256 hex. Used for high-entropy secrets (refresh tokens) where a pepper adds nothing. */
 export function sha256Hex(value: string): string {
@@ -23,4 +23,37 @@ export function hexEquals(a: string, b: string): boolean {
 /** 256-bit opaque token, base64url. */
 export function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString('base64url')
+}
+
+const SEAL_INFO = 'puso/otp-delivery/v1'
+
+function sealKey(pepper: string): Buffer {
+  return Buffer.from(hkdfSync('sha256', Buffer.from(pepper, 'utf8'), Buffer.alloc(0), SEAL_INFO, 32))
+}
+
+/**
+ * Encrypts a short-lived secret (an OTP code on its way to the SMS worker) with AES-256-GCM.
+ * The key is derived from OTP_PEPPER with HKDF; `aad` binds the ciphertext to its challenge id,
+ * so a sealed code cannot be replayed onto another challenge.
+ */
+export function seal(pepper: string, aad: string, plaintext: string): string {
+  const iv = randomBytes(12)
+  const c = createCipheriv('aes-256-gcm', sealKey(pepper), iv)
+  c.setAAD(Buffer.from(aad, 'utf8'))
+  const ct = Buffer.concat([c.update(plaintext, 'utf8'), c.final()])
+  return Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64url')
+}
+
+/** Returns the plaintext, or null if the value was tampered with or sealed for another `aad`. */
+export function unseal(pepper: string, aad: string, sealed: string): string | null {
+  try {
+    const raw = Buffer.from(sealed, 'base64url')
+    if (raw.length < 29) return null
+    const d = createDecipheriv('aes-256-gcm', sealKey(pepper), raw.subarray(0, 12))
+    d.setAAD(Buffer.from(aad, 'utf8'))
+    d.setAuthTag(raw.subarray(12, 28))
+    return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8')
+  } catch {
+    return null
+  }
 }

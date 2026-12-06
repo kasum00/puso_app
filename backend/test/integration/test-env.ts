@@ -23,5 +23,13 @@ export function applyTestEnv(): void {
   process.env.LOG_LEVEL = 'silent'
   process.env.OUTBOX_POLL_MS = '200'
   process.env.WORKER_HEALTH_PORT = '3901'
+  // Retries of failed SMS happen within milliseconds in tests.
+  process.env.SMS_RETRY_BACKOFF_MS = '20'
+  process.env.SMS_MAX_ATTEMPTS = '3'
+  // Jest runs test files in parallel worker processes. Each gets its own Redis DB (8–15) and
+  // queue prefix, so one file's cleanup never clears another's rate limits or steals its jobs.
+  const worker = Number(process.env.JEST_WORKER_ID ?? '1')
+  process.env.REDIS_URL = (process.env.REDIS_URL as string).replace(/\/\d+$/, `/${15 - ((worker - 1) % 8)}`)
+  process.env.QUEUE_PREFIX = `bull-t${worker}`
   if (!process.env.DATABASE_URL?.includes('/puso_test')) throw new Error('Refusing to run integration tests outside puso_test')
 }

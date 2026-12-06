@@ -12,10 +12,10 @@
 | Định danh | Số điện thoại E.164 (bắt buộc), email tùy chọn. Social login / passwordless (DOCX II.1.1 [UX+]) **hoãn** |
 | Đăng ký | `POST /auth/register {fullName, phone, password}` → luôn `202 {challengeId, expiresAt, resendAfter}` kể cả khi số đã tồn tại (chống dò tài khoản); nếu đã tồn tại, SMS nói "số này đã có tài khoản" thay vì mã |
 | OTP | 6 chữ số từ CSPRNG; lưu `HMAC-SHA256(code, OTP_PEPPER)`; hết hạn 5 phút; tối đa 5 lần nhập sai/challenge; gửi lại sau 60 s; mỗi challenge một mục đích (`register/login/recovery/phone_change`) |
-| Môi trường dev | `SmsSender` giả ghi mã ra log **chỉ khi** `NODE_ENV=development`; staging dùng danh sách số thử nghiệm; mã demo `123456` của frontend **không** tồn tại trên backend |
+| Môi trường dev | `SmsSender` giả ghi mã ra log **chỉ khi** `NODE_ENV=development`; staging/production từ chối khởi động khi chưa có nhà cung cấp thật (BD-26 — phương án "danh sách số thử nghiệm" không dùng); mã demo `123456` của frontend **không** tồn tại trên backend; không có mã OTP dùng chung hay đường vòng xác thực nào |
 | Mật khẩu | ≥ 8 ký tự, ≤ 128, chặn mật khẩu phổ biến (danh sách cục bộ), không quy tắc ký tự bắt buộc (theo NIST SP 800-63B). Frontend hiện chấp nhận ≥ 6 → sửa khi tích hợp |
 | Băm | **argon2id** (m = 19 MiB, t = 2, p = 1 — mức tối thiểu khuyến nghị OWASP), rehash khi đổi tham số |
-| Đăng nhập | `POST /auth/login {login, password}` → lỗi chung `INVALID_CREDENTIALS` (không phân biệt sai số/sai mật khẩu); thời gian phản hồi hằng định (băm giả khi không có user) |
+| Đăng nhập | `POST /auth/login {login, password}` → lỗi chung `INVALID_CREDENTIALS` (không phân biệt sai số/sai mật khẩu); thời gian phản hồi hằng định (băm giả khi không có user). Đăng nhập bằng OTP (19.1): `POST /auth/otp/login/start {phone}` → `POST /auth/otp/verify` — luôn 202, challenge mồi cho số không đủ điều kiện |
 
 ### 1.2 Token và phiên
 
@@ -26,7 +26,7 @@
 | Rotation | Mỗi lần refresh: token cũ `used_at`, phát token mới `replaced_by`. **Token đã dùng xuất hiện lại → reuse detection: thu hồi cả phiên**, audit `auth.refresh_token.reuse_detected`, thông báo người dùng |
 | Lưu trữ phía client (web hiện tại) | Refresh token trong cookie `__Host-puso_rt` — `HttpOnly; Secure; SameSite=Strict; Path=/` *(prefix `__Host-` buộc Path=/ — endpoint refresh chỉ chấp nhận cookie này)*; access token chỉ trong bộ nhớ (không localStorage/sessionStorage) |
 | Native app (tương lai) | Keychain/Keystore; refresh qua body; gắn với `client_label` |
-| Thu hồi phiên | `auth_sessions.revoked_at`; tập `revoked_sid` trong Redis (TTL = TTL access token) được kiểm tra ở mỗi request → access token của phiên bị thu hồi hết hiệu lực ngay, không đợi hết hạn |
+| Thu hồi phiên | `auth_sessions.revoked_at` (nguồn sự thật) + `SessionState` trong Redis kiểm tra ở mỗi request → access token của phiên bị thu hồi hoặc của tài khoản không còn `active` hết hiệu lực ngay (chi tiết §1.5) |
 | Đăng xuất | `POST /auth/logout` thu hồi phiên hiện tại + xóa cookie; client `qc.clear()` + xóa chat (đã có) |
 | Đăng xuất mọi thiết bị | `POST /auth/sessions/revoke-others` (DOCX II.1.1 [UX+]) |
 | Timeout không hoạt động | Phiên hết hạn nếu không refresh trong 30 ngày; app native có thể thêm khóa sinh trắc/PIN (DOCX LIX) |
@@ -73,13 +73,32 @@ sequenceDiagram
   end
 ```
 
+### 1.5 Trạng thái phiên, Redis và SMS bất đồng bộ (Phase 19.1)
+
+| Hạng mục | Hành vi đã triển khai và kiểm thử |
+|---|---|
+| Nguồn sự thật | PostgreSQL: `auth_sessions.revoked_at/expires_at` và `users.status`. Redis chỉ là cache + đánh dấu thu hồi |
+| Kiểm tra mỗi request | `sess_revoked:<sid>` có → 401 `SESSION_REVOKED`; `sess_ok:<sid>` (30 s) có → cho qua; không có → truy vấn DB (phiên còn hiệu lực **và** user `active`) rồi đặt `sess_ok` |
+| Thu hồi | Đánh dấu Redis trước transaction (đóng cửa sổ đua với cache `sess_ok`), commit DB, đánh dấu lại; transaction lỗi → gỡ đánh dấu. Tạm ngưng/xóa tài khoản thu hồi mọi phiên trong cùng transaction với đổi trạng thái |
+| Mất dữ liệu Redis (flush, failover) | Mọi kiểm tra rơi về DB; phiên đã thu hồi vẫn bị từ chối (test `cache loss`) |
+| Redis không trả lời | Guard hỏi DB; DB cũng lỗi → từ chối (fail closed). Rate limiter lỗi → 503, không bỏ qua giới hạn |
+| Thu hồi trực tiếp trong DB (vận hành) | Có hiệu lực tối đa sau 30 s (TTL `sess_ok`) — test xác nhận |
+| Chi phí đo được | Trung vị `GET /me` ≈10,2 ms (cache ấm) vs ≈10,7 ms (luôn hỏi DB) trên máy dev — số tương đối, đo lại ở Phase 30 |
+| SMS | Hàng đợi `sms-delivery`; job không chứa SĐT, mã OTP niêm phong AES-256-GCM (BD-28); không gửi mã đã hết hạn/đã dùng/bị thay thế; `sent` chỉ khi nhà cung cấp xác nhận; giao ít nhất một lần |
+| Giới hạn của test thời gian | Test chống dò tài khoản so trung vị thời gian phản hồi (tỉ lệ 0,5–2) trên một máy, mạng loopback. Không chứng minh được không có kênh phụ thời gian qua Internet, dưới tải hay qua hàng đợi; SMS bất đồng bộ loại bỏ khác biệt do nhà cung cấp, nhưng khác biệt nhỏ (vd. một truy vấn DB) vẫn có thể đo được bằng thống kê với nhiều mẫu. Đánh giá lại ở Phase 30 |
+
+### 1.6 CORS và cookie
+- `enableCors` chỉ trả header CORS khi `Origin` **khớp chính xác** `APP_ORIGIN`; origin khác không nhận header nào. `credentials: true` là cần thiết vì `/auth/refresh` và `/auth/logout` dùng cookie `__Host-puso_rt` khi frontend và API khác origin; rủi ro được giới hạn bởi: khớp origin chính xác (không wildcard, không regex), cookie `SameSite=Strict`, header `X-Requested-With: puso` bắt buộc (buộc preflight), và kiểm tra `Origin` ở refresh. Nếu triển khai frontend và API cùng origin (reverse proxy), có thể tắt CORS hoàn toàn.
+- Header được phép/hiển thị: cố định trong `src/bootstrap.ts` (`Authorization`, `Content-Type`, `Idempotency-Key`, `X-Requested-With`, `X-Request-Id`; hiển thị `X-Request-Id`, `Retry-After`, `Idempotent-Replayed`).
+
 ## 2. Rate limiting (Redis, sliding window)
 
 | Điểm | Giới hạn đề xuất |
 |---|---|
 | Gửi OTP | 3 / SĐT / 15 phút; 10 / SĐT / ngày; 20 / IP / giờ |
 | Nhập OTP | 5 lần / challenge (rồi hủy challenge) |
-| Đăng nhập thất bại | 5 / tài khoản / 15 phút → khóa tạm 15 phút (thông báo qua SMS); 30 / IP / 15 phút |
+| Đăng nhập thất bại (19.1, BD-30) | 5 / (tài khoản, IP) / 15 phút → khóa cặp đó 15 phút; 20 / tài khoản (mọi IP) / 60 phút → throttle tăng dần 5/15/30/60 phút; 30 / IP / 15 phút. SMS báo khóa ≤ 1/giờ. Đăng nhập OTP không bị throttle mật khẩu chặn |
+| Đổi mật khẩu sai | 5 / người dùng / 15 phút → 429; không khóa đăng nhập |
 | Refresh | 30 / phiên / phút |
 | API chung | 300 request / người dùng / phút; 60 / IP / phút cho endpoint công khai |
 | Ingestion | 60 lô / thiết bị / phút; lô ≤ 500 bản ghi, ≤ 1 MB |
@@ -134,6 +153,7 @@ Vượt giới hạn → `429` + `Retry-After`. Đây là tham số vận hành,
 - Giữ backup 35 ngày; một bản hằng tháng giữ 12 tháng; mã hóa; lưu ở vị trí/tài khoản tách biệt.
 - Object storage: versioning + replication (prod).
 - **Diễn tập khôi phục** hằng quý trên staging (Phase 31 có tiêu chí chấp nhận).
+- Phase 19.1: chính sách migration chỉ tiến + quy trình backup/restore logic (`pg_dump -Fc`/`pg_restore`) đã có test tự động trên DB cô lập — `MIGRATION_POLICY.md`. PITR chưa có.
 - Xóa dữ liệu theo yêu cầu phải tính tới backup: dữ liệu đã xóa sẽ hết hạn khỏi backup theo chu kỳ giữ; ghi rõ trong chính sách quyền riêng tư **[CẦN XÁC NHẬN pháp lý]**.
 
 ## 9. Ứng phó sự cố (khung)

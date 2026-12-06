@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'node:crypto'
 import type { Request, Response } from 'express'
 import { loadEnv, type Env } from '../../src/config/env'
 import { AccessTokenService } from '../../src/common/auth/jwt'
-import { hexEquals, keyedHash, randomToken, sha256Hex } from '../../src/common/crypto/hashing'
+import { hexEquals, keyedHash, randomToken, seal, sha256Hex, unseal } from '../../src/common/crypto/hashing'
 import { LogSmsSender } from '../../src/infra/sms/sms-sender'
 import { clearRefreshCookie, readRefreshCookie, REFRESH_COOKIE, setRefreshCookie } from '../../src/modules/auth/cookie'
 import { clientLabelFrom, normalizePhone, parseLogin } from '../../src/modules/auth/identifiers'
@@ -47,46 +47,75 @@ describe('auth env', () => {
   })
 })
 
-describe('access tokens (EdDSA)', () => {
+describe('access tokens (EdDSA, jose)', () => {
   const e = env()
   const svc = new AccessTokenService(e)
+  const header = (t: string) => JSON.parse(Buffer.from(t.split('.')[0] as string, 'base64url').toString()) as Record<string, unknown>
 
-  it('signs with kid and verifies claims', () => {
-    const { token, claims } = svc.sign(subject, NOW)
-    const header = JSON.parse(Buffer.from(token.split('.')[0] as string, 'base64url').toString())
-    expect(header).toEqual({ alg: 'EdDSA', typ: 'JWT', kid: 'test-key-1' })
+  it('signs with kid and verifies claims', async () => {
+    const { token, claims } = await svc.sign(subject, NOW)
+    expect(header(token)).toEqual({ alg: 'EdDSA', typ: 'JWT', kid: 'test-key-1' })
     expect(claims).toMatchObject({ iss: 'puso-api', aud: 'puso-api', sub: subject.userId, sid: subject.sessionId, role: 'user', exp: claims.iat + 600 })
-    expect(svc.verify(token, NOW)).toEqual(claims)
+    expect(await svc.verify(token, NOW)).toEqual(claims)
   })
 
-  it('rejects expired tokens (no leeway on exp)', () => {
-    const { token } = svc.sign(subject, NOW)
-    expect(svc.verify(token, new Date(NOW.getTime() + 599_000))).not.toBeNull()
-    expect(svc.verify(token, new Date(NOW.getTime() + 600_000))).toBeNull()
+  it('rejects expired tokens (no leeway on exp) and tokens issued in the future', async () => {
+    const { token } = await svc.sign(subject, NOW)
+    expect(await svc.verify(token, new Date(NOW.getTime() + 599_000))).not.toBeNull()
+    expect(await svc.verify(token, new Date(NOW.getTime() + 600_000))).toBeNull()
+    expect(await svc.verify(token, new Date(NOW.getTime() - 31_000))).toBeNull()
   })
 
-  it('rejects tampered payloads, alg=none, foreign keys and extra header params', () => {
-    const { token } = svc.sign(subject, NOW)
+  it('rejects tampered payloads, alg=none, HS256, foreign keys, unknown kid and extra header params', async () => {
+    const { token } = await svc.sign(subject, NOW)
     const [h, p, s] = token.split('.') as [string, string, string]
     const evil = b64({ ...JSON.parse(Buffer.from(p, 'base64url').toString()), role: 'admin' })
-    expect(svc.verify(`${h}.${evil}.${s}`, NOW)).toBeNull()
-    expect(svc.verify(`${b64({ alg: 'none', typ: 'JWT', kid: 'test-key-1' })}.${p}.${s}`, NOW)).toBeNull()
-    expect(svc.verify(`${b64({ alg: 'EdDSA', typ: 'JWT', kid: 'test-key-1', jku: 'https://evil' })}.${p}.${s}`, NOW)).toBeNull()
+    expect(await svc.verify(`${h}.${evil}.${s}`, NOW)).toBeNull()
+    expect(await svc.verify(`${b64({ alg: 'none', typ: 'JWT', kid: 'test-key-1' })}.${p}.`, NOW)).toBeNull()
+    expect(await svc.verify(`${b64({ alg: 'none', typ: 'JWT', kid: 'test-key-1' })}.${p}.${s}`, NOW)).toBeNull()
+    expect(await svc.verify(`${b64({ alg: 'HS256', typ: 'JWT', kid: 'test-key-1' })}.${p}.${s}`, NOW)).toBeNull()
+    expect(await svc.verify(`${b64({ alg: 'EdDSA', typ: 'JWT', kid: 'test-key-1', jku: 'https://evil' })}.${p}.${s}`, NOW)).toBeNull()
+    expect(await svc.verify(`${b64({ alg: 'EdDSA', typ: 'JWT', kid: 'nope-1' })}.${p}.${s}`, NOW)).toBeNull()
+    expect(await svc.verify(`${b64({ alg: 'EdDSA', typ: 'at+jwt', kid: 'test-key-1' })}.${p}.${s}`, NOW)).toBeNull()
     const other = new AccessTokenService(env())
-    expect(svc.verify(other.sign(subject, NOW).token, NOW)).toBeNull()
-    expect(svc.verify('a.b', NOW)).toBeNull()
-    expect(svc.verify('', NOW)).toBeNull()
+    expect(await svc.verify((await other.sign(subject, NOW)).token, NOW)).toBeNull()
+    for (const junk of ['a.b', '', 'a.b.c', '...', 'x'.repeat(3000)]) expect(await svc.verify(junk, NOW)).toBeNull()
   })
 
-  it('supports rotation: new key signs, old key still verifies', () => {
+  it('rejects wrong claim shapes even when correctly signed', async () => {
+    const bad = new AccessTokenService(e)
+    expect(await bad.verify((await bad.sign({ ...subject, role: 'superuser' }, NOW)).token, NOW)).toBeNull()
+    expect(await bad.verify((await bad.sign({ ...subject, userId: 'not-a-uuid' }, NOW)).token, NOW)).toBeNull()
+  })
+
+  it('supports rotation: new key signs, old key still verifies', async () => {
     const oldKey = key('old-1')
     const oldSvc = new AccessTokenService(env({ JWT_SIGNING_KEYS: JSON.stringify({ keys: [oldKey] }) }))
     const rotated = new AccessTokenService(env({ JWT_SIGNING_KEYS: JSON.stringify({ keys: [key('new-1'), oldKey] }) }))
-    const oldToken = oldSvc.sign(subject, NOW).token
-    expect(rotated.verify(oldToken, NOW)).not.toBeNull()
-    const fresh = rotated.sign(subject, NOW).token
-    expect(JSON.parse(Buffer.from(fresh.split('.')[0] as string, 'base64url').toString()).kid).toBe('new-1')
-    expect(oldSvc.verify(fresh, NOW)).toBeNull()
+    const oldToken = (await oldSvc.sign(subject, NOW)).token
+    expect(await rotated.verify(oldToken, NOW)).not.toBeNull()
+    const fresh = (await rotated.sign(subject, NOW)).token
+    expect(header(fresh).kid).toBe('new-1')
+    expect(await oldSvc.verify(fresh, NOW)).toBeNull()
+  })
+})
+
+describe('sealed OTP codes (queue payloads)', () => {
+  const pepper = testPepper()
+  it('round-trips only for the same pepper and challenge id', () => {
+    const sealed = seal(pepper, 'challenge-1', '123456')
+    expect(sealed).not.toContain('123456')
+    expect(Buffer.from(sealed, 'base64url').toString('latin1')).not.toContain('123456')
+    expect(unseal(pepper, 'challenge-1', sealed)).toBe('123456')
+    expect(unseal(pepper, 'challenge-2', sealed)).toBeNull()
+    expect(unseal(testPepper(), 'challenge-1', sealed)).toBeNull()
+    const raw = Buffer.from(sealed, 'base64url')
+    raw[raw.length - 1] = (raw[raw.length - 1] as number) ^ 1
+    expect(unseal(pepper, 'challenge-1', raw.toString('base64url'))).toBeNull()
+    expect(unseal(pepper, 'challenge-1', 'short')).toBeNull()
+  })
+  it('uses a fresh IV every time', () => {
+    expect(seal(pepper, 'c', '123456')).not.toBe(seal(pepper, 'c', '123456'))
   })
 })
 

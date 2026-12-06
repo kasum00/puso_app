@@ -27,7 +27,7 @@
 ## 2. Xác thực
 - `Authorization: Bearer <access JWT>` cho mọi endpoint trừ `public`/`share`.
 - Refresh bằng cookie `__Host-puso_rt` tại `POST /auth/refresh` (cần header `X-Requested-With: puso`). Chi tiết & sequence: SECURITY_ARCHITECTURE §1.
-- Frontend: một `apiClient` duy nhất (fetch) tự refresh khi nhận `401 UNAUTHENTICATED` một lần, rồi chuyển về `/welcome` nếu vẫn lỗi.
+- Frontend: một `apiClient` duy nhất (fetch) tự refresh khi nhận `401 UNAUTHENTICATED` một lần, rồi chuyển về `/welcome` nếu vẫn lỗi. Yêu cầu bắt buộc khi tích hợp (single-flight, đồng bộ giữa tab, không refresh song song): FRONTEND_API_MAPPING §5 (audit M-5).
 
 ## 3. Mô hình tài nguyên theo subject
 - Dữ liệu sức khỏe nằm dưới `/members/{memberId}/…` — URL thể hiện **chủ dữ liệu**, server kiểm tra quyền của người gọi với chủ đó.
@@ -131,13 +131,13 @@ MVP dùng polling có điều kiện (SOS đang hoạt động 5 s; chuông thô
 | `UNAUTHENTICATED` | 401 | Thiếu/sai/hết hạn access token |
 | `SESSION_REVOKED` | 401 | Phiên đã bị thu hồi (logout khác, reuse detection) |
 | `INVALID_CREDENTIALS` | 401 | Sai thông tin đăng nhập (không nói rõ trường nào) |
-| `ACCOUNT_LOCKED` | 423 | Khóa tạm sau nhiều lần sai; có `retryAfter` |
+| `ACCOUNT_LOCKED` | 423 | Đăng nhập mật khẩu bị khóa tạm (theo cặp tài khoản+IP hoặc throttle tài khoản — BD-30); header `Retry-After`. **Không** phải trạng thái tài khoản; đăng nhập bằng OTP vẫn dùng được |
 | `OTP_INVALID` | 400 | Mã sai; còn lượt |
 | `OTP_EXPIRED` | 410 | Challenge hết hạn |
 | `OTP_ATTEMPTS_EXCEEDED` | 429 | Quá 5 lần sai; challenge bị hủy |
 | `OTP_RESEND_TOO_SOON` | 429 | Chưa tới `resendAfter` |
 | `PERMISSION_DENIED` | 403 | Có quan hệ nhưng thiếu scope; kèm `memberId`, `scope` (frontend hiện PermissionDenied + xin quyền) |
-| `FORBIDDEN` | 403 | Hành động không được phép với vai trò (vd. caregiver sửa grant) |
+| `FORBIDDEN` | 403 | Hành động không được phép với vai trò (vd. caregiver sửa grant); tài khoản bị tạm ngưng (chỉ trả **sau** khi mật khẩu/OTP đúng — BD-29); `/auth/refresh` thiếu `X-Requested-With`/Origin sai |
 | `NOT_FOUND` | 404 | Không tồn tại **hoặc** người gọi không có quan hệ (không phân biệt — chống dò) |
 | `CONFLICT` | 409 | Trạng thái xung đột chung (đã tồn tại, đã xử lý) |
 | `INVALID_STATE_TRANSITION` | 409 | Chuyển trạng thái không hợp lệ |
@@ -176,17 +176,20 @@ Ký hiệu: **Auth** `public` = không cần token (có rate limit), `user` = ac
 | Method | Path | Mục đích | Auth | Phân quyền | Request | Response | Lỗi | Cờ | Query | Màn hình |
 |---|---|---|---|---|---|---|---|---|---|---|
 | POST | `/auth/register` | Đăng ký bằng số điện thoại; luôn trả 202 (chống dò tài khoản) | public | rate limit SĐT+IP | RegisterRequest | 202 OtpChallenge | VALIDATION_FAILED, RATE_LIMITED | — | — | 02a |
-| POST | `/auth/otp/verify` | Xác minh OTP; kích hoạt tài khoản/đăng nhập và mở phiên | public | challenge hợp lệ | OtpVerifyRequest | 200 TokenResponse | OTP_INVALID, OTP_EXPIRED, OTP_ATTEMPTS_EXCEEDED, RATE_LIMITED | — | — | 02b |
+| POST | `/auth/otp/verify` | Xác minh OTP (`register` → kích hoạt; `login` → đăng nhập) và mở phiên | public | challenge hợp lệ | OtpVerifyRequest | 200 TokenResponse | OTP_INVALID, OTP_EXPIRED, OTP_ATTEMPTS_EXCEEDED, FORBIDDEN (tạm ngưng), RATE_LIMITED | — | — | 02b |
 | POST | `/auth/otp/resend` | Gửi lại OTP sau resendAfter | public | rate limit | OtpResendRequest | 202 OtpChallenge | OTP_RESEND_TOO_SOON, RATE_LIMITED | — | — | 02b |
-| POST | `/auth/login` | Đăng nhập mật khẩu | public | rate limit tài khoản+IP | LoginRequest | 200 TokenResponse | INVALID_CREDENTIALS, ACCOUNT_LOCKED, RATE_LIMITED | — | — | 02 |
-| POST | `/auth/refresh` | Đổi refresh token (cookie) lấy access token mới; rotation + reuse detection | cookie | cookie hợp lệ + Origin + X-Requested-With | — | 200 AccessTokenResponse | SESSION_REVOKED, UNAUTHENTICATED | — | — | (toàn app) |
+| POST | `/auth/otp/login/start` | **(19.1, M-6)** Đăng nhập bằng OTP: gửi mã `login` tới SĐT; luôn 202 cùng hình dạng (số không có tài khoản/không đủ điều kiện → challenge mồi, không gửi) | public | rate limit SĐT+IP (như register) | OtpLoginStartRequest | 202 OtpChallenge | VALIDATION_FAILED, RATE_LIMITED | — | — | 02 (đăng nhập OTP) |
+| POST | `/auth/login` | Đăng nhập mật khẩu | public | khóa (tài khoản, IP) + throttle tài khoản + giới hạn IP | LoginRequest | 200 TokenResponse | INVALID_CREDENTIALS, FORBIDDEN (tạm ngưng), ACCOUNT_LOCKED, RATE_LIMITED | — | — | 02 |
+| POST | `/auth/refresh` | Đổi refresh token (cookie) lấy access token mới; rotation + reuse detection | cookie | cookie hợp lệ + Origin + X-Requested-With | — | 200 AccessTokenResponse | SESSION_REVOKED, UNAUTHENTICATED, FORBIDDEN (CSRF), RATE_LIMITED | — | — | (toàn app) |
 | POST | `/auth/logout` | Thu hồi phiên hiện tại, xóa cookie | user | chính user | — | 204  | — | — | — | 20 |
 | GET | `/auth/sessions` | Danh sách phiên đăng nhập | user | chính user | — | 200 SessionList | — | — | — | 21 (mở rộng) |
 | DELETE | `/auth/sessions/{sessionId}` | Thu hồi một phiên | user | phiên của chính user | — | 204  | NOT_FOUND | — | — | 21 (mở rộng) |
 | POST | `/auth/sessions/revoke-others` | Đăng xuất mọi thiết bị khác | user | chính user | — | 204  | — | — | — | 21 (mở rộng) |
 | POST | `/auth/recovery/start` | Bắt đầu khôi phục mật khẩu (luôn 202) | public | rate limit | RecoveryStartRequest | 202 OtpChallenge | RATE_LIMITED | — | — | 02 (quên mật khẩu) |
 | POST | `/auth/recovery/complete` | Đặt mật khẩu mới bằng OTP; thu hồi mọi phiên | public | challenge recovery hợp lệ | RecoveryCompleteRequest | 204  | OTP_INVALID, OTP_EXPIRED, VALIDATION_FAILED | — | — | 02 (quên mật khẩu) |
-| PUT | `/me/password` | Đổi mật khẩu; thu hồi các phiên khác | user | chính user + mật khẩu hiện tại | ChangePasswordRequest | 204  | INVALID_CREDENTIALS, VALIDATION_FAILED | — | — | 21 |
+| PUT | `/me/password` | Đổi mật khẩu; thu hồi các phiên khác | user | chính user + mật khẩu hiện tại | ChangePasswordRequest | 204  | INVALID_CREDENTIALS, VALIDATION_FAILED, RATE_LIMITED (5 lần sai/15 phút — không khóa đăng nhập) | — | — | 21 |
+
+> **Nguồn sự thật cho endpoint đã triển khai** là `openapi.yaml` (operation có `x-implemented: true`), được kiểm chứng bằng kiểm thử hợp đồng (BD-27). Bảng trên là tóm tắt; khi lệch, `openapi.yaml` + test thắng. `GET /me` (chỉ đọc) và `/healthz`, `/readyz` cũng đã triển khai.
 
 ### 6.2 `identity`
 

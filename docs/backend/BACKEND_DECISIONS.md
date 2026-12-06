@@ -19,17 +19,23 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 | BD-13 | SOS `dispatchStatus=not_supported`; lịch hẹn `pending` khi chưa có HIS | Đề xuất |
 | BD-14 | Web Bluetooth hay vỏ native cho PUSO Watch | **Mở** |
 | BD-15 | Nhà cung cấp hosting staging/prod | **Mở** (phụ thuộc pháp lý) |
-| BD-16 | `openapi.yaml` hiện sinh từ bảng thiết kế; từ Phase 18 sinh từ code | Đề xuất |
+| BD-16 | ~~`openapi.yaml` sinh từ code~~ → thay bằng BD-27 (kiểm thử hợp đồng) | Thay thế (Phase 19.1) |
 | BD-17 | Không cache quyết định phân quyền ở MVP | Đề xuất |
 | BD-18 | API trả ISO 8601 + mã `snake_case`; định dạng hiển thị ở adapter frontend | Đề xuất |
 | BD-19 | Chỉ chủ dữ liệu cấp/thu hồi quyền và trả lời yêu cầu dữ liệu | Đề xuất (đổi hành vi demo) |
 | BD-20 | Backend đặt trong `backend/` của repo hiện tại | Đã áp dụng (Phase 18) |
-| BD-21 | Giữ Prisma 6 ở Phase 18; đánh giá nâng Prisma 7 trước Phase 22 | **Mở** |
+| BD-21 | Giữ Prisma 6.19; `overrides` vá `effect`/`deepmerge-ts`; image runtime không chứa Prisma CLI; Prisma 7 đã spike, chưa nâng | Đã áp dụng (Phase 19.1), xem lại trước Phase 22 |
 | BD-22 | Hàm `ensure_monthly_partitions` chạy SECURITY DEFINER để worker (không có DDL) tạo partition | Đã áp dụng (Phase 18) |
-| BD-23 | JWT EdDSA tự cài trên `node:crypto`; khóa qua biến môi trường dạng JWK set, chưa mở endpoint JWKS công khai | Đã áp dụng (Phase 19) |
+| BD-23 | JWT EdDSA qua thư viện `jose`; khóa qua biến môi trường dạng JWK set, chưa mở endpoint JWKS công khai | Đã áp dụng (Phase 19, đổi sang `jose` ở 19.1) |
 | BD-24 | Chống dò tài khoản: luôn 202 cùng hình dạng; challenge mồi; kết quả gửi SMS chỉ ghi ở DB, không trả về client | Đã áp dụng (Phase 19) |
 | BD-25 | `audit_logs` + `AuditService` đưa lên Phase 19 (cần cho sự kiện auth) | Đã áp dụng (Phase 19) |
 | BD-26 | Chưa có nhà cung cấp SMS → staging/production **từ chối khởi động** (thay vì danh sách số thử nghiệm) | Đã áp dụng (Phase 19), xem lại khi chọn nhà cung cấp |
+| BD-27 | `openapi.yaml` viết tay + kiểm thử hợp đồng (request body đồng bộ từ zod, mọi trao đổi integration được validate) | Đã áp dụng (Phase 19.1) |
+| BD-28 | SMS gửi bất đồng bộ qua hàng đợi `sms-delivery`; mã OTP trong job được niêm phong AES-256-GCM | Đã áp dụng (Phase 19.1) |
+| BD-29 | Trạng thái tài khoản + `SessionState` (PostgreSQL là nguồn sự thật, Redis là cache, lỗi → từ chối) + `AccountAccessService` | Đã áp dụng (Phase 19.1) |
+| BD-30 | Chống khóa tài khoản: khóa theo cặp (tài khoản, IP) + throttle tăng dần theo tài khoản; đăng nhập OTP không bị throttle mật khẩu chặn | Đã áp dụng (Phase 19.1) |
+| BD-31 | Migration chỉ tiến; bất biến sau commit; kiểm chứng bằng test DB trống, nâng cấp, backup/restore | Đã áp dụng (Phase 19.1) |
+| BD-32 | Image đa target (`runtime`, `migrate`); `QUEUE_PREFIX` cho hàng đợi | Đã áp dụng (Phase 19.1) |
 
 ---
 
@@ -89,7 +95,7 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 - Phụ thuộc đánh giá yêu cầu lưu trữ dữ liệu tại Việt Nam (SECURITY §10 L2) và chuyển dữ liệu ra nước ngoài (L3). Thiết kế container-first để không khóa nhà cung cấp.
 
 ### BD-16 Nguồn sự thật OpenAPI
-- Phase 16–17: `openapi.yaml` và API_DESIGN §5–6 sinh từ một bảng endpoint (đã validate OpenAPI 3.1). Từ Phase 18: sinh từ code (zod → OpenAPI), CI so sánh với tài liệu; khác biệt phải được giải thích trong PR.
+- Phase 16–17: `openapi.yaml` và API_DESIGN §5–6 sinh từ một bảng endpoint (đã validate OpenAPI 3.1). Kế hoạch ban đầu "từ Phase 18 sinh từ code" **không được thực hiện** ở Phase 18–19 (audit H-2) và được **thay thế bằng BD-27** ở Phase 19.1: sinh toàn bộ spec từ mã cần thêm decorator/DTO trùng lặp cho response và lỗi, trái yêu cầu "không tạo DTO trùng lặp chỉ để sinh Swagger".
 
 ### BD-17 Không cache phân quyền
 - Thu hồi quyền phải có hiệu lực ở request kế tiếp. Truy vấn grant có index `(subject, grantee) WHERE revoked_at IS NULL`; đo ở Phase 22/30 trước khi tính cache (nếu cache: TTL ≤ 30 s + xóa theo sự kiện).
@@ -103,19 +109,21 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 ### BD-20 Vị trí mã backend
 - Thư mục `backend/` trong repo hiện tại (cùng CI, cùng tài liệu, chia sẻ schema zod sau này qua `packages/shared` nếu cần). Không di chuyển mã frontend.
 
-### BD-21 Prisma 6 và cảnh báo `npm audit` — **MỞ**
-- `npm audit --omit=dev` báo 4 lỗ hổng mức cao trong phụ thuộc cấu hình của Prisma 6 CLI (`effect` ReDoS, `deepmerge-ts`), chỉ được vá ở Prisma 7 (major, đổi cấu hình `prisma.config.ts` và generator).
-- Đánh giá: đường mã bị ảnh hưởng chạy khi CLI đọc cấu hình (migrate/generate), không nhận dữ liệu người dùng lúc chạy API → rủi ro thực tế thấp, nhưng phải xử lý.
-- Quyết định đề xuất: **không** `npm audit fix --force`; CI báo cáo (không chặn); spike nâng Prisma 7 trước Phase 22 (module health-data dùng raw SQL nhiều nhất).
+### BD-21 Prisma 6, cảnh báo `npm audit` và spike Prisma 7 (Phase 19.1, audit M-8)
+- Phase 18–19: `npm audit --omit=dev` báo lỗ hổng trong phụ thuộc cấu hình của Prisma 6 CLI (`effect`, `deepmerge-ts`).
+- **Spike Prisma 7 (19.1):** bản 7.x mới nhất lúc kiểm tra (7.10.1) *vẫn* phụ thuộc `effect` bản có lỗ hổng, và đòi `prisma.config.ts` + driver adapter (`@prisma/adapter-pg`) thay cho URL trong schema — tức là nâng major không đóng được cảnh báo mà lại phải viết lại phần kết nối và script migrator. Kết luận: **chưa nâng**.
+- **Đã áp dụng:** `overrides` trong `package.json` ép `effect@3.22.6` và `deepmerge-ts@8.0.2` (bản vá, cùng major mà Prisma 6.19 khai báo); `prisma validate/generate/migrate` và toàn bộ test chạy bình thường với bản ép. Image `runtime` gỡ Prisma CLI và các gói `devOptional` (script `prune-dev-optional.js`), CI kiểm tra image không còn chúng. Migration chạy từ image `migrate` riêng.
+- Kết quả: `npm audit --omit=dev` = 0 lỗ hổng; CI chặn ở mức moderate trở lên cho phụ thuộc production. Cảnh báo moderate trong devDependencies (jest → glob/minimatch) được **báo cáo, không chặn và không tắt**; theo dõi bản vá của Jest.
+- Không dùng `npm audit fix --force`. Xem lại trước Phase 22 (health-data dùng raw SQL nhiều nhất) hoặc khi Prisma 7 hết phụ thuộc `effect` có lỗ hổng.
 
 ### BD-22 Tạo partition bằng SECURITY DEFINER
 - Role ứng dụng `puso_app` không có DDL. Hàm `ensure_monthly_partitions(parent, months_ahead)` thuộc `puso_migrator`, `SECURITY DEFINER`, `search_path` cố định, chỉ nhận bảng partitioned, giới hạn 0–24 tháng; `puso_app` chỉ có EXECUTE. Thay thế: chạy job tạo partition bằng role migrator (cần thêm bí mật trong worker) — bị loại.
 
-### BD-23 JWT EdDSA không dùng thư viện JOSE
-- `jose` v6 chỉ là ESM, dự án biên dịch CommonJS. Ký/xác minh Ed25519 có sẵn trong `node:crypto`, nên `AccessTokenService` tự làm phần JWS compact. Bộ xác minh chỉ nhận `alg=EdDSA`, `typ=JWT` và một `kid` đã cấu hình. Header có thêm trường nào (`jku`, `jwk`, `x5u`, `crit`…) thì bị từ chối. Token phải có đủ `iss`/`aud`/`sub`/`sid`/`role`/`iat`/`exp`/`jti` và sống tối đa 1 giờ.
+### BD-23 JWT EdDSA qua thư viện `jose` (đổi ở Phase 19.1, audit M-9)
+- Phase 19 tự cài JWS compact trên `node:crypto` vì `jose` v6 chỉ là ESM. Phase 19.1 chuyển sang `jose` 6.2 (Node ≥ 22 hỗ trợ `require()` module ESM; Jest dùng transformer `test/support/esm-to-cjs.js`) để giảm mã mật mã tự viết. Giao diện `AccessTokenService` không đổi; mọi test cũ vẫn chạy. Bộ xác minh chỉ nhận `alg=EdDSA`, `typ=JWT` và một `kid` đã cấu hình. Header có thêm trường nào (`jku`, `jwk`, `x5u`, `crit`…) thì bị từ chối. Token phải có đủ `iss`/`aud`/`sub`/`sid`/`role`/`iat`/`exp`/`jti` và sống tối đa 1 giờ.
 - Khóa nằm trong `JWT_SIGNING_KEYS`, dạng `{"keys":[JWK Ed25519…]}`. Khóa đầu tiên dùng để ký, mọi khóa đều dùng để xác minh. Xoay khóa: tạo bằng `scripts/generate-jwt-key.js '<json cũ>'`, rồi gỡ khóa cũ sau khi đã qua `ACCESS_TOKEN_TTL_SECONDS`.
 - Chưa có endpoint JWKS công khai vì hiện chỉ API tự xác minh token của mình. Sẽ thêm khi có bên ngoài cần xác minh.
-- Có unit test cho các trường hợp: giả mạo payload, `alg=none`, khóa lạ, header thừa, hết hạn, xoay khóa.
+- Có unit test cho các trường hợp: giả mạo payload, `alg=none`, HS256, khóa lạ, `typ` sai, `iat` ở tương lai, header thừa, hết hạn, xoay khóa. Quy trình xoay: `runbooks/jwt-key-rotation.md`.
 
 ### BD-24 Đăng ký/khôi phục không tiết lộ tài khoản
 - `register` và `recovery/start` luôn trả `202 {challengeId, expiresAt, resendAfter}`. Số đã có tài khoản nhận SMS "số đã có tài khoản", không nhận mã. Số chưa có tài khoản khi khôi phục thì không nhận gì (`delivery_status = suppressed`). Cả hai trường hợp đều tạo một challenge mồi, lưu HMAC của một bí mật ngẫu nhiên nên không bao giờ xác minh được.
@@ -130,6 +138,47 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 
 ### BD-26 Chưa có nhà cung cấp SMS
 - Hiện chỉ có `SmsSender` dạng adapter `log`. Adapter này trả `dev_logged`, không bao giờ trả `sent`, và chỉ in mã OTP khi `NODE_ENV=development` (số điện thoại được che). Env validation từ chối `SMS_PROVIDER=log` ở staging/production, nên các môi trường đó không khởi động được cho tới khi tích hợp nhà cung cấp thật. Plan dự kiến dùng "danh sách số thử nghiệm" cho staging; phương án này chưa làm vì cũng cần một nhà cung cấp gửi thật.
+
+- **Phase 19.1:** việc gửi chuyển sang hàng đợi (BD-28); adapter `log` giữ nguyên. Không tích hợp nhà cung cấp trả phí.
+
+### BD-27 Kiểm thử hợp đồng OpenAPI (Phase 19.1, audit H-2)
+- `openapi.yaml` là tài liệu viết tay; ba lớp kiểm chứng giữ nó đúng với mã:
+  1. **Request body**: schema zod là nguồn duy nhất (`AUTH_REQUEST_BODIES`); `npm run openapi:sync` ghi `z.toJSONSchema(..., io:'input')` vào `components.schemas`; unit test so sánh từng component với zod (lệch → fail).
+  2. **Mọi trao đổi HTTP trong test integration** được validate (Ajv, JSON Schema 2020-12): status có được khai báo, content-type, schema thân response, header bắt buộc (`Retry-After`, `Set-Cookie`), và thân request của lời gọi thành công. Vi phạm làm fail test đó. Teardown toàn cục yêu cầu mỗi operation `x-implemented: true` có ít nhất một trao đổi 2xx được validate.
+  3. **Route**: test liệt kê route Nest đang phục vụ ↔ spec theo hai chiều; `@Public` ↔ `security: []`; mỗi route có body dùng `ZodValidationPipe` với *chính đối tượng* schema của component.
+- Không sinh spec từ decorator, không tạo DTO class trùng lặp. Spec hợp lệ cú pháp chưa đủ để coi là đúng — chỉ ba lớp trên mới chứng minh.
+- Giới hạn: chỉ kiểm chứng các trường hợp mà test integration thực sự gọi; trạng thái lỗi hiếm (500) được khai báo nhưng không phải lúc nào cũng được kích hoạt.
+
+### BD-28 SMS bất đồng bộ, mã niêm phong (Phase 19.1, audit M-1)
+- API tạo challenge trong DB (`delivery_status='queued'`) rồi đẩy job vào hàng đợi `sms-delivery` (jobId `otp-<challengeId>`), trả 202 ngay; thời gian phản hồi không còn phụ thuộc nhà cung cấp SMS.
+- Job không chứa số điện thoại (worker đọc từ DB) và không chứa mã rõ: mã được niêm phong AES-256-GCM, khóa dẫn xuất HKDF từ `OTP_PEPPER` (`info=puso/otp-delivery/v1`), AAD = `challengeId`. Job bị xóa khi xong hoặc thất bại hẳn (`removeOnComplete/removeOnFail`). Mã rõ không có trong outbox, audit hay log (trừ adapter `log` ở `development`).
+- Worker: chỉ gửi khi challenge còn `queued`; đã dùng/hết hạn/bị thay thế → `cancelled`, không gửi; HMAC của mã giải niêm phong không khớp → `delivery_failed`, không thử lại; timeout gửi 10 s; thử lại `SMS_MAX_ATTEMPTS` lần với backoff mũ; lần cuối lỗi → `delivery_failed`. Không bao giờ ghi `sent` khi nhà cung cấp chưa xác nhận.
+- Giao hàng *ít nhất một lần*: worker chết sau khi nhà cung cấp nhận nhưng trước khi ghi DB → có thể gửi trùng cùng mã (không phải mã khác). Chấp nhận.
+- Challenge mồi (BD-24) cũng đẩy job để khối lượng công việc trên đường API đồng nhất.
+
+### BD-29 Trạng thái tài khoản và hiệu lực tức thời (Phase 19.1, audit M-7)
+- Trạng thái: `pending_verification`, `active`, `suspended`, `deletion_pending`, `deleted` (`locked` bị bỏ — khóa tạm vì đăng nhập sai nay là throttle trong Redis, không phải trạng thái tài khoản; dữ liệu cũ `locked` → `suspended` trong migration).
+- `AccountAccessService` (giao diện công khai của module auth): `revokeAllSessions(userId, reason)` và `setAccountStatus(userId, status, actor)` — khóa hàng `FOR UPDATE`, thu hồi mọi phiên trong cùng transaction, ghi audit `auth.account.status_changed`. Phase 20 dùng nó cho quy trình xóa tài khoản.
+- `SessionState` trong guard: Redis giữ `sess_revoked:<sid>` (TTL = TTL access + 60 s) và cache `sess_ok:<sid>` 30 s. Cache trống → hỏi PostgreSQL (phiên chưa thu hồi, chưa hết hạn **và** `users.status='active'`). **PostgreSQL là nguồn sự thật**; mất Redis chỉ làm tăng truy vấn DB; Redis lỗi → hỏi DB; DB lỗi → từ chối (fail closed). Thu hồi đánh dấu Redis trước và sau transaction, gỡ đánh dấu nếu transaction lỗi.
+- Đo (máy dev, PostgreSQL local): `GET /me` trung vị ≈10,2 ms khi cache ấm, ≈10,7 ms khi buộc hỏi DB mỗi request — chi phí truy vấn kiểm tra phiên < 1 ms. Số đo chỉ mang tính tương đối; đo lại ở Phase 30.
+- Tạm ngưng: đăng nhập đúng mật khẩu/OTP → 403 `FORBIDDEN` (thông báo liên hệ hỗ trợ); sai → 401 như thường (không lộ trạng thái cho người không biết mật khẩu). `deletion_pending`/`deleted` → `INVALID_CREDENTIALS`.
+
+### BD-30 Chống khóa tài khoản do kẻ tấn công (Phase 19.1, audit M-10)
+- Phase 19 khóa *tài khoản* sau 5 lần sai từ bất kỳ đâu → ai biết số điện thoại cũng khóa được nạn nhân. Chính sách mới:
+  - (tài khoản, IP): 5 lần sai / 15 phút → khóa cặp đó 15 phút.
+  - Tài khoản (mọi IP): 20 lần sai / 60 phút → throttle tăng dần 5/15/30/60 phút (mức giữ 24 h), audit `auth.login.throttled`.
+  - IP: 30 lần sai / 15 phút.
+  - SMS báo khóa tối đa 1 lần/giờ/người dùng.
+  - Đăng nhập bằng OTP (audit M-6) **không** bị throttle mật khẩu chặn; khôi phục mật khẩu xóa throttle.
+- Đổi mật khẩu sai: 5 lần / 15 phút / người dùng → 429, audit `auth.password.change_failed` (actor là người dùng), **không** khóa đăng nhập.
+- Không dùng CAPTCHA trả phí. Bảo vệ brute-force vẫn còn: kẻ tấn công phân tán thử được tối đa ~20 mật khẩu/giờ/tài khoản trước khi throttle tăng dần.
+
+### BD-31 Migration chỉ tiến (Phase 19.1, audit M-3)
+- Xem `MIGRATION_POLICY.md`. Thay yêu cầu "migration tiến/lùi được test" của DoD bằng: bất biến sau commit (`npm run db:immutable`), test DB trống, test nâng cấp có dữ liệu, test backup/restore vào DB cô lập.
+
+### BD-32 Image và hàng đợi (Phase 19.1)
+- `Dockerfile` có target `runtime` (mặc định, chỉ phụ thuộc production, không Prisma CLI/TypeScript) và `migrate` (Prisma CLI, chạy `migrate deploy` bằng role migrator).
+- `QUEUE_PREFIX` (mặc định `bull`) tách không gian khóa BullMQ: test dùng prefix riêng mỗi worker Jest và mỗi app; môi trường dùng chung Redis có thể tách nhau.
 
 ## Câu hỏi mở cần chủ sản phẩm / chuyên gia trả lời
 1. BD-11 phạm vi ghi thay người thân.

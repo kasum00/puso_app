@@ -2,7 +2,7 @@
 
 > Lộ trình đề xuất để review. Không phase nào bắt đầu trước khi kiến trúc Phase 16–17 được duyệt. Mỗi phase kết thúc bằng code đã merge, test xanh trong CI, tài liệu cập nhật (`BACKEND_PROGRESS.md`), và **không** tuyên bố chức năng hoạt động thật khi phụ thuộc bên ngoài chưa có.
 >
-> **DoD chung (áp dụng mọi phase):** lint + typecheck sạch; unit + integration test xanh; endpoint mới có trong OpenAPI sinh từ code và khớp `docs/backend/openapi.yaml` (hoặc tài liệu được cập nhật có lý do); test phân quyền cho mọi endpoint đọc/ghi dữ liệu sức khỏe; audit cho thao tác nhạy cảm; không có bí mật trong repo; migration tiến/lùi được test; không sửa frontend ngoài phase 29.
+> **DoD chung (áp dụng mọi phase):** lint + typecheck sạch; unit + integration test xanh; endpoint mới có trong `docs/backend/openapi.yaml` với `x-implemented: true` và qua kiểm thử hợp đồng (BD-27: request body đồng bộ từ zod, mọi trao đổi integration được validate, route ↔ spec hai chiều); test phân quyền cho mọi endpoint đọc/ghi dữ liệu sức khỏe; audit cho thao tác nhạy cảm; không có bí mật trong repo; migration chỉ tiến, không sửa migration đã commit, qua test DB trống + nâng cấp có dữ liệu + backup/restore (`MIGRATION_POLICY.md`, BD-31); không sửa frontend ngoài phase 29.
 
 ## Tổng quan
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 18 | Backend Foundation | — | 2 |
 | 19 | Authentication | 18 | 2 |
+| 19.1 | Backend Foundation and Authentication Hardening (chèn thêm sau audit, không đánh số lại) | 19 | 1.5 |
 | 20 | Identity, Consent, Audit | 19 | 1.5 |
 | 21 | Access Control & Family | 20 | 2.5 |
 | 22 | Health Data Core | 21 | 3 |
@@ -46,14 +47,20 @@
 - **Deliverables:** 12 endpoint auth hoạt động trên dev.
 - **Tests:** rotation, reuse → thu hồi, OTP hết hạn/quá lượt, không dò tài khoản (phản hồi + thời gian), cookie flags, logout vô hiệu access token ngay, rate limit.
 - **Tiêu chí chấp nhận:** toàn bộ ca test bảo mật auth trong SECURITY §1 có test tự động.
-- **Rủi ro:** chưa có nhà cung cấp SMS → staging dùng danh sách số thử nghiệm; **không** giả lập "đã gửi".
+- **Rủi ro:** chưa có nhà cung cấp SMS → staging/production từ chối khởi động (BD-26; phương án "danh sách số thử nghiệm" không dùng); **không** giả lập "đã gửi".
 - **DoD:** DoD chung.
+
+## Phase 19.1 — Backend Foundation and Authentication Hardening (chèn thêm)
+- **Lý do:** audit hồi cứu `PHASE_16_19_AUDIT.md`. Lộ trình Phase 20–31 giữ nguyên số và phạm vi (`PHASE_REGISTRY.md`).
+- **Phạm vi:** kiểm thử hợp đồng OpenAPI (H-2); trạng thái tài khoản + thu hồi phiên tức thời + `AccountAccessService` (M-7); `POST /auth/otp/login/start` (M-6); SMS qua hàng đợi (M-1); `jose` + runbook xoay khóa (M-9); xử lý cảnh báo audit + spike Prisma 7 (M-8); chính sách migration chỉ tiến + backup/restore + index A17-05 (M-3); yêu cầu refresh cho frontend (M-5, chỉ tài liệu); chống khóa tài khoản (M-10); các mục Low; đồng bộ tài liệu (M-2); chạy tương đương CI cục bộ (H-1).
+- **Ngoài phạm vi:** quy trình xóa tài khoản đầy đủ, hồ sơ, gia đình, dữ liệu sức khỏe, nhà cung cấp SMS thật, sửa frontend.
+- **Kết quả:** `PHASE_19_1_REPORT.md`.
 
 ## Phase 20 — Identity, Consent, Audit
 - **Mục tiêu:** hồ sơ tài khoản, onboarding lưu được, sổ đồng thuận, audit append-only.
 - **Phạm vi:** `identity`, `health-profile`, `consent`, `audit`.
 - **Phụ thuộc:** 19.
-- **Công việc:** `/me`, `/me/health-profile`, `/me/medical-history`, `/me/consents*`, `/me/access-log`; trigger append-only `audit_logs` + partition; `AuditService` (đồng bộ cho ghi, outbox cho đọc).
+- **Công việc:** `PATCH /me`, `/me/health-profile`, `/me/medical-history`, `/me/consents*`, `/me/access-log`; yêu cầu xóa tài khoản dựa trên `AccountAccessService` (19.1). *(`audit_logs` + `AuditService` ghi đã làm sớm ở Phase 19 — BD-25; Phase 20 làm phần đọc.)*
 - **Tests:** audit không UPDATE/DELETE được; consent history; PATCH chỉ trường cho phép (mass assignment).
 - **Tiêu chí chấp nhận:** dữ liệu 02c–02f lưu và đọc lại đúng.
 - **Rủi ro:** yêu cầu pháp lý về đồng thuận (L1) có thể đổi mô hình purpose → giữ purpose là dữ liệu có version.

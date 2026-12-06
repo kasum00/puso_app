@@ -45,9 +45,11 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the migration immutability check compares with the PR base
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.21 # same as the Docker image (jose relies on require(esm), Node >= 22.12)
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Create database roles (same script as docker compose)
@@ -60,22 +62,28 @@ jobs:
           PGHOST: 127.0.0.1
           PGPORT: 55432
         run: sh docker/postgres/init/01-roles.sh
+      - name: PostgreSQL 16 client (pg_dump/pg_restore for the backup/restore test)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client-16
       - run: npm ci
       - run: npx prisma generate
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Committed migrations are never edited (forward-only policy)
+        run: npm run db:immutable -- ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
       - name: Apply migrations
         run: npm run db:migrate
       - name: Schema drift (migrations vs prisma/schema.prisma)
         run: npm run db:drift
+      # Includes the OpenAPI contract checks (every exchange validated against docs/backend/openapi.yaml,
+      # route/auth/validation coverage), migration tests (empty + upgrade) and backup/restore.
       - run: npm run test:int
       - run: npm run build
-      - name: Dependency audit (report only, never --force)
-        # Known at Phase 18: 4 high advisories in Prisma 6 CLI config deps (effect, deepmerge-ts),
-        # fixed only in Prisma 7 (major). Tracked as BD-21; reported here, not auto-fixed.
+      - name: Dependency audit — production dependencies (blocking, never --force)
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Dependency audit — dev dependencies (report only; see PHASE_19_1_REPORT.md §M-8)
         continue-on-error: true
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --audit-level=moderate
 
   secrets-scan:
     runs-on: ubuntu-24.04
@@ -92,8 +100,14 @@ jobs:
     needs: test
     steps:
       - uses: actions/checkout@v4
-      - name: Build image
-        run: docker build -t puso-backend:ci backend
+      - name: Build images (runtime + migrate job)
+        run: |
+          docker build -t puso-backend:ci backend
+          docker build --target migrate -t puso-backend-migrate:ci backend
+      - name: Runtime image carries no Prisma CLI / dev tooling
+        run: |
+          left=$(docker run --rm puso-backend:ci sh -c 'ls node_modules | grep -xE "prisma|effect|deepmerge-ts|typescript|jest" || true')
+          if [ -n "$left" ]; then echo "unexpected packages in runtime image: $left"; exit 1; fi
       - name: Scan image (Trivy)
         uses: aquasecurity/trivy-action@0.28.0
         with:

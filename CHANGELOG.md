@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## Unreleased — Phase 19.1: Backend Foundation and Authentication Hardening
+
+### Thêm
+- `POST /api/v1/auth/otp/login/start` (đăng nhập bằng OTP; không bỏ qua tạm ngưng, luôn 202).
+- `AccountAccessService` (`revokeAllSessions`, `setAccountStatus`); trạng thái `suspended`; thu hồi phiên có hiệu lực ngay cho tài khoản bị tạm ngưng/xóa.
+- Gửi SMS qua hàng đợi `sms-delivery`; mã OTP niêm phong AES-256-GCM trong job.
+- Kiểm thử hợp đồng OpenAPI (zod ↔ spec, validate mọi trao đổi integration, route ↔ spec); `npm run openapi:sync`.
+- Migration `20261204000100_auth_hardening` (trạng thái, lý do thu hồi, `delivery_status`, index A17-05); `npm run db:immutable`; test migration (DB trống, nâng cấp, backup/restore).
+- Docker target `migrate`; CI chặn cảnh báo production audit; runbook xoay khóa JWT; `PHASE_REGISTRY.md`, `MIGRATION_POLICY.md`, `PHASE_19_1_REPORT.md`.
+
+### Thay đổi
+- JWT dùng `jose`. Khóa đăng nhập theo (tài khoản, IP) + throttle tăng dần thay cho khóa tài khoản sau 5 lần sai. `locked` → `suspended`.
+- `openapi.yaml` 0.2.0. 14 tài liệu thiết kế đồng bộ với mã (audit M-2). Image runtime không chứa Prisma CLI.
+
+### Bỏ
+- `session-revocation.ts` (thay bằng `SessionState`), `sessionForRefreshToken` (không dùng).
+
 ## Unreleased — Phase 19: Authentication (backend)
 
 ### Thêm

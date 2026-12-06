@@ -8,7 +8,7 @@ import tseslint from 'typescript-eslint'
  * `common` and `infra` must not depend on feature modules.
  */
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'scripts/**', 'jest.config.js'] },
+  { ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'scripts/**', 'jest.config.js', 'test/support/esm-to-cjs.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

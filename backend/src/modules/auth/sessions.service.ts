@@ -3,7 +3,7 @@ import type { User } from '@prisma/client'
 import { ENV, type Env } from '../../config/env'
 import { AuditService } from '../../common/audit/audit.service'
 import { AccessTokenService } from '../../common/auth/jwt'
-import { SessionRevocation } from '../../common/auth/session-revocation'
+import { SessionState } from '../../common/auth/session-state'
 import { randomToken, sha256Hex } from '../../common/crypto/hashing'
 import { AppError } from '../../common/errors/app-error'
 import { RATE_LIMITS, RateLimiter } from '../../common/rate-limit/rate-limiter'
@@ -11,7 +11,14 @@ import { Clock } from '../../common/time/clock'
 import { PrismaService, type Tx } from '../../infra/prisma/prisma.service'
 import type { RequestContext } from './request-context'
 
-export type RevokeReason = 'logout' | 'logout_all' | 'reuse_detected' | 'password_changed' | 'password_reset' | 'admin' | 'expired'
+export type RevokeReason = 'logout' | 'logout_all' | 'reuse_detected' | 'password_changed' | 'password_reset' | 'admin' | 'expired' | 'account_suspended' | 'account_deletion'
+
+/** Revocation reason recorded when a session's account is no longer active. */
+export function reasonForStatus(status: string): RevokeReason {
+  return status === 'suspended' ? 'account_suspended' : status === 'deletion_pending' || status === 'deleted' ? 'account_deletion' : 'admin'
+}
+
+const SYSTEM_ACTOR_REASONS = new Set<RevokeReason>(['reuse_detected', 'admin', 'account_suspended', 'account_deletion', 'expired'])
 
 export interface IssuedTokens {
   accessToken: string
@@ -39,7 +46,7 @@ export class SessionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokens: AccessTokenService,
-    private readonly revocation: SessionRevocation,
+    private readonly state: SessionState,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
     private readonly clock: Clock,
@@ -58,8 +65,8 @@ export class SessionsService {
     return { sessionId: session.id, refreshToken, refreshExpiresAt: expiresAt }
   }
 
-  issueAccess(user: Pick<User, 'id' | 'platformRole'>, sessionId: string): { accessToken: string; expiresIn: number } {
-    const { token } = this.tokens.sign({ userId: user.id, sessionId, role: user.platformRole }, this.clock.now())
+  async issueAccess(user: Pick<User, 'id' | 'platformRole'>, sessionId: string): Promise<{ accessToken: string; expiresIn: number }> {
+    const { token } = await this.tokens.sign({ userId: user.id, sessionId, role: user.platformRole }, this.clock.now())
     return { accessToken: token, expiresIn: this.tokens.ttlSeconds }
   }
 
@@ -80,33 +87,32 @@ export class SessionsService {
     }
     if (session.expiresAt <= now || row.expiresAt <= now) throw new AppError('UNAUTHENTICATED')
     if (session.user.status !== 'active') {
-      await this.revoke(session.userId, [session.id], 'admin', ctx)
+      await this.revoke(session.userId, [session.id], reasonForStatus(session.user.status), ctx)
       throw new AppError('SESSION_REVOKED')
     }
 
     const next = randomToken()
     const nextExpiry = new Date(Math.min(now.getTime() + this.env.REFRESH_TOKEN_TTL_DAYS * 86_400_000, session.expiresAt.getTime()))
     const rotated = await this.prisma.$transaction(async (tx) => {
+      // Re-check the session under a row lock: a revocation (logout, suspension, reuse) that
+      // committed after the read above wins, and one that commits later sees this rotation and
+      // revokes the session including the new token.
+      const live = await tx.authSession.updateMany({ where: { id: session.id, revokedAt: null, expiresAt: { gt: now } }, data: { lastSeenAt: now } })
+      if (live.count !== 1) return 'revoked' as const
       // Conditional update: of two concurrent refreshes with the same token only one wins.
       const used = await tx.refreshToken.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: now } })
-      if (used.count !== 1) return false
+      if (used.count !== 1) return 'lost_race' as const
       const created = await tx.refreshToken.create({ data: { sessionId: session.id, tokenHash: sha256Hex(next), issuedAt: now, expiresAt: nextExpiry } })
       await tx.refreshToken.update({ where: { id: row.id }, data: { replacedBy: created.id } })
-      await tx.authSession.update({ where: { id: session.id }, data: { lastSeenAt: now } })
-      return true
+      return 'rotated' as const
     })
-    if (!rotated) {
+    if (rotated === 'revoked') throw new AppError('SESSION_REVOKED')
+    if (rotated === 'lost_race') {
       // Lost the race to another request with the same token: treat as reuse.
       await this.revoke(session.userId, [session.id], 'reuse_detected', ctx, 'auth.refresh_token.reuse_detected')
       throw new AppError('SESSION_REVOKED')
     }
-    return { ...this.issueAccess(session.user, session.id), refreshToken: next, refreshExpiresAt: nextExpiry }
-  }
-
-  /** Session owning a presented refresh token, for logout without an access token. */
-  async sessionForRefreshToken(presented: string): Promise<{ id: string; userId: string } | null> {
-    const row = await this.prisma.refreshToken.findUnique({ where: { tokenHash: sha256Hex(presented) }, include: { session: { select: { id: true, userId: true } } } })
-    return row?.session ?? null
+    return { ...(await this.issueAccess(session.user, session.id)), refreshToken: next, refreshExpiresAt: nextExpiry }
   }
 
   async list(userId: string, currentSessionId: string): Promise<SessionView[]> {
@@ -119,33 +125,49 @@ export class SessionsService {
   }
 
   /**
-   * Revokes sessions in the database AND marks them in Redis so outstanding access tokens stop
-   * working immediately. Returns the ids actually revoked.
+   * Revokes sessions in PostgreSQL (the source of truth) and marks them in Redis so outstanding
+   * access tokens stop working at once (SessionState). Order:
+   *   1. mark the current targets revoked in Redis (fails closed: if Redis is down nothing changes
+   *      and the caller gets an error rather than a revocation that silently did not apply);
+   *   2. revoke in the database + audit, in one transaction;
+   *   3. mark again whatever the transaction actually revoked (covers sessions created meanwhile).
+   * If step 2 fails the Redis marks from step 1 are withdrawn, so a failed revocation does not
+   * leave a session half-dead. Returns the ids actually revoked.
    */
   async revoke(userId: string, sessionIds: string[] | 'all' | { allExcept: string }, reason: RevokeReason, ctx: RequestContext, action = 'auth.session.revoked'): Promise<string[]> {
     const now = this.clock.now()
     const idFilter = sessionIds === 'all' ? {} : Array.isArray(sessionIds) ? { id: { in: sessionIds } } : { id: { not: sessionIds.allExcept } }
-    const ids = await this.prisma.$transaction(async (tx) => {
-      const targets = await tx.authSession.findMany({ where: { userId, revokedAt: null, ...idFilter }, select: { id: true } })
-      if (targets.length === 0) return []
-      const list = targets.map((t) => t.id)
-      await tx.authSession.updateMany({ where: { id: { in: list }, revokedAt: null }, data: { revokedAt: now, revokeReason: reason } })
-      await this.audit.record({
-        action,
-        outcome: reason === 'reuse_detected' ? 'denied' : 'allowed',
-        actorType: reason === 'reuse_detected' || reason === 'admin' ? 'system' : 'user',
-        actorUserId: reason === 'reuse_detected' || reason === 'admin' ? null : userId,
-        subjectUserId: userId,
-        resourceType: 'auth_session',
-        resourceId: list.length === 1 ? list[0] : undefined,
-        requestId: ctx.requestId,
-        ipHash: ctx.ipHash,
-        clientLabel: ctx.clientLabel,
-        details: { reason, count: list.length },
-      }, tx)
-      return list
-    })
-    await this.revocation.markRevoked(...ids)
+    const pre = (await this.prisma.authSession.findMany({ where: { userId, revokedAt: null, ...idFilter }, select: { id: true } })).map((t) => t.id)
+    await this.state.markRevoked(...pre)
+    const system = SYSTEM_ACTOR_REASONS.has(reason)
+    let ids: string[]
+    try {
+      ids = await this.prisma.$transaction(async (tx) => {
+        const targets = await tx.authSession.findMany({ where: { userId, revokedAt: null, ...idFilter }, select: { id: true } })
+        if (targets.length === 0) return []
+        const list = targets.map((t) => t.id)
+        await tx.authSession.updateMany({ where: { id: { in: list }, revokedAt: null }, data: { revokedAt: now, revokeReason: reason } })
+        await this.audit.record({
+          action,
+          outcome: reason === 'reuse_detected' ? 'denied' : 'allowed',
+          actorType: system ? 'system' : 'user',
+          actorUserId: system ? null : userId,
+          subjectUserId: userId,
+          resourceType: 'auth_session',
+          resourceId: list.length === 1 ? list[0] : undefined,
+          requestId: ctx.requestId,
+          ipHash: ctx.ipHash,
+          clientLabel: ctx.clientLabel,
+          details: { reason, count: list.length },
+        }, tx)
+        return list
+      })
+    } catch (err) {
+      await this.state.unmark(...pre).catch(() => undefined)
+      throw err
+    }
+    const extra = ids.filter((id) => !pre.includes(id))
+    if (extra.length > 0) await this.state.markRevoked(...extra)
     return ids
   }
 }

@@ -39,6 +39,8 @@ const EnvSchema = z.object({
   IDEMPOTENCY_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
   OUTBOX_POLL_MS: z.coerce.number().int().min(100).max(60_000).default(1000),
   WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  /** BullMQ key prefix. Separate prefixes isolate environments (and parallel test workers) sharing one Redis. */
+  QUEUE_PREFIX: z.string().regex(/^[a-z0-9-]{1,32}$/).default('bull'),
   // --- Phase 19: authentication (SECURITY_ARCHITECTURE §1, §4) ---
   JWT_SIGNING_KEYS: SigningKeysSchema,
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(600),
@@ -49,6 +51,9 @@ const EnvSchema = z.object({
   LOG_HASH_PEPPER: z.string().min(32),
   /** Only the development log adapter exists; no real SMS provider is integrated yet. */
   SMS_PROVIDER: z.enum(['log']).default('log'),
+  /** SMS delivery attempts per message (worker) and the first retry delay (exponential backoff). */
+  SMS_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(3),
+  SMS_RETRY_BACKOFF_MS: z.coerce.number().int().min(10).max(60_000).default(2000),
 }).superRefine((env, ctx) => {
   if (env.SMS_PROVIDER === 'log' && (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production')) {
     ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'the log adapter delivers nothing and is allowed only in development/test; no real SMS provider is integrated yet' })

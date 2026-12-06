@@ -1,9 +1,11 @@
-# GENERATED from the endpoint table used for API_DESIGN.md §6 — design only, not implemented.
+# Hand-maintained API contract. Operations with `x-implemented: true` exist in the backend and are
+# verified by automated contract tests (BD-27): request bodies are synced from the zod schemas
+# (`npm run openapi:sync`), every integration-test exchange is validated against this file.
 openapi: 3.1.0
 info:
   title: PUSO API
-  version: 0.1.0-design
-  description: 'Thiết kế API cho PUSO (Phase 16–17). **Chưa triển khai.** Sinh từ cùng bảng endpoint với API_DESIGN.md §6.
+  version: 0.2.0
+  description: 'Hợp đồng API của PUSO. Thiết kế từ Phase 16–17 (API_DESIGN.md §6); **chỉ các operation có `x-implemented: true` đã được triển khai** (Phase 19.1: xác thực, phiên, `GET /me`, probe). Các operation còn lại là thiết kế, chưa có trong backend.
 
 
     - Mọi `memberId` chấp nhận `me`.
@@ -34,6 +36,7 @@ tags:
 - name: programs
 - name: ai
 - name: risk
+- name: ops
 security:
 - bearerAuth: []
 paths:
@@ -55,24 +58,34 @@ paths:
             schema:
               $ref: '#/components/schemas/RegisterRequest'
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OtpChallenge'
-        '422':
+                $ref: "#/components/schemas/OtpChallenge"
+        "422":
           description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '429':
+                $ref: "#/components/schemas/Problem"
+        "429":
           description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /auth/otp/verify:
     post:
       tags:
@@ -91,35 +104,55 @@ paths:
             schema:
               $ref: '#/components/schemas/OtpVerifyRequest'
       responses:
-        '200':
-          description: OK
+        "200":
+          description: OK — đăng ký hoàn tất (purpose register) hoặc đăng nhập bằng OTP (purpose login)
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SetRefreshCookie"
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenResponse'
-          headers:
-            Set-Cookie:
-              description: __Host-puso_rt=<opaque>; HttpOnly; Secure; SameSite=Strict; Path=/
-              schema:
-                type: string
-        '400':
+                $ref: "#/components/schemas/TokenResponse"
+        "400":
           description: OTP_INVALID
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '410':
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: FORBIDDEN — tài khoản bị tạm ngưng (chỉ sau khi mã đúng; mã đã bị tiêu thụ)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "410":
           description: OTP_EXPIRED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '429':
-          description: OTP_ATTEMPTS_EXCEEDED | RATE_LIMITED
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: OTP_ATTEMPTS_EXCEEDED | RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfterIfRateLimited"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /auth/otp/resend:
     post:
       tags:
@@ -138,18 +171,86 @@ paths:
             schema:
               $ref: '#/components/schemas/OtpResendRequest'
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OtpChallenge'
-        '429':
-          description: OTP_RESEND_TOO_SOON | RATE_LIMITED
+                $ref: "#/components/schemas/OtpChallenge"
+        "400":
+          description: OTP_INVALID
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: OTP_RESEND_TOO_SOON | RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+  /auth/otp/login/start:
+    post:
+      tags:
+      - auth
+      summary: "Đăng nhập bằng OTP — bước 1: gửi mã; luôn trả 202 (chống dò tài khoản)"
+      operationId: postAuthOtpLoginStart
+      description: |-
+        **Authorization:** công khai; rate limit SĐT+IP (như mọi OTP). Mã chỉ được gửi cho tài khoản `active` hoặc `suspended` (tài khoản tạm ngưng nhận 403 sau khi nhập đúng mã); số lạ / chưa xác minh nhận challenge mồi không bao giờ xác minh được. Bước 2 dùng `POST /auth/otp/verify`.
+
+        **Screens:** 02 (Đăng nhập bằng OTP)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpLoginStartRequest"
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpChallenge"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /auth/login:
     post:
       tags:
@@ -168,35 +269,56 @@ paths:
             schema:
               $ref: '#/components/schemas/LoginRequest'
       responses:
-        '200':
+        "200":
           description: OK
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SetRefreshCookie"
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenResponse'
-          headers:
-            Set-Cookie:
-              description: __Host-puso_rt=<opaque>; HttpOnly; Secure; SameSite=Strict; Path=/
-              schema:
-                type: string
-        '401':
+                $ref: "#/components/schemas/TokenResponse"
+        "401":
           description: INVALID_CREDENTIALS
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '423':
-          description: ACCOUNT_LOCKED
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: FORBIDDEN — tài khoản bị tạm ngưng (chỉ khi mật khẩu đúng)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '429':
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "423":
+          description: ACCOUNT_LOCKED — giới hạn tạm thời theo (tài khoản, IP) hoặc toàn tài khoản; không phải đình chỉ
+          headers: &a1
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
           description: RATE_LIMITED
+          headers: *a1
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /auth/refresh:
     post:
       tags:
@@ -210,23 +332,43 @@ paths:
       security:
       - refreshCookie: []
       responses:
-        '200':
+        "200":
           description: OK
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SetRefreshCookie"
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AccessTokenResponse'
-          headers:
-            Set-Cookie:
-              description: __Host-puso_rt=<opaque>; HttpOnly; Secure; SameSite=Strict; Path=/
-              schema:
-                type: string
-        '401':
-          description: SESSION_REVOKED | UNAUTHENTICATED | UNAUTHENTICATED
+                $ref: "#/components/schemas/AccessTokenResponse"
+        "401":
+          description: UNAUTHENTICATED | SESSION_REVOKED (cookie bị xóa trong response)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "FORBIDDEN — thiếu X-Requested-With: puso hoặc Origin không khớp"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /auth/logout:
     post:
       tags:
@@ -238,14 +380,33 @@ paths:
 
         **Screens:** 20'
       responses:
-        '204':
+        "204":
           description: No Content
-        '401':
-          description: UNAUTHENTICATED
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/ClearRefreshCookie"
+        "401":
+          description: UNAUTHENTICATED | SESSION_REVOKED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /auth/sessions:
     get:
       tags:
@@ -257,18 +418,34 @@ paths:
 
         **Screens:** 21 (mở rộng)'
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionList'
-        '401':
-          description: UNAUTHENTICATED
+                $ref: "#/components/schemas/SessionList"
+        "401":
+          description: UNAUTHENTICATED | SESSION_REVOKED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /auth/sessions/{sessionId}:
     delete:
       tags:
@@ -287,20 +464,36 @@ paths:
           type: string
           format: uuid
       responses:
-        '204':
+        "204":
           description: No Content
-        '401':
-          description: UNAUTHENTICATED
+        "401":
+          description: UNAUTHENTICATED | SESSION_REVOKED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
-          description: NOT_FOUND
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND (cả phiên của người khác)
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /auth/sessions/revoke-others:
     post:
       tags:
@@ -312,14 +505,30 @@ paths:
 
         **Screens:** 21 (mở rộng)'
       responses:
-        '204':
+        "204":
           description: No Content
-        '401':
-          description: UNAUTHENTICATED
+        "401":
+          description: UNAUTHENTICATED | SESSION_REVOKED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /auth/recovery/start:
     post:
       tags:
@@ -338,18 +547,34 @@ paths:
             schema:
               $ref: '#/components/schemas/RecoveryStartRequest'
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OtpChallenge'
-        '429':
-          description: RATE_LIMITED
+                $ref: "#/components/schemas/OtpChallenge"
+        "422":
+          description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /auth/recovery/complete:
     post:
       tags:
@@ -368,26 +593,42 @@ paths:
             schema:
               $ref: '#/components/schemas/RecoveryCompleteRequest'
       responses:
-        '204':
+        "204":
           description: No Content
-        '400':
+        "400":
           description: OTP_INVALID
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '410':
+                $ref: "#/components/schemas/Problem"
+        "410":
           description: OTP_EXPIRED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '422':
+                $ref: "#/components/schemas/Problem"
+        "422":
           description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: OTP_ATTEMPTS_EXCEEDED | RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfterIfRateLimited"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/password:
     put:
       tags:
@@ -405,20 +646,36 @@ paths:
             schema:
               $ref: '#/components/schemas/ChangePasswordRequest'
       responses:
-        '204':
+        "204":
           description: No Content
-        '401':
-          description: INVALID_CREDENTIALS | UNAUTHENTICATED
+        "401":
+          description: INVALID_CREDENTIALS | UNAUTHENTICATED | SESSION_REVOKED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '422':
+                $ref: "#/components/schemas/Problem"
+        "422":
           description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED — 5 lần sai mật khẩu hiện tại / 15 phút
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me:
     get:
       tags:
@@ -430,18 +687,34 @@ paths:
 
         **Screens:** 20, 05, 04'
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Me'
-        '401':
-          description: UNAUTHENTICATED
+                $ref: "#/components/schemas/Me"
+        "401":
+          description: UNAUTHENTICATED | SESSION_REVOKED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: INTERNAL (vd. PostgreSQL/Redis không truy cập được — fail closed)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     patch:
       tags:
       - identity
@@ -5529,6 +5802,48 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /healthz:
+    servers:
+    - url: http://localhost:3000
+      description: probes are served outside /api/v1
+    get:
+      tags:
+      - ops
+      summary: Liveness
+      operationId: getHealthz
+      security: []
+      x-implemented: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Liveness"
+  /readyz:
+    servers:
+    - url: http://localhost:3000
+      description: probes are served outside /api/v1
+    get:
+      tags:
+      - ops
+      summary: Readiness (PostgreSQL + Redis)
+      operationId: getReadyz
+      security: []
+      x-implemented: true
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+        "503":
+          description: Not ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
 components:
   securitySchemes:
     bearerAuth:
@@ -5548,6 +5863,31 @@ components:
       schema:
         type: string
         format: uuid
+  headers:
+    RetryAfter:
+      description: Số giây trước khi thử lại
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    SetRefreshCookie:
+      description: __Host-puso_rt=<opaque 256-bit>; Path=/; Max-Age=<giây>; HttpOnly; Secure; SameSite=Strict
+      required: true
+      schema:
+        type: string
+        pattern: ^__Host-puso_rt=[A-Za-z0-9_-]{43}; Path=/; Max-Age=\d+; HttpOnly; Secure; SameSite=Strict$
+    ClearRefreshCookie:
+      description: Xóa cookie refresh
+      required: true
+      schema:
+        type: string
+        pattern: ^__Host-puso_rt=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict$
+    RetryAfterIfRateLimited:
+      description: Có khi code = RATE_LIMITED; không có với OTP_ATTEMPTS_EXCEEDED (challenge đã hỏng vĩnh viễn — yêu cầu mã mới)
+      required: false
+      schema:
+        type: integer
+        minimum: 1
   schemas:
     Problem:
       type: object
@@ -5648,7 +5988,6 @@ components:
       - nextCursor
     RegisterRequest:
       type: object
-      additionalProperties: false
       properties:
         fullName:
           type: string
@@ -5663,11 +6002,14 @@ components:
           maxLength: 128
         email:
           type: string
+          maxLength: 254
           format: email
+          pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
       required:
       - fullName
       - phone
       - password
+      additionalProperties: false
     OtpChallenge:
       type: object
       additionalProperties: false
@@ -5687,37 +6029,43 @@ components:
       - resendAfter
     OtpVerifyRequest:
       type: object
-      additionalProperties: false
       properties:
         challengeId:
           type: string
           format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         code:
           type: string
           pattern: ^\d{6}$
       required:
       - challengeId
       - code
+      additionalProperties: false
     OtpResendRequest:
       type: object
-      additionalProperties: false
       properties:
         challengeId:
           type: string
           format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
       required:
       - challengeId
+      additionalProperties: false
     LoginRequest:
       type: object
-      additionalProperties: false
       properties:
         login:
           type: string
+          minLength: 1
+          maxLength: 254
         password:
           type: string
+          minLength: 1
+          maxLength: 128
       required:
       - login
       - password
+      additionalProperties: false
     TokenResponse:
       type: object
       additionalProperties: false
@@ -5789,19 +6137,31 @@ components:
       - items
     RecoveryStartRequest:
       type: object
-      additionalProperties: false
       properties:
         phone:
           type: string
+          minLength: 1
+          maxLength: 32
       required:
       - phone
+      additionalProperties: false
+    OtpLoginStartRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 32
+      required:
+      - phone
+      additionalProperties: false
     RecoveryCompleteRequest:
       type: object
-      additionalProperties: false
       properties:
         challengeId:
           type: string
           format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         code:
           type: string
           pattern: ^\d{6}$
@@ -5813,12 +6173,14 @@ components:
       - challengeId
       - code
       - newPassword
+      additionalProperties: false
     ChangePasswordRequest:
       type: object
-      additionalProperties: false
       properties:
         currentPassword:
           type: string
+          minLength: 1
+          maxLength: 128
         newPassword:
           type: string
           minLength: 8
@@ -5826,6 +6188,7 @@ components:
       required:
       - currentPassword
       - newPassword
+      additionalProperties: false
     Me:
       type: object
       additionalProperties: false
@@ -9392,3 +9755,42 @@ components:
             $ref: '#/components/schemas/RiskAssessment'
       required:
       - items
+    Liveness:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+      required:
+      - status
+    Readiness:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - ready
+          - not_ready
+        checks:
+          type: object
+          additionalProperties: false
+          properties:
+            database:
+              type: string
+              enum:
+              - up
+              - down
+            redis:
+              type: string
+              enum:
+              - up
+              - down
+          required:
+          - database
+          - redis
+      required:
+      - status
+      - checks

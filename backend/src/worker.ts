@@ -7,6 +7,8 @@ import { REDACT_PATHS } from './common/logging/logger'
 import { OutboxRelay } from './common/outbox/outbox.relay'
 import { PrismaService } from './infra/prisma/prisma.service'
 import { createRedis } from './infra/redis/redis'
+import { createSmsWorker } from './infra/sms/sms-queue'
+import { LogSmsSender, type SmsSender } from './infra/sms/sms-sender'
 import { JOB_AUDIT_PARTITIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, QUEUE_DOMAIN_EVENTS, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
 import { EventRouter } from './worker/event-router'
 import { ensureAuditPartitions, purgeAuthSessions, purgeIdempotencyKeys, purgeOtpChallenges, purgePublishedOutbox } from './worker/maintenance'
@@ -15,19 +17,20 @@ import { ensureAuditPartitions, purgeAuthSessions, purgeIdempotencyKeys, purgeOt
  * Background process (BD-01): outbox relay, domain event consumers, maintenance jobs.
  * Liveness: GET /healthz on WORKER_HEALTH_PORT returns 200 while the loop heartbeats.
  */
-export async function startWorker(env: Env, router = new EventRouter()) {
+export async function startWorker(env: Env, router = new EventRouter(), smsSender: SmsSender = new LogSmsSender(env.NODE_ENV)) {
   const log = pino({ level: env.LOG_LEVEL, redact: { paths: REDACT_PATHS, censor: '[REDACTED]' }, name: 'worker' })
   const prisma = new PrismaService()
   const connection = createRedis(env.REDIS_URL, 'puso-worker')
   const defaultJobOptions = { attempts: 8, backoff: { type: 'exponential' as const, delay: 2000 }, removeOnComplete: { age: 86_400, count: 10_000 }, removeOnFail: { age: 7 * 86_400 } }
 
-  const eventsQueue = new Queue<DomainEventJob>(QUEUE_DOMAIN_EVENTS, { connection, defaultJobOptions })
-  const maintenanceQueue = new Queue(QUEUE_MAINTENANCE, { connection, defaultJobOptions })
+  const prefix = env.QUEUE_PREFIX
+  const eventsQueue = new Queue<DomainEventJob>(QUEUE_DOMAIN_EVENTS, { connection, prefix, defaultJobOptions })
+  const maintenanceQueue = new Queue(QUEUE_MAINTENANCE, { connection, prefix, defaultJobOptions })
 
   const eventsWorker = new Worker<DomainEventJob>(QUEUE_DOMAIN_EVENTS, async (job) => {
     const handled = await router.dispatch(job)
     log.debug({ type: job.data.type, outboxId: job.data.outboxId, handled }, 'domain event processed')
-  }, { connection, concurrency: 8 })
+  }, { connection, prefix, concurrency: 8 })
 
   const maintenanceWorker = new Worker(QUEUE_MAINTENANCE, async (job: Job) => {
     if (job.name === JOB_PURGE_IDEMPOTENCY) return purgeIdempotencyKeys(prisma, env.IDEMPOTENCY_TTL_HOURS)
@@ -36,9 +39,12 @@ export async function startWorker(env: Env, router = new EventRouter()) {
     if (job.name === JOB_PURGE_SESSIONS) return purgeAuthSessions(prisma)
     if (job.name === JOB_AUDIT_PARTITIONS) return ensureAuditPartitions(prisma)
     throw new Error(`Unknown maintenance job ${job.name}`)
-  }, { connection, concurrency: 1 })
+  }, { connection, prefix, concurrency: 1 })
 
-  for (const w of [eventsWorker, maintenanceWorker]) {
+  // SMS delivery (M-1). Retries/backoff are set per job by the API's SmsDispatcher.
+  const smsWorker = createSmsWorker(connection, { prisma, sender: smsSender, pepper: env.OTP_PEPPER, log }, { prefix: env.QUEUE_PREFIX })
+
+  for (const w of [eventsWorker, maintenanceWorker, smsWorker]) {
     w.on('failed', (job, err) => log.warn({ queue: w.name, job: job?.name, attemptsMade: job?.attemptsMade, err: err.message }, 'job failed'))
   }
 
@@ -63,13 +69,13 @@ export async function startWorker(env: Env, router = new EventRouter()) {
   const stop = async () => {
     clearInterval(beat)
     await relay.stop()
-    await Promise.allSettled([eventsWorker.close(), maintenanceWorker.close()])
+    await Promise.allSettled([eventsWorker.close(), maintenanceWorker.close(), smsWorker.close()])
     await Promise.allSettled([eventsQueue.close(), maintenanceQueue.close()])
     await new Promise<void>((resolve) => health.close(() => resolve()))
     await prisma.$disconnect()
     await connection.quit().catch(() => undefined)
   }
-  return { stop, relay, eventsQueue, eventsWorker }
+  return { stop, relay, eventsQueue, eventsWorker, smsWorker }
 }
 
 if (require.main === module) {

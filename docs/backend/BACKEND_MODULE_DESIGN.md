@@ -91,10 +91,10 @@ Quy tắc chống vòng phụ thuộc: `access` chỉ đọc quan hệ từ `fam
 
 ## 3. Quy ước chung cho mọi module
 
-- **Cấu trúc thư mục:** `src/modules/<name>/{<name>.module.ts, controllers/, application/ (use cases), domain/, infrastructure/ (repositories Prisma), dto/, events/}`.
-- **Public interface:** chỉ export `*.service.ts` trong `index.ts`; repository là private.
+- **Cấu trúc thư mục:** module nhỏ dùng cấu trúc **phẳng** (`src/modules/<name>/*.ts`, như `auth` ở Phase 19–19.1); chỉ tách `controllers/`, `application/`, `domain/`, `infrastructure/` khi module đủ lớn để cần. Không tái cấu trúc module đang chạy chỉ để theo quy ước thư mục (quyết định 19.1, audit L). Ranh giới thật được giữ bằng `index.ts` + lint `no-restricted-imports`.
+- **Public interface:** chỉ những gì `index.ts` export; module khác không import file nội bộ (lint chặn).
 - **Phân quyền:** controller dùng `@RequireScope('vitals', { subjectParam: 'memberId' })` hoặc gọi `AccessPolicy.assert(viewer, subjectId, scope, action)` trong use case khi chủ sở hữu suy ra từ tài nguyên. Danh sách tổng hợp (alerts, appointments, notifications) dùng `AccessQuery.visibleSubjects(viewer, scope)` để **lọc trong SQL**, không lọc sau khi tải.
-- **Validation:** DTO bằng `zod` (cùng thư viện với frontend; cho phép chia sẻ schema `validateManual` về sau) qua `ZodValidationPipe`. Lỗi → `422 VALIDATION_FAILED` với `errors[]` theo trường.
+- **Validation:** DTO bằng `zod` — schema là nguồn duy nhất cho validate *và* cho component request body của `openapi.yaml` (BD-27) (cùng thư viện với frontend; cho phép chia sẻ schema `validateManual` về sau) qua `ZodValidationPipe`. Lỗi → `422 VALIDATION_FAILED` với `errors[]` theo trường.
 - **Lỗi:** RFC 9457 `application/problem+json` có `code` máy đọc được (danh mục ở API_DESIGN §5).
 - **Sự kiện:** tên `<module>.<entity>.<verb>` thì quá khứ; payload chỉ chứa id, không chứa giá trị sức khỏe.
 - **Audit:** mọi đọc dữ liệu sức khỏe *của người khác* và mọi thay đổi quyền/đồng thuận/dữ liệu sức khỏe → `audit.record(...)`.
@@ -109,15 +109,15 @@ Mỗi mục: **Trách nhiệm • Entities • Dependencies • Public interface
 ### 4.1 `auth` — Authentication
 - **Trách nhiệm:** đăng ký bằng số điện thoại, OTP, đăng nhập mật khẩu, phát/rotation token, đăng xuất, quản lý phiên, khôi phục tài khoản, rate limit.
 - **Entities:** `Credential` (trên `users.password_hash`), `OtpChallenge`, `AuthSession`, `RefreshToken`.
-- **Dependencies:** `identity` (tạo/tra user), `notifications` (kênh SMS qua `SmsSender` port), `audit`.
-- **Public interface:** `AuthService.verifyAccessToken(token) → Principal`, `SessionService.revokeAllForUser(userId, reason)`.
-- **Endpoints:** `POST /auth/register`, `/auth/otp/verify`, `/auth/otp/resend`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /auth/sessions/revoke-others`, `/auth/recovery/start`, `/auth/recovery/complete`, `PUT /me/password`.
+- **Dependencies:** `identity` (tạo/tra user — hiện bảng `users`/`user_profiles` được auth ghi trực tiếp cho tới Phase 20), `audit`, hạ tầng `infra/sms` (`SmsDispatcher` đẩy job vào hàng đợi `sms-delivery`; worker gọi `SmsSender` — BD-28). Module `notifications` (Phase 24) sẽ dùng chung hạ tầng này.
+- **Public interface (`modules/auth/index.ts`):** `AuthModule`; `AccountAccessService.revokeAllSessions(userId, reason)` và `AccountAccessService.setAccountStatus(userId, status, actor)` (BD-29) — Phase 20 dùng cho yêu cầu xóa tài khoản, admin dùng cho tạm ngưng; `AUTH_REQUEST_BODIES` (schema zod cho kiểm thử hợp đồng). Xác minh access token nằm trong `common/auth` (`AuthGuard` toàn cục + `SessionState`).
+- **Endpoints:** `POST /auth/register`, `/auth/otp/verify` (purpose `register` và `login`), `/auth/otp/resend`, `/auth/otp/login/start` (19.1), `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /auth/sessions/revoke-others`, `/auth/recovery/start`, `/auth/recovery/complete`, `PUT /me/password`.
 - **DB ownership:** `otp_challenges`, `auth_sessions`, `refresh_tokens` (cột `password_hash` của `users` chỉ module này đọc/ghi).
 - **Authorization:** công khai có rate limit (register/login/otp/recovery); còn lại cần access token của chính user.
-- **Events:** `auth.user.registered`, `auth.session.created`, `auth.session.revoked`, `auth.refresh_token.reuse_detected` (→ thu hồi cả phiên + audit mức cao).
+- **Events / audit:** `auth.user.registered`, `auth.login.succeeded|failed|locked|throttled|denied`, `auth.otp.attempts_exceeded`, `auth.session.revoked`, `auth.refresh_token.reuse_detected` (→ thu hồi cả phiên), `auth.password.changed|change_failed|reset`, `auth.account.status_changed`. Chưa phát qua outbox (chưa có module tiêu thụ).
 - **Validation:** số điện thoại E.164 (VN `+84`), mật khẩu ≥ 8 ký tự và kiểm tra danh sách mật khẩu phổ biến (frontend hiện cho ≥6 → cần sửa khi tích hợp), OTP 6 chữ số, tối đa 5 lần nhập sai/challenge, hết hạn 5 phút.
-- **Failure scenarios:** SMS provider lỗi → challenge `delivery_failed`, client được báo "chưa gửi được mã" (không báo thành công); refresh token bị dùng lại → thu hồi phiên; đăng ký số đã tồn tại → phản hồi giống hệt (chống dò tài khoản), SMS gửi thông báo "số đã có tài khoản".
-- **Testing:** rotation + reuse detection, hết hạn OTP, khóa sau N lần sai, không dò được tài khoản, cookie flags, logout xóa phiên.
+- **Failure scenarios:** SMS provider lỗi/chậm → worker thử lại, cuối cùng `delivery_failed`; API đã trả 202 và **không** báo "đã gửi" (client không biết kết quả gửi — BD-24), người dùng gửi lại sau `resendAfter`; Redis mất → kiểm tra phiên rơi về PostgreSQL, Redis lỗi hẳn → rate limit và guard fail closed (503/401); refresh token bị dùng lại → thu hồi phiên; đăng ký số đã tồn tại → phản hồi giống hệt (chống dò tài khoản), SMS gửi thông báo "số đã có tài khoản".
+- **Testing:** rotation + reuse detection, hết hạn OTP, khóa theo (tài khoản, IP) + throttle tài khoản, không dò được tài khoản, cookie flags, logout xóa phiên, tạm ngưng/xóa có hiệu lực ngay, SMS chậm/lỗi, kiểm thử hợp đồng.
 
 ### 4.2 `identity` — Identity & User Profile
 - **Trách nhiệm:** tài khoản người (subject của dữ liệu), hồ sơ cơ bản (tên, ngày sinh, giới tính, múi giờ, ngôn ngữ, vai trò sử dụng chọn ở 02c), vai trò nền tảng (`user`, sau này `provider_staff`, `admin`), trạng thái tài khoản, yêu cầu xóa tài khoản.

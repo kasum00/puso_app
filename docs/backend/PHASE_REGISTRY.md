@@ -1,0 +1,120 @@
+# PHASE REGISTRY
+
+Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, tới phase cuối của `BACKEND_IMPLEMENTATION_PLAN.md` (Phase 31). Đây là nơi duy nhất ghi **số phase, tên, trạng thái và commit**. Nội dung chi tiết của từng phase vẫn nằm ở tài liệu kế hoạch tương ứng; registry không thay thế chúng.
+
+**Quy tắc**
+- Số và tên phase lấy nguyên văn từ kế hoạch đã duyệt (`docs/IMPLEMENTATION_PLAN.md` cho Phase 0–9, `docs/PROGRESS.md` cho Phase 10–17, `docs/backend/BACKEND_IMPLEMENTATION_PLAN.md` cho Phase 18–31).
+- Phase chèn thêm dùng số thập phân (19.1) và **không** đánh số lại các phase sau. Lộ trình đã duyệt không bị thay đổi ngầm; mọi thay đổi phạm vi phải ghi ở cột "Ghi chú / hoãn lại" và trong `BACKEND_DECISIONS.md`.
+- "✅ Xong" chỉ dùng khi có commit và kiểm chứng ghi trong `BACKEND_PROGRESS.md` / `docs/PROGRESS.md`. CI trên GitHub chưa từng chạy (chưa push), nên mọi phase backend đều mang trạng thái **"CI từ xa: chưa kiểm chứng"**.
+- Trạng thái: ✅ Xong · 🟡 Xong cục bộ, chờ kiểm chứng từ xa · ⏳ Chưa bắt đầu · ⛔ Bị chặn bởi phụ thuộc ngoài.
+
+## 1. Tổng quan
+
+| Phase | Tên | Trạng thái | Commit | Phụ thuộc |
+|---|---|---|---|---|
+| 0–9 | Frontend: đầu vào, scaffold, design system, domain/mock, các nhóm màn hình, trạng thái, trợ năng, test | ✅ | `3538030` (mốc trước Phase 10) | — |
+| 10 | Business Requirements Audit | ✅ | `795b1f2` | 0–9 |
+| 11 | Core functional completion (frontend) — 11.1–11.4 | ✅ | `95cb4a1`, `210bbc6` | 10 |
+| 12 | Visual audit & refinement | ✅ | `e3c3ffb`, `ee7f3eb` | 11 |
+| 13 | Route, journey, negative tests | ✅ | `e3c3ffb`, `ee7f3eb` | 12 |
+| 14 | Performance, dependency, security, clinical safety | ✅ | `e3c3ffb`, `ee7f3eb` | 12 |
+| 15 | Final verification & packaging (**Frontend RC**) | ✅ | `ee7f3eb` | 12–14 |
+| 16–17 | System Architecture & Backend Design | ✅ | `db89007` | 15 |
+| 18 | Backend Foundation | 🟡 | `7322901` | 16–17 |
+| 19 | Authentication | 🟡 | `283570e` | 18 |
+| **19.1** | **Backend Foundation and Authentication Hardening** (chèn thêm) | 🟡 | commit "Phase 19.1" (xem `git log --grep "Phase 19.1"`) | 19, audit `PHASE_16_19_AUDIT.md` |
+| 20 | Identity, Consent, Audit | ⏳ — **chờ phê duyệt** | — | 19.1 |
+| 21 | Access Control & Family | ⏳ | — | 20 |
+| 22 | Health Data Core | ⏳ | — | 21 |
+| 23 | Devices & Ingestion thật | ⛔ (tài liệu phần cứng, BD-14) | — | 22 + EXT |
+| 24 | Alerts, Notifications, Emergency | ⏳ (kênh SMS/push: EXT) | — | 22 (23) |
+| 25 | Medications, Records, Files | ⏳ | — | 21 |
+| 26 | Directory, Appointments, Reports, Programs | ⏳ | — | 21, 25 |
+| 27 | AI Assistant & Insights | ⛔ (nhà cung cấp LLM + pháp lý) | — | 22 + EXT |
+| 28 | Risk Integration (khung) | ⏳ (tính toán thật: ⛔ mô hình thẩm định) | — | 22 + EXT |
+| 29 | Frontend Integration | ⏳ | — | 19–26 |
+| 30 | Performance & Security Testing | ⏳ | — | 29 |
+| 31 | Operations Readiness | ⛔ (hosting BD-15, pháp lý) | — | 30 |
+
+## 2. Chi tiết từng phase
+
+### Phase 0–15 — Frontend (đã xong)
+- **Phạm vi:** ứng dụng React/Vite 75 màn hình chạy dữ liệu mock; kiểm toán yêu cầu (10), hoàn thiện chức năng (11), kiểm toán hình ảnh (12), test route/hành trình (13), hiệu năng/bảo mật/an toàn lâm sàng (14), đóng gói RC (15).
+- **Sản phẩm:** `src/`, `docs/PROGRESS.md`, `docs/TEST_REPORT.md`, `docs/VISUAL_AUDIT.md`, `docs/SECURITY_REVIEW.md`.
+- **Tiêu chí chấp nhận (đã đạt):** lint, typecheck, 142 unit, build, 11 E2E (TEST_REPORT.md).
+- **Hoãn lại / giới hạn:** `docs/KNOWN_LIMITATIONS.md`. Frontend giữ nguyên ở RC `ee7f3eb` cho tới Phase 29.
+
+### Phase 16–17 — System Architecture & Backend Design
+- **Phạm vi / sản phẩm:** 17 tài liệu trong `docs/backend/` (kiến trúc, module, DB, API, OpenAPI, bảo mật, threat model, mapping 75 màn, kế hoạch 18–31).
+- **Tiêu chí chấp nhận:** OpenAPI 3.1 hợp lệ; mapping trích từ mã frontend (đã đạt).
+- **Hoãn lại:** độ lệch tài liệu ↔ mã sau Phase 18–19 (audit M-2) — xử lý ở 19.1.
+
+### Phase 18 — Backend Foundation
+- **Phạm vi:** khung NestJS/Prisma/BullMQ, kernel dùng chung, migration khung + role DB, Docker Compose, CI.
+- **Tiêu chí chấp nhận:** xem BACKEND_IMPLEMENTATION_PLAN §Phase 18. Đạt cục bộ; **CI chưa chạy trên GitHub** (audit H-1).
+- **Hoãn lại:** sinh OpenAPI từ mã (thay bằng kiểm thử hợp đồng ở 19.1, BD-27).
+
+### Phase 19 — Authentication
+- **Phạm vi:** 12 endpoint auth + `PUT /me/password` + `GET /me`; argon2id, OTP HMAC, JWT EdDSA, refresh rotation, audit.
+- **Tiêu chí chấp nhận:** ca test SECURITY §1 tự động (đạt cục bộ).
+- **Hoãn lại → 19.1:** các phát hiện H-1…H-3, M-1…M-10 của audit.
+
+### Phase 19.1 — Backend Foundation and Authentication Hardening (chèn thêm)
+- **Lý do chèn:** audit hồi cứu `PHASE_16_19_AUDIT.md` tìm thấy lỗ hổng phải xử lý trước khi xây Identity (Phase 20) lên trên.
+- **Phạm vi:** H-1 (chạy tương đương CI cục bộ), H-2 (kiểm thử hợp đồng OpenAPI), M-1 (SMS bất đồng bộ), M-3 (chính sách migration tiến + backup/restore), M-5 (yêu cầu frontend cho refresh), M-6 (đăng nhập bằng OTP), M-7 (trạng thái tài khoản + thu hồi phiên + giao diện công khai), M-8 (cảnh báo Prisma), M-9 (`jose`), M-10 (chống khóa tài khoản), các mục Low, M-2 (đồng bộ tài liệu). H-3 (module phân quyền) **không** thuộc 19.1 — là Phase 21.
+- **Sản phẩm:** xem `PHASE_19_1_REPORT.md`.
+- **Tiêu chí chấp nhận:** 12 tiêu chí của yêu cầu Phase 19.1; ma trận đóng phát hiện trong báo cáo.
+- **Ngoài phạm vi:** quy trình xóa tài khoản đầy đủ, hồ sơ, phân quyền gia đình, dữ liệu sức khỏe, nhà cung cấp SMS thật, thay đổi frontend.
+- **Chặn ngoài:** CI GitHub chưa chạy (cần quyền push); nhà cung cấp SMS (BD-26).
+
+### Phase 20 — Identity, Consent, Audit
+- **Phạm vi (kế hoạch, giữ nguyên):** `identity`, `health-profile`, `consent`, `audit`: `/me` (PATCH), `/me/health-profile`, `/me/medical-history`, `/me/consents*`, `/me/access-log`; quy trình yêu cầu xóa tài khoản (`/me/deletion-request`) dựa trên `AccountAccessService.setAccountStatus('deletion_pending')` đã có ở 19.1.
+- **Tiêu chí chấp nhận:** dữ liệu 02c–02f lưu và đọc lại đúng; audit không sửa/xóa được; PATCH chỉ trường cho phép.
+- **Chặn ngoài:** văn bản đồng thuận thật (pháp lý L1); quy trình xóa dữ liệu trong backup (câu hỏi mở 10).
+
+### Phase 21 — Access Control & Family
+- **Phạm vi:** PDP `AccessPolicy`, quan hệ gia đình, grant/preset/request, data request (audit H-3).
+- **Tiêu chí chấp nhận:** 100 % endpoint có `memberId` nằm trong test ma trận.
+- **Chặn ngoài:** BD-11, preset mặc định (câu hỏi mở 1–2).
+
+### Phase 22 — Health Data Core
+- **Phạm vi:** `health-data`: partition, nhập tay, ingest lô, rollup, latest/series/baselines.
+- **Tiêu chí chấp nhận:** màn 04–06e, 71 có dữ liệu qua API (contract test).
+
+### Phase 23 — Devices & Ingestion thật
+- **Phạm vi:** `devices`, pairing, assignment, status, firmware. **Chặn:** tài liệu phần cứng (DEVICE_INTEGRATION §12), BD-14.
+
+### Phase 24 — Alerts, Notifications, Emergency
+- **Phạm vi:** `alerts`, `notifications`, `emergency`. **Chặn một phần:** kênh SMS/push; rule lâm sàng được duyệt.
+
+### Phase 25 — Medications, Records, Files
+- **Phạm vi:** `medications`, `records`, `files` (presigned, ClamAV).
+
+### Phase 26 — Directory, Appointments, Reports, Programs
+- **Phạm vi:** `care-directory`, `appointments`, `reports`, `programs`. **Chặn một phần:** nguồn danh bạ đã duyệt, nội dung chương trình được duyệt lâm sàng.
+
+### Phase 27 — AI Assistant & Insights
+- **Chặn:** nhà cung cấp LLM hợp lệ + đánh giá pháp lý (L2, L3); khi chưa có, giữ `AI_UNAVAILABLE`.
+
+### Phase 28 — Risk Integration (khung)
+- **Chặn (phần tính toán):** mô hình đã thẩm định; khung trả `not_available`.
+
+### Phase 29 — Frontend Integration
+- **Phạm vi:** nối frontend với API; yêu cầu refresh single-flight (FRONTEND_API_MAPPING §5, audit M-5); thay đổi hành vi C1–C14.
+
+### Phase 30 — Performance & Security Testing
+- **Phạm vi:** k6, OWASP ASVS L2, pentest bên ngoài (khuyến nghị).
+
+### Phase 31 — Operations Readiness
+- **Chặn:** hosting (BD-15) sau đánh giá pháp lý; diễn tập PITR thật (19.1 chỉ kiểm chứng backup/restore logic bằng `pg_dump`).
+
+## 3. Phát hiện được hoãn có chủ đích
+
+| Phát hiện | Hoãn tới | Lý do |
+|---|---|---|
+| H-3 Module phân quyền | Phase 21 | Đúng kế hoạch; chưa có endpoint đọc dữ liệu người khác nào được mở |
+| Xác minh CI trên GitHub (H-1) | Khi được phép push | Không push khi chưa có ủy quyền |
+| Nhà cung cấp SMS thật | Khi có hợp đồng | BD-26; không tích hợp nhà cung cấp trả phí |
+| 20 cảnh báo moderate trong devDependencies (jest → glob/minimatch) | Phase 30 hoặc khi Jest phát hành bản vá | Chỉ ở công cụ test, không có trong image runtime |
+| Quy trình xóa tài khoản đầy đủ | Phase 20 | Yêu cầu 19.1 cấm làm |
+| Thông báo cho người dùng khi phát hiện tái sử dụng refresh token (M-4) | Phase 24 | Cần module notifications; hiện có audit |

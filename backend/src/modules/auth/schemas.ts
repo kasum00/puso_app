@@ -23,6 +23,8 @@ export const OtpVerifySchema = z.object({ challengeId: uuid, code: otpCode }).st
 export const OtpResendSchema = z.object({ challengeId: uuid }).strict()
 export const LoginSchema = z.object({ login: z.string().min(1).max(254), password: z.string().min(1).max(PASSWORD_MAX) }).strict()
 export const RecoveryStartSchema = z.object({ phone: z.string().min(1).max(32) }).strict()
+/** Phone in E.164 or Vietnamese national format; normalized server-side (422 if not a valid number). */
+export const OtpLoginStartSchema = z.object({ phone: z.string().min(1).max(32) }).strict()
 export const RecoveryCompleteSchema = z.object({ challengeId: uuid, code: otpCode, newPassword }).strict()
 export const ChangePasswordSchema = z.object({ currentPassword: z.string().min(1).max(PASSWORD_MAX), newPassword }).strict()
 
@@ -31,5 +33,22 @@ export type OtpVerifyBody = z.infer<typeof OtpVerifySchema>
 export type OtpResendBody = z.infer<typeof OtpResendSchema>
 export type LoginBody = z.infer<typeof LoginSchema>
 export type RecoveryStartBody = z.infer<typeof RecoveryStartSchema>
+export type OtpLoginStartBody = z.infer<typeof OtpLoginStartSchema>
 export type RecoveryCompleteBody = z.infer<typeof RecoveryCompleteSchema>
 export type ChangePasswordBody = z.infer<typeof ChangePasswordSchema>
+
+/**
+ * OpenAPI request-body components defined by this module. The zod schemas are the single source of
+ * truth: `npm run openapi:sync` writes their JSON Schema into docs/backend/openapi.yaml and the
+ * contract tests fail if the file and the schemas differ (BD-27).
+ */
+export const AUTH_REQUEST_BODIES = {
+  RegisterRequest: RegisterSchema,
+  OtpVerifyRequest: OtpVerifySchema,
+  OtpResendRequest: OtpResendSchema,
+  OtpLoginStartRequest: OtpLoginStartSchema,
+  LoginRequest: LoginSchema,
+  RecoveryStartRequest: RecoveryStartSchema,
+  RecoveryCompleteRequest: RecoveryCompleteSchema,
+  ChangePasswordRequest: ChangePasswordSchema,
+} as const

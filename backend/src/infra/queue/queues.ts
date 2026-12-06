@@ -4,6 +4,8 @@
  */
 export const QUEUE_DOMAIN_EVENTS = 'domain-events'
 export const QUEUE_MAINTENANCE = 'maintenance'
+/** SMS delivery (Phase 19.1). Jobs are short-lived and removed when finished; OTP codes inside are sealed. */
+export const QUEUE_SMS = 'sms-delivery'
 
 export const JOB_PURGE_IDEMPOTENCY = 'purge-idempotency-keys'
 export const JOB_PURGE_OUTBOX = 'purge-published-outbox'

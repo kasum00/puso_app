@@ -113,6 +113,8 @@ model UserProfile {
   @@map("user_profiles")
 }
 
+/// Partial indexes (otp_challenges_user_idx, auth_sessions_revoked_idx, refresh_tokens_replaced_by_idx)
+/// live only in SQL migrations: Prisma cannot model index predicates.
 model OtpChallenge {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   phoneE164      String    @map("phone_e164")
@@ -128,6 +130,7 @@ model OtpChallenge {
   user           User?     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([phoneE164, createdAt(sort: Desc)], map: "otp_challenges_phone_created_idx")
+  @@index([createdAt], map: "otp_challenges_created_idx")
   @@map("otp_challenges")
 }
 
@@ -144,6 +147,8 @@ model AuthSession {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   refreshTokens RefreshToken[]
 
+  @@index([userId], map: "auth_sessions_user_idx")
+  @@index([expiresAt], map: "auth_sessions_expires_idx")
   @@map("auth_sessions")
 }
 

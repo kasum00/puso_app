@@ -34,6 +34,18 @@ redis.call('ZADD', key, now, member)
 redis.call('PEXPIRE', key, window)
 return {1, 0}
 `
+// Same window check without recording a hit.
+const PEEK = `
+local key, now, window, limit = KEYS[1], tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3])
+redis.call('ZREMRANGEBYSCORE', key, '-inf', now - window)
+if redis.call('ZCARD', key) >= limit then
+  local oldest = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')
+  local wait = window
+  if oldest[2] then wait = tonumber(oldest[2]) + window - now end
+  return {0, wait}
+end
+return {1, 0}
+`
 const COUNT = `
 redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', tonumber(ARGV[1]) - tonumber(ARGV[2]))
 return redis.call('ZCARD', KEYS[1])
@@ -63,6 +75,12 @@ export class RateLimiter {
     if (!r.allowed) throw new AppError('RATE_LIMITED', undefined, { retryAfter: r.retryAfter })
   }
 
+  /** Would one more hit be allowed? Records nothing. */
+  async peek(rule: RateLimitRule, subject: string, now = Date.now()): Promise<RateLimitResult> {
+    const res = (await this.redis.eval(PEEK, 1, this.key(rule, subject), now, rule.windowMs, rule.limit)) as [number, number]
+    return { allowed: res[0] === 1, retryAfter: res[0] === 1 ? 0 : Math.max(1, Math.ceil(res[1] / 1000)) }
+  }
+
   async count(rule: RateLimitRule, subject: string, now = Date.now()): Promise<number> {
     return Number(await this.redis.eval(COUNT, 1, this.key(rule, subject), now, rule.windowMs))
   }
@@ -79,11 +97,22 @@ export const RATE_LIMITS = {
   otpSendPerPhoneDay: { name: 'otp_send_phone_day', limit: 10, windowMs: 24 * 60 * MIN },
   otpSendPerIpHour: { name: 'otp_send_ip_hour', limit: 20, windowMs: 60 * MIN },
   loginPerIp: { name: 'login_ip', limit: 30, windowMs: 15 * MIN },
-  loginFailuresPerAccount: { name: 'login_fail', limit: 5, windowMs: 15 * MIN },
+  /** Failed logins for one account (or unknown identifier) from one IP → that pair is locked (LOGIN_LOCK_MS). */
+  loginFailuresPerAccountIp: { name: 'login_fail_acct_ip', limit: 5, windowMs: 15 * MIN },
+  /** Failed logins for one account from all IPs → account-wide progressive throttle (ACCOUNT_THROTTLE_STEPS_MIN). */
+  loginFailuresPerAccount: { name: 'login_fail_acct', limit: 20, windowMs: 60 * MIN },
+  /** Wrong current password on PUT /me/password, per user. Separate from login: never locks login. */
+  passwordChangeFailures: { name: 'pw_change_fail', limit: 5, windowMs: 15 * MIN },
   refreshPerSession: { name: 'refresh_sid', limit: 30, windowMs: MIN },
   publicPerIp: { name: 'public_ip', limit: 60, windowMs: MIN },
   userPerMinute: { name: 'user', limit: 300, windowMs: MIN },
 } satisfies Record<string, RateLimitRule>
 
-/** How long an account stays locked after too many failed logins. */
+/** How long an (account, IP) pair stays locked after too many failed logins from that IP. */
 export const LOGIN_LOCK_MS = 15 * MIN
+/**
+ * Account-wide throttle durations (minutes) for successive throttles within 24 h. An attacker
+ * spread over many IPs can delay password login for the owner by at most these amounts; OTP login
+ * and recovery keep working, so the owner is never locked out of the account (M-10).
+ */
+export const ACCOUNT_THROTTLE_STEPS_MIN = [5, 15, 30, 60] as const

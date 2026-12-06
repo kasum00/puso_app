@@ -120,3 +120,28 @@ Frontend không đổi (vẫn chạy mock; nối API ở phase tích hợp).
 - Danh sách mật khẩu phổ biến còn nhỏ; chưa đối chiếu với danh sách mật khẩu đã bị lộ.
 - Chưa kiểm thử xâm nhập. Đây **không** phải tuyên bố hệ thống đã an toàn hay tuân thủ.
 - Workflow CI vẫn **chưa chạy** trên GitHub. `npm audit --omit=dev` vẫn còn 4 cảnh báo mức cao của Prisma 6 (BD-21).
+
+
+## Phase 19.1 — Backend Foundation and Authentication Hardening — 🟡 Xong cục bộ, CI từ xa chưa kiểm chứng (06/12/2026)
+
+Chi tiết, ma trận đóng phát hiện và số liệu kiểm thử: [`PHASE_19_1_REPORT.md`](PHASE_19_1_REPORT.md). Danh sách phase: [`PHASE_REGISTRY.md`](PHASE_REGISTRY.md). Frontend không đổi (checkpoint `ee7f3eb`).
+
+### Đã làm
+| Hạng mục | Kết quả |
+|---|---|
+| H-2 Hợp đồng API | `openapi.yaml` 0.2.0, 16 operation `x-implemented`; request body đồng bộ từ zod; mọi trao đổi integration được validate; route ↔ spec hai chiều — BD-27 |
+| M-7 Trạng thái tài khoản | `AccountAccessService`, `SessionState` (PostgreSQL là nguồn sự thật), tạm ngưng/xóa thu hồi token ngay, throttle tách khỏi tạm ngưng — BD-29 |
+| M-6 Đăng nhập OTP | `POST /auth/otp/login/start`, không bỏ qua tạm ngưng, không có mã chung — C15/C16 |
+| M-1 SMS bất đồng bộ | Hàng đợi `sms-delivery`, mã niêm phong AES-256-GCM, không gửi mã hết hạn/bị thay thế — BD-28 |
+| M-9 jose | `jose` 6.2 + `runbooks/jwt-key-rotation.md` — BD-23 |
+| M-8 Phụ thuộc | `overrides` + image runtime không có Prisma CLI; spike Prisma 7: chưa nâng — BD-21 |
+| M-3 Migration | Chỉ tiến, bất biến sau commit, test DB trống/nâng cấp/backup-restore, index A17-05 — `MIGRATION_POLICY.md` |
+| M-10 Chống khóa tài khoản | Khóa theo (tài khoản, IP) + throttle tăng dần; audit `auth.password.change_failed` — BD-30 |
+| M-5 Refresh (tài liệu) | FRONTEND_API_MAPPING §3.1; không grace period |
+| M-2 Đồng bộ tài liệu | 14 tài liệu cập nhật; audit giữ nguyên làm bằng chứng lịch sử |
+| Hardening | Test shutdown, test route public, CORS (SECURITY §1.6), hạ tầng dev, xóa mã không dùng |
+
+### Giới hạn
+- Workflow GitHub Actions **chưa chạy** (chưa push). Gitleaks/Trivy chạy cục bộ qua container — xem báo cáo.
+- Nhà cung cấp SMS thật, quy trình xóa tài khoản đầy đủ (Phase 20), phân quyền gia đình (Phase 21) chưa làm.
+- Chưa kiểm thử xâm nhập; không phải tuyên bố an toàn hay tuân thủ.

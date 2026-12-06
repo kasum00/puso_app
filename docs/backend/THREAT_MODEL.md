@@ -61,20 +61,27 @@
 | T33 | **Resource exhaustion / DoS** | D | Truy vấn chuỗi 5 năm, lô lớn | Giới hạn khoảng thời gian/resolution, page size ≤ 100, body ≤ 1 MB, rate limit, statement timeout DB | Trung bình | 18, 22 |
 | T34 | **Enumeration** | I | Dò số điện thoại đã đăng ký qua register/recovery/invite | Phản hồi đồng nhất 202; lời mời không tiết lộ người nhận có tài khoản | Thấp | 19, 21 |
 | T35 | **Insider: người vận hành sửa dữ liệu** | T/R | Sửa số đo/hồ sơ | Không có endpoint admin sửa dữ liệu sức khỏe ở MVP; thay đổi DB chỉ qua migration có review | Thấp | 31 |
+| T36 | **Khóa tài khoản người khác (lockout DoS)** | D | Biết SĐT nạn nhân, cố tình nhập sai mật khẩu để khóa | (19.1, BD-30) khóa theo cặp (tài khoản, IP); throttle tài khoản chỉ sau 20 lần/giờ và tăng dần; đăng nhập OTP và khôi phục vẫn dùng được khi bị throttle; SMS báo khóa ≤ 1/giờ | Thấp-Trung bình (kẻ có nhiều IP vẫn gây throttle mật khẩu; nạn nhân dùng OTP) | 19.1 |
+| T37 | **Mất/ngắt Redis làm vô hiệu thu hồi phiên** | S/E | Redis bị flush hoặc failover, đánh dấu `revoked` mất → access token cũ dùng lại được | (19.1, BD-29) PostgreSQL là nguồn sự thật; cache trống → hỏi DB; DB lỗi → từ chối; test cache loss + fail closed | Thấp | 19.1 |
+| T38 | **Lộ OTP qua hàng đợi/log** | I | Người đọc được Redis/BullMQ thấy mã OTP và SĐT | (19.1, BD-28) job không có SĐT; mã niêm phong AES-256-GCM (khóa HKDF từ pepper, AAD = challengeId); job xóa khi xong; mã chỉ in log ở `development` | Thấp (kẻ có cả Redis lẫn pepper vẫn mở được — pepper nằm trong secret store) | 19.1 |
+| T39 | **Tài khoản bị tạm ngưng vẫn dùng token cũ** | E | Tạm ngưng/xóa tài khoản nhưng access token 10 phút còn hiệu lực | (19.1) `setAccountStatus` thu hồi mọi phiên trong cùng transaction; guard kiểm tra `users.status` khi hỏi DB; OTP login không bỏ qua tạm ngưng (403 sau khi mã đúng) | Thấp | 19.1 |
+| T40 | **Đặc tả API lệch với mã (inventory)** | I | Endpoint ẩn hoặc public ngoài ý muốn | (19.1, BD-27) test route ↔ spec hai chiều, `@Public` ↔ `security: []`, validate mọi trao đổi integration | Thấp | 19.1 |
+
+> **Grace period cho refresh token: không áp dụng.** Cho phép token vừa xoay dùng lại trong N giây sẽ làm T03 (kẻ lấy cắp cookie dùng song song) không bị reuse detection phát hiện trong cửa sổ đó. Lỗi đua giữa các tab được xử lý phía client (FRONTEND_API_MAPPING §3.1).
 
 ## 4. OWASP API Top 10 (2023) — đối chiếu
 
 | OWASP | Mối đe dọa liên quan |
 |---|---|
 | API1 BOLA | T05, T06, T07 |
-| API2 Broken Authentication | T01–T04, T34 |
+| API2 Broken Authentication | T01–T04, T34, T36, T37, T39 |
 | API3 Broken Object Property Level Authorization | T31, T32 |
 | API4 Unrestricted Resource Consumption | T02, T33 |
 | API5 Broken Function Level Authorization | T06, T10 |
 | API6 Unrestricted Access to Sensitive Business Flows | T02, T20 |
 | API7 SSRF | Không có endpoint nhận URL từ người dùng ở MVP |
 | API8 Security Misconfiguration | T29, DEPLOYMENT §6 (headers, CORS) |
-| API9 Improper Inventory Management | openapi.yaml là nguồn sự thật; test hợp đồng |
+| API9 Improper Inventory Management | T40 — openapi.yaml viết tay + kiểm thử hợp đồng (BD-27) |
 | API10 Unsafe Consumption of APIs | T28; validate phản hồi SMS/LLM/HIS bằng zod |
 
 ## 5. Rủi ro còn lại cao — cần quyết định của chủ sản phẩm

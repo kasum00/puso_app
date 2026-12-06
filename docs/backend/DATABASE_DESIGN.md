@@ -66,23 +66,29 @@
 
 ### 3.1 identity & auth
 
+> **Đồng bộ với mã (Phase 19.1, audit M-2):** khối DDL dưới đây là trạng thái sau migration `20261204000000_auth` + `20261204000100_auth_hardening`. Nguồn sự thật là các file trong `backend/prisma/migrations/`; khác biệt so với thiết kế Phase 16 ghi ở cuối mục.
+
 ```sql
 CREATE TABLE users (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   phone_e164       text NOT NULL UNIQUE CHECK (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
-  email            citext UNIQUE,                       -- tùy chọn
+  email            text UNIQUE CHECK (email = lower(email)),   -- tùy chọn; chuẩn hóa chữ thường thay cho citext
   password_hash    text,                                -- argon2id; NULL nếu chưa đặt (chỉ module auth đọc)
   phone_verified_at timestamptz,
   status           text NOT NULL DEFAULT 'pending_verification'
-                   CHECK (status IN ('pending_verification','active','locked','deletion_pending','deleted')),
+                   CHECK (status IN ('pending_verification','active','suspended','deletion_pending','deleted')),
   platform_role    text NOT NULL DEFAULT 'user' CHECK (platform_role IN ('user','provider_staff','admin')),
   time_zone        text NOT NULL DEFAULT 'Asia/Ho_Chi_Minh',
   locale           text NOT NULL DEFAULT 'vi-VN',
   created_at       timestamptz NOT NULL DEFAULT now(),
   deletion_requested_at timestamptz,
-  deleted_at       timestamptz
+  deleted_at       timestamptz,
+  CHECK (status <> 'active' OR phone_verified_at IS NOT NULL)
 );
 -- Loại B. Vòng đời: deletion_pending 30 ngày → ẩn danh hóa PII (phone → hash) [CẦN XÁC NHẬN pháp lý]. Chủ: identity. Quyền: chỉ chính user (+ admin sau này).
+-- `suspended` = tạm ngưng hành chính, bền trong DB, đổi qua AccountAccessService (BD-29). Khóa tạm vì
+-- đăng nhập sai KHÔNG phải trạng thái tài khoản — nó chỉ nằm trong khóa Redis (BD-30). `locked` của
+-- Phase 19 đã bỏ; dữ liệu cũ được chuyển thành `suspended`.
 
 CREATE TABLE user_profiles (
   user_id      uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -101,29 +107,39 @@ CREATE TABLE otp_challenges (
   phone_e164    text NOT NULL,
   user_id       uuid REFERENCES users(id) ON DELETE CASCADE,
   purpose       text NOT NULL CHECK (purpose IN ('register','login','recovery','phone_change')),
-  code_hash     text NOT NULL,                           -- HMAC-SHA256(code, server pepper)
-  attempts      smallint NOT NULL DEFAULT 0 CHECK (attempts <= 5),
-  delivery_status text NOT NULL DEFAULT 'queued' CHECK (delivery_status IN ('queued','sent','delivery_failed')),
+  code_hash     text NOT NULL,                           -- HMAC-SHA256(OTP_PEPPER, challengeId ‖ code)
+  attempts      smallint NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
+  delivery_status text NOT NULL DEFAULT 'queued'
+                CHECK (delivery_status IN ('queued','sent','delivery_failed','suppressed','dev_logged','cancelled')),
   expires_at    timestamptz NOT NULL,
   consumed_at   timestamptz,
   created_ip_hash text,
   created_at    timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX ON otp_challenges (phone_e164, created_at DESC);
+CREATE INDEX otp_challenges_phone_created_idx ON otp_challenges (phone_e164, created_at DESC);
+CREATE INDEX otp_challenges_user_idx ON otp_challenges (user_id) WHERE user_id IS NOT NULL;   -- FK cascade (A17-05)
+CREATE INDEX otp_challenges_created_idx ON otp_challenges (created_at);                       -- job dọn 24 h
 -- Loại S. Xóa sau 24 h (job). Không bao giờ lưu mã thô.
+-- delivery_status: queued = chờ worker; sent = nhà cung cấp thật đã nhận; delivery_failed = lỗi sau mọi lần thử;
+-- suppressed = cố ý không gửi (challenge mồi, BD-24); dev_logged = adapter log, KHÔNG được gửi;
+-- cancelled = không gửi vì challenge đã hết hạn/đã dùng/bị thay thế trước khi worker xử lý (BD-28).
 
 CREATE TABLE auth_sessions (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id       uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  client_label  text,                                    -- "Chrome trên Android" (từ UA, rút gọn)
+  client_label  text CHECK (char_length(client_label) <= 80),   -- "Chrome trên Android" (từ UA, rút gọn)
   ip_hash       text,
   created_at    timestamptz NOT NULL DEFAULT now(),
   last_seen_at  timestamptz NOT NULL DEFAULT now(),
   expires_at    timestamptz NOT NULL,                    -- tuổi tối đa tuyệt đối (30 ngày)
   revoked_at    timestamptz,
-  revoke_reason text CHECK (revoke_reason IN ('logout','logout_all','reuse_detected','password_changed','admin','expired'))
+  revoke_reason text CHECK (revoke_reason IN ('logout','logout_all','reuse_detected','password_changed','password_reset',
+                                              'account_suspended','account_deletion','admin','expired')),
+  CHECK ((revoked_at IS NULL) = (revoke_reason IS NULL))
 );
-CREATE INDEX ON auth_sessions (user_id) WHERE revoked_at IS NULL;
+CREATE INDEX auth_sessions_user_idx ON auth_sessions (user_id);                                  -- FK + danh sách phiên
+CREATE INDEX auth_sessions_expires_idx ON auth_sessions (expires_at);                            -- job dọn
+CREATE INDEX auth_sessions_revoked_idx ON auth_sessions (revoked_at) WHERE revoked_at IS NOT NULL; -- job dọn
 -- Loại S. Giữ 90 ngày sau khi hết hạn/thu hồi rồi xóa.
 
 CREATE TABLE refresh_tokens (
@@ -135,9 +151,17 @@ CREATE TABLE refresh_tokens (
   used_at       timestamptz,                             -- đã đổi → token mới
   replaced_by   uuid REFERENCES refresh_tokens(id)
 );
-CREATE INDEX ON refresh_tokens (session_id);
+CREATE INDEX refresh_tokens_session_idx ON refresh_tokens (session_id);
+CREATE INDEX refresh_tokens_replaced_by_idx ON refresh_tokens (replaced_by) WHERE replaced_by IS NOT NULL; -- FK tự tham chiếu
 -- Loại S. Token đã dùng mà xuất hiện lại → reuse → thu hồi session.
 ```
+
+**Khác biệt so với thiết kế Phase 16 (đã chấp nhận, audit A17-03):**
+- `email` là `text` + CHECK chữ thường thay vì `citext` (tránh phụ thuộc extension; tương đương cho so khớp duy nhất).
+- `users` có thêm CHECK `active ⇒ phone_verified_at` có giá trị.
+- `locked` → `suspended` (BD-29); thêm `revoke_reason` `password_reset`, `account_suspended`, `account_deletion`; thêm `delivery_status` `suppressed`, `dev_logged`, `cancelled`.
+- Index có tên tường minh; index một phần `auth_sessions (user_id) WHERE revoked_at IS NULL` được thay bằng index đầy đủ vì xóa cascade và danh sách phiên đều cần.
+- `audit_logs` đã tạo ở Phase 19 (BD-25), xem §3.15.
 
 ### 3.2 access & consent
 

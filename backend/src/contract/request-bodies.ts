@@ -1,0 +1,12 @@
+import { z, type ZodType } from 'zod'
+import { AUTH_REQUEST_BODIES } from '../modules/auth'
+
+/** Every request body the API accepts, by its OpenAPI component name. Modules add theirs here. */
+export const OPENAPI_REQUEST_BODIES: Record<string, ZodType> = { ...AUTH_REQUEST_BODIES }
+
+/** JSON Schema (draft 2020-12, as used by OpenAPI 3.1) of what a client may send. */
+export function openApiSchemaOf(schema: ZodType): Record<string, unknown> {
+  const json = z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'input' }) as Record<string, unknown>
+  delete json.$schema
+  return json
+}

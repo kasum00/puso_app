@@ -72,9 +72,11 @@ Ký hiệu: ✅ cho phép • ❌403 `PERMISSION_DENIED` • ❌404 • 🔒 401
 
 | Endpoint (rút gọn `/api/v1`) | Scope | Chủ | Grantee(scope) | Grantee RW | Quan hệ, không scope | Người lạ | Provider | Ẩn danh |
 |---|---|---|---|---|---|---|---|---|
-| `POST /auth/register, /auth/login, /auth/otp/*, /auth/recovery/*` | — | — | — | — | — | — | — | ✅ (rate limit) |
+| `POST /auth/register, /auth/login, /auth/otp/*` (gồm `/auth/otp/login/start` — 19.1), `/auth/recovery/*` | — | — | — | — | — | — | — | ✅ (rate limit) |
 | `POST /auth/refresh` | — | ✅ cookie | — | — | — | — | — | 🔒 nếu không cookie |
-| `GET/PATCH /me`, `/me/consents*`, `/me/access-log`, `/auth/sessions*` | — | ✅ | — | — | — | — | — | 🔒 |
+| `GET/PATCH /me`, `PUT /me/password`, `POST /auth/logout`, `/me/consents*`, `/me/access-log`, `/auth/sessions*` | — | ✅ | — | — | — | — | — | 🔒 |
+
+> **Phase 19.1:** endpoint public được đánh dấu `@Public()` trong mã; mọi route khác mặc định cần access token (guard toàn cục). Test `test/integration/contract.spec.ts` kiểm tra tập `@Public` khớp đúng các operation `security: []` trong `openapi.yaml` (thêm route public mà không khai báo → fail). Access token của tài khoản không còn `active` hoặc của phiên đã thu hồi bị từ chối ngay ở request kế tiếp (BD-29). Chưa có endpoint nào đọc dữ liệu của người dùng khác — module phân quyền là Phase 21 (audit H-3).
 | `GET /family/members` | summary/device/contact (redact) | ✅ (gồm chính mình) | ✅ trường theo scope | ✅ | ✅ chỉ tên + nhãn quan hệ, `status=restricted` | — (không xuất hiện) | — | 🔒 |
 | `GET /family/members/{id}` | như trên | ✅ | ✅ | ✅ | ✅ (redacted) | ❌404 | — | 🔒 |
 | `GET /members/{id}/access` | — | ✅ (tất cả true) | ✅ | ✅ | ✅ (tất cả false) | ❌404 | — | 🔒 |
@@ -189,6 +191,8 @@ sequenceDiagram
 | Đồng thuận | `consent.granted/withdrawn` | luôn (cùng `consent_records`) |
 | Ghi/sửa/xóa số đo, thuốc, hồ sơ, lịch hẹn | `<module>.<entity>.<verb>` | luôn, không chứa giá trị |
 | Đăng nhập, refresh reuse, thu hồi phiên | `auth.*` | luôn |
+| Đổi trạng thái tài khoản (tạm ngưng/khôi phục/yêu cầu xóa) | `auth.account.status_changed` (actor `system`/`admin`/`user`) | luôn, cùng transaction với thu hồi phiên |
+| Đổi mật khẩu sai mật khẩu hiện tại | `auth.password.change_failed` (actor `user`, outcome `denied`) | luôn |
 | SOS | `emergency.*` | luôn |
 | Cơ sở y tế đọc dữ liệu | `health.<scope>.read` (`actor_type=provider`) | luôn |
 

@@ -1,13 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { Inject, Injectable, Logger } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import type { OtpChallenge } from '@prisma/client'
 import { ENV, type Env } from '../../config/env'
-import { hexEquals, keyedHash, randomToken } from '../../common/crypto/hashing'
+import { hexEquals, keyedHash, randomToken, seal } from '../../common/crypto/hashing'
 import { AppError } from '../../common/errors/app-error'
 import { RATE_LIMITS, RateLimiter } from '../../common/rate-limit/rate-limiter'
 import { Clock } from '../../common/time/clock'
 import { PrismaService, type Tx } from '../../infra/prisma/prisma.service'
-import { SmsSender, type SmsMessage } from '../../infra/sms/sms-sender'
+import { SmsDispatcher, type SmsJob } from '../../infra/sms/sms-queue'
 
 export const OTP_TTL_MS = 5 * 60_000
 export const OTP_RESEND_AFTER_MS = 60_000
@@ -32,10 +32,9 @@ export interface OtpChallengeView {
 
 @Injectable()
 export class OtpService {
-  private readonly logger = new Logger(OtpService.name)
   constructor(
     private readonly prisma: PrismaService,
-    private readonly sms: SmsSender,
+    private readonly sms: SmsDispatcher,
     private readonly limiter: RateLimiter,
     private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
@@ -53,11 +52,15 @@ export class OtpService {
     await this.limiter.consume(RATE_LIMITS.otpSendPerPhoneDay, phoneKey)
   }
 
-  /** Inserts the challenge (inside `tx` when given). Call `deliver()` after the transaction commits. */
+  /**
+   * Inserts the challenge (inside `tx` when given) and returns the delivery job to pass to
+   * `enqueue()` AFTER the transaction commits. The plaintext code exists only in memory here and,
+   * sealed, in the short-lived queue job — never in the database, outbox or audit log.
+   */
   async create(
     args: { phone: string; userId: string | null; purpose: OtpPurpose; delivery: OtpDelivery; ipHash: string },
     tx: Tx = this.prisma,
-  ): Promise<{ challenge: OtpChallenge; send: SmsMessage | null }> {
+  ): Promise<{ challenge: OtpChallenge; job: SmsJob }> {
     const id = randomUUID()
     const now = this.clock.now()
     const code = args.delivery === 'code' ? String(randomInt(0, 1_000_000)).padStart(6, '0') : null
@@ -76,27 +79,22 @@ export class OtpService {
         createdAt: now,
       },
     })
-    const send: SmsMessage | null =
-      code !== null ? { kind: 'otp', purpose: args.purpose, code, ttlMinutes: OTP_TTL_MS / 60_000 } : args.delivery === 'account_exists' ? { kind: 'account_exists' } : null
-    return { challenge, send }
+    const job: SmsJob =
+      code !== null
+        ? { type: 'otp_challenge', challengeId: id, message: 'code', sealedCode: seal(this.env.OTP_PEPPER, id, code) }
+        : { type: 'otp_challenge', challengeId: id, message: args.delivery === 'account_exists' ? 'account_exists' : 'none' }
+    return { challenge, job }
   }
 
   /**
-   * Sends the SMS and records the real outcome. A failed send is stored as `delivery_failed`
-   * (never reported as sent); the HTTP response is the same either way so it cannot reveal
-   * whether the number has an account — the user can resend after `resendAfter`.
+   * Hands the SMS to the delivery queue. Every challenge — decoys included — enqueues exactly one
+   * job, so the request does the same work whether or not the number has an account, and the
+   * response never waits for (or reveals) the provider. The real outcome is written to
+   * `otp_challenges.delivery_status` by the worker; the user can resend after `resendAfter`.
    */
-  async deliver(challenge: OtpChallenge, send: SmsMessage | null): Promise<void> {
-    if (!send) return
-    let status: 'sent' | 'delivery_failed' | 'dev_logged'
-    try {
-      const r = await this.sms.send(challenge.phoneE164, send)
-      status = r.status === 'failed' ? 'delivery_failed' : r.status
-    } catch (err) {
-      this.logger.error(`SMS delivery failed for challenge ${challenge.id}: ${err instanceof Error ? err.message : 'unknown error'}`)
-      status = 'delivery_failed'
-    }
-    await this.prisma.otpChallenge.update({ where: { id: challenge.id }, data: { deliveryStatus: status } })
+  async enqueue(job: SmsJob): Promise<void> {
+    if (job.type !== 'otp_challenge') throw new Error('enqueue() is for OTP challenge jobs')
+    await this.sms.dispatch(job, `otp-${job.challengeId}`)
   }
 
   view(c: OtpChallenge): OtpChallengeView {
