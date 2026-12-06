@@ -25,6 +25,9 @@ import { ConsentModule } from './modules/consent'
 import { HealthDataModule } from './modules/health-data'
 import { HealthProfileModule } from './modules/health-profile'
 import { AccessModule } from './modules/access'
+import { AlertsModule } from './modules/alerts'
+import { EmergencyModule } from './modules/emergency'
+import { NotificationsModule } from './modules/notifications'
 
 /** Test seams. Production wiring passes nothing. */
 export interface AppExtras {
@@ -69,7 +72,7 @@ export class AppModule {
   static forRoot(env: Env, extra: AppExtras = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule, HealthProfileModule, ConsentModule, AuditReadModule, AccessModule, HealthDataModule],
+      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule, HealthProfileModule, ConsentModule, AuditReadModule, AccessModule, HealthDataModule, AlertsModule, NotificationsModule, EmergencyModule],
       controllers: [HealthController, ...(extra.controllers ?? [])],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },

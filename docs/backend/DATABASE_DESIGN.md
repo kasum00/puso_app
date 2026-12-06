@@ -1076,3 +1076,22 @@ Migration tiến duy nhất (không sửa migration cũ). Sai khác so với §3
 **Quyền role `puso_app`:** `health_measurements` SELECT/INSERT/UPDATE (không DELETE/TRUNCATE); `measurement_keys`, `measurement_revisions`, `ingestion_batches` SELECT/INSERT (chỉ thêm); hai bảng rollup đầy đủ CRUD (dữ liệu dẫn xuất); EXECUTE hai hàm partition. Xóa người dùng cascade qua FK; bản ghi `consent_records` chặn xóa (Phase 20, chưa đổi).
 
 **Sao lưu/khôi phục:** `pg_dump -Fc`/`pg_restore` giữ nguyên cấu trúc partition, dòng ở partition thường và DEFAULT, đăng ký khóa, rollup, index SQL-only và quyền (kiểm thử `migrations.spec`). **Lưu giữ:** chưa có chính sách (không có job xóa/detach partition) — chờ quyết định pháp lý.
+
+## Phase 24 — sai khác triển khai so với DDL thiết kế (migration `20261208000000_alerts_notifications_emergency`)
+
+Forward-only; không seed hàng nào (registry quy tắc **rỗng**). 11 bảng: `alert_rules`, `health_alerts`, `alert_recipients`, `alert_events`, `notifications`, `notification_deliveries`, `notification_preferences`, `emergency_events`, `emergency_timeline_entries`, `emergency_recipients`, `emergency_contacts`. Prisma khai báo các bảng này; `interval`/`tstzrange` (`alert_rules.cooldown`, `health_alerts.data_window`) là `Unsupported(...)` nên hàng của hai bảng đó tạo bằng SQL thô; CHECK, trigger và partial index nằm riêng trong SQL (partial index: `health_alerts_open_dedup_idx`, `notifications_dedup_idx`, `notifications_unread_idx`, `notification_deliveries_status_idx`, `emergency_events_open_idx`, `emergency_contacts_linked_idx` — được `migrations.spec` canh giữ).
+
+| Mục | Thiết kế gốc | Triển khai | Lý do |
+|---|---|---|---|
+| `alert_rules` | version, definition, severity, approval | + `enabled`, `retired_at`, `created_at`; CHECK `enabled ⇒ approved`, `approved ⇒ approved_wording/approved_at`, lâm sàng cần `clinical_owner`+`evidence_ref`; trigger `alert_rules_guard` (đã duyệt bất biến, `retired` cuối, chỉ xóa được bản nháp) | "chỉ quy tắc được duyệt chạy" phải do DB bảo đảm, không chỉ do code |
+| `health_alerts` | state, dedup, window | partial unique index một cảnh báo mở / (đối tượng, quy tắc, điều kiện); trigger cấm sửa sự thật và sửa sau `resolved` | dedup đúng khi đồng thời; lịch sử không bị viết lại |
+| `alert_events` | lịch sử chuyển trạng thái | chỉ-thêm với `puso_app` (không UPDATE/DELETE) | provenance |
+| `notifications` | title/body | **không lưu văn bản**: `template_code`, `params` (chỉ id), `about_subject_id`, `about_scope`, `link_path`, `dedup_key`, **`source_key` + `UNIQUE(recipient_user_id, source_key)`** | không PHI; tạo idempotent; quyền tính lúc đọc |
+| `notification_deliveries` | status `queued/sent/delivered/failed` | `queued, sent, failed, suppressed, not_supported` (**không `delivered`**), `UNIQUE(notification_id, channel)` | không có gì xác nhận đã tới thiết bị; kênh không nhà cung cấp phải trung thực |
+| `notification_preferences` | cột kênh | `channels jsonb` dạng API `{inApp,push,sms}` + `quiet_from/quiet_to` (`time`) | khớp hợp đồng |
+| `emergency_events` | trạng thái, vị trí | + `countdown_ends_at`, `resolution_outcome`, `resolution_note ≤ 300`; CHECK trạng thái↔mốc thời gian, vị trí (cả ba cột cùng có/không); partial unique index một sự kiện mở / người; `dispatch_status` mặc định `not_supported` (API luôn trả hằng số này) | khóa đồng thời ở DB |
+| `emergency_timeline_entries` | kind | + `detail`; chỉ-thêm; kind gồm `contact_acknowledged`, `dispatch_not_supported` | timeline trung thực |
+| `emergency_recipients` | (không có) | bảng mới: người nhận chốt lúc kích hoạt (`grant`/`contact`), `acknowledged_at` | idempotent và xác nhận theo người |
+| `emergency_contacts` | liên hệ | `UNIQUE(user_id, priority)`, CHECK ưu tiên 1–5, số E.164, `contact_user_id ≠ user_id`; `puso_app` chỉ SELECT/INSERT/DELETE | giới hạn ≤ 5, ghi bằng thay thế cả danh sách |
+
+Quyền `puso_app`: `alert_rules` chỉ SELECT; `alert_events` và `emergency_timeline_entries` SELECT+INSERT; `notifications`/`notification_deliveries` thêm UPDATE/DELETE (đọc, đánh dấu đã đọc, retry, xóa sau 180 ngày); không TRUNCATE ở đâu. Lưu giữ: thông báo 180 ngày; tọa độ sự kiện đã kết thúc 30 ngày (job hằng ngày). Xóa người dùng cascade sang toàn bộ bảng trên (test).

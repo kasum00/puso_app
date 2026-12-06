@@ -130,7 +130,8 @@ describe('manual entry: validation, ownership and provenance', () => {
   it('concurrent creates with one key write exactly one row', async () => {
     const u = await signUp()
     const key = randomUUID()
-    const rs = await Promise.all(Array.from({ length: 6 }, () => hx.create(u, { metric: 'heart_rate', measuredAt: iso(H), value: 66 }, 'me', key)))
+    const body = { metric: 'heart_rate', measuredAt: iso(H), value: 66 } // one fixed body: `iso()` reads the clock, so rebuilding it per call would send six different requests
+    const rs = await Promise.all(Array.from({ length: 6 }, () => hx.create(u, body, 'me', key)))
     expect(rs.filter((r) => r.status === 201).length).toBeGreaterThanOrEqual(1)
     expect(rs.every((r) => [201, 409].includes(r.status))).toBe(true)
     expect(await rows(u)).toHaveLength(1)

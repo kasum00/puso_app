@@ -206,3 +206,14 @@ PDP tập trung, mặc định từ chối, PostgreSQL là nguồn sự thật, 
 - **Toàn vẹn:** không `DELETE` cứng (role app không có quyền); sửa/xóa lưu `measurement_revisions`; CHECK ràng buộc NaN/BP/provenance; transaction nguyên tử cho lô; khóa tư vấn chống đua rollup.
 - **Dữ liệu dẫn xuất tin cậy được:** rollup tính lại từ số đo thô; worker idempotent; không thêm hạ tầng/cache.
 - **Chưa làm / còn lại:** chính sách lưu giữ & xóa (pháp lý); mã hóa mức cột cho dữ liệu sức khỏe (chưa quyết định); danh tính thiết bị (Phase 23); quét tải/độ bền (Phase 30).
+
+## Phase 24 — cảnh báo, thông báo, SOS (đã triển khai)
+
+- **Không tuyên bố điều chưa xảy ra:** `dispatchStatus` hằng `not_supported`; mẫu SOS ghi "PUSO không tự gọi cấp cứu"; kênh SMS/push không có nhà cung cấp → `not_supported`/`failed` chứ không `sent`; liên hệ ngoài PUSO không thể báo → timeline `contact_notify_failed (sms_not_supported)`; không trạng thái `delivered`. Adapter SMS `log` vẫn bị cấm ở staging/production (BD-26) và không bao giờ được dùng làm bằng chứng đã gửi.
+- **PHI tối thiểu:** thông báo không lưu văn bản, giá trị đo, tọa độ hay số điện thoại; văn bản dựng lúc đọc theo mẫu, quyền kiểm lại lúc đọc. Payload outbox chỉ có id (bộ lọc khóa cấm `value|note|text|body|phone|email|lat|lng|name|token…`). Tọa độ và ghi chú kết thúc SOS không vào audit/log; `lastErrorCode` của kênh chỉ là tên lớp lỗi.
+- **Vị trí:** theo đồng thuận `emergency_location` (không có ⇒ không lưu); rút đồng thuận xóa tọa độ trong cùng giao dịch; không theo dõi liên tục; xóa sau 30 ngày kể từ khi kết thúc. Người chỉ-liên-hệ không bao giờ thấy vị trí.
+- **Đồng thời và exactly-once:** partial unique index (một SOS mở/người, một cảnh báo mở/điều kiện), `UNIQUE(recipient, source_key)`, khóa hàng sự kiện + một giao dịch trong worker ⇒ redelivery/crash/hai worker không tạo bản sao và không để dở dang.
+- **Cô lập ưu tiên:** hàng đợi + worker riêng cho `emergency.*`, relay nhận hàng khẩn trước; giám sát tuổi job/outbox (BD-55). Không cam kết SLA.
+- **Không oracle tài khoản:** `linkedUserId` không hợp lệ (không tồn tại/lạ/không hoạt động) trả cùng một lỗi; id sự kiện/cảnh báo/thông báo của người khác → 404.
+- **Thông báo bảo mật:** tái sử dụng refresh token → một thông báo `security.refresh_reuse` tới chủ tài khoản, không chứa token/phiên (BD-56, đóng M-4 của Phase 19).
+- **Còn lại / chặn production:** không có nhà cung cấp SMS/push nên **không có kênh ngoài**; SOS chỉ tới người đang mở ứng dụng PUSO (poll hộp thư) — thiếu push thì người nhận có thể không biết kịp; không có dịch vụ điều phối; quy tắc cảnh báo chưa được duyệt; chưa có cảnh báo/ngưỡng giám sát vận hành (Phase 31); 17 phát hiện OS của image nền vẫn mở.

@@ -52,3 +52,24 @@ export async function healthDefaultPartitionRows(prisma: PrismaService): Promise
 export async function ensureAuditPartitions(prisma: PrismaService): Promise<void> {
   await prisma.$executeRaw`SELECT ensure_monthly_partitions('audit_logs'::regclass, 3)`
 }
+
+export const NOTIFICATION_RETENTION_DAYS = 180
+export const EMERGENCY_LOCATION_RETENTION_DAYS = 30
+
+/** Deletes notifications (and, by cascade, their delivery rows) older than 180 days, read or not. Returns how many. */
+export async function purgeNotifications(prisma: PrismaService, now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - NOTIFICATION_RETENTION_DAYS * 86_400_000)
+  const { count } = await prisma.notification.deleteMany({ where: { createdAt: { lt: cutoff } } })
+  return count
+}
+
+/**
+ * An ended SOS keeps no coordinates beyond 30 days: the location columns are cleared, the event and its timeline stay.
+ * (The trigger-free UPDATE is allowed: only location columns change.)
+ */
+export async function purgeEmergencyLocations(prisma: PrismaService, now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - EMERGENCY_LOCATION_RETENTION_DAYS * 86_400_000)
+  return prisma.$executeRaw`
+    UPDATE emergency_events SET location_lat = NULL, location_lng = NULL, location_accuracy_m = NULL, location_captured_at = NULL
+    WHERE location_captured_at IS NOT NULL AND state IN ('cancelled', 'resolved') AND COALESCE(cancelled_at, resolved_at) < ${cutoff}`
+}

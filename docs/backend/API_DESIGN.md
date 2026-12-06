@@ -431,3 +431,12 @@ Ký hiệu: **Auth** `public` = không cần token (có rate limit), `user` = ac
 Mã `code` theo bản ghi (ingest) và theo trường (nhập tay): `OUT_OF_TECHNICAL_RANGE, INVALID_VALUE, UNSUPPORTED_UNIT, SOURCE_NOT_ALLOWED, MANUAL_NOT_ALLOWED, TIMESTAMP_IN_FUTURE, TIMESTAMP_TOO_OLD, INTERVAL_REQUIRED, INTERVAL_INVALID, VARIANT_REQUIRED, VARIANT_NOT_ALLOWED, IDEMPOTENCY_CONFLICT`. Phản hồi từ chối **không chứa giá trị đo**. Chủ thể luôn lấy từ path (`me` hoặc id đã được `AccessPolicy` cho phép) — body không có `userId`/`subject`/`source`/`verification` (schema strict, 422).
 
 Trạng thái giao diện: *đang tải/trống/thiếu/cũ/bị từ chối/validation* ánh xạ ở `FRONTEND_API_MAPPING.md` §3.4.
+
+## Phase 24 — ghi chú triển khai (21 operation `x-implemented` mới, tổng 78)
+
+- **Alerts (4):** `GET /alerts`, `GET /alerts/{id}`, `PATCH /alerts/{id}` (chỉ chủ; 409 `INVALID_STATE_TRANSITION`), `POST /alerts/{id}/read` (204).
+- **Emergency (11):** `POST /emergency/events` (201, `Idempotency-Key`, 409 nếu đã có sự kiện mở, 422 `trigger:'device'`), `GET /emergency/events/current`, `GET /emergency/events/{id}`, `POST …/activate` (200, `Idempotency-Key`), `POST …/cancel`, `POST …/resolve`, `POST …/acknowledge` (**cộng thêm**, BD-57), `PUT …/location` (204; 403 `CONSENT_REQUIRED`), `GET /members/{id}/medical-card`, `GET|PUT /me/emergency-contacts`.
+- **Notifications (6):** `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/{id}/read` (204), `POST /notifications/read-all` (204), `GET|PUT /me/notification-preferences`.
+- **Chưa triển khai:** `PUT /me/push-tokens/{token}` (không có nhà cung cấp push; vẫn không `x-implemented`).
+- Lỗi theo RFC 9457 (`application/problem+json`): 401, 403 `PERMISSION_DENIED{memberId,scope}`/`CONSENT_REQUIRED`, 404 (id không tồn tại **và** id của người khác — cùng phản hồi), 409 `CONFLICT`/`INVALID_STATE_TRANSITION`, 422 `errors[]`. Mọi trao đổi của test tích hợp được kiểm với `openapi.yaml`; mỗi operation `x-implemented` có ít nhất một phản hồi 2xx đã xác minh.
+- Không có operation nào tuyên bố gửi SMS/push thật hay điều phối cấp cứu: `dispatchStatus` là hằng `not_supported`; `recipients[].channels[].status` có thể là `not_supported`.

@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common'
 import type { Queue } from 'bullmq'
 import type { PrismaService } from '../../infra/prisma/prisma.service'
-import type { DomainEventJob } from '../../infra/queue/queues'
+import { QUEUE_EMERGENCY, queueForEvent, type DomainEventJob } from '../../infra/queue/queues'
 
 interface OutboxRow {
   id: bigint
@@ -27,6 +27,8 @@ export class OutboxRelay {
     private readonly queue: Queue<DomainEventJob>,
     private readonly pollMs: number,
     private readonly batchSize = 100,
+    /** Events whose type starts with `emergency.` go here when given (priority isolation, Phase 24). */
+    private readonly emergencyQueue?: Queue<DomainEventJob>,
   ) {}
 
   start(): void {
@@ -55,16 +57,26 @@ export class OutboxRelay {
     this.running = true
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const rows = await tx.$queryRaw<OutboxRow[]>`
+        // Emergency rows are claimed FIRST in every pass, so a backlog of ordinary events never delays an SOS at the relay either.
+        const urgent = await tx.$queryRaw<OutboxRow[]>`
           SELECT id, type, payload, created_at FROM outbox_events
-          WHERE published_at IS NULL
+          WHERE published_at IS NULL AND type LIKE 'emergency.%'
           ORDER BY id
           LIMIT ${this.batchSize}
           FOR UPDATE SKIP LOCKED`
+        const rest = this.batchSize - urgent.length
+        const ordinary = rest > 0 ? await tx.$queryRaw<OutboxRow[]>`
+          SELECT id, type, payload, created_at FROM outbox_events
+          WHERE published_at IS NULL AND type NOT LIKE 'emergency.%'
+          ORDER BY id
+          LIMIT ${rest}
+          FOR UPDATE SKIP LOCKED` : []
+        const rows = [...urgent, ...ordinary]
         const published: bigint[] = []
         for (const row of rows) {
           try {
-            await this.queue.add(row.type, { outboxId: row.id.toString(), type: row.type, payload: row.payload, createdAt: row.created_at.toISOString() }, { jobId: `outbox-${row.id}` })
+            const target = this.emergencyQueue && queueForEvent(row.type) === QUEUE_EMERGENCY ? this.emergencyQueue : this.queue
+            await target.add(row.type, { outboxId: row.id.toString(), type: row.type, payload: row.payload, createdAt: row.created_at.toISOString() }, { jobId: `outbox-${row.id}` })
             published.push(row.id)
           } catch (err) {
             this.logger.warn({ err, outboxId: row.id.toString() }, 'Enqueue failed; will retry')

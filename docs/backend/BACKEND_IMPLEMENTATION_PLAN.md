@@ -110,6 +110,7 @@
 - **Tiêu chí chấp nhận:** SOS end-to-end trên staging với 2 tài khoản; giám sát tuổi job thông báo.
 - **Rủi ro:** không có rule lâm sàng được duyệt → không có cảnh báo lâm sàng (đúng thiết kế, phải được chủ sản phẩm chấp nhận); kênh SMS/push (EXT).
 - **DoD:** DoD chung.
+- **Kết quả (Phase 24, cục bộ có giới hạn):** `PHASE_24_REPORT.md`; BD-51…BD-57; 21 operation (tổng 78); migration `20261208000000_alerts_notifications_emergency`. Khác kế hoạch: registry quy tắc **rỗng** theo quyết định chủ dự án (không cảnh báo lâm sàng/kỹ thuật tự động); SMS/push chỉ có ranh giới adapter trung thực (`not_supported`), không nhà cung cấp; thêm `POST /emergency/events/{id}/acknowledge`; **tiêu chí "SOS end-to-end trên staging với 2 tài khoản" chưa đạt** — chỉ có test hai tài khoản trong ứng dụng; giám sát tuổi job có chỉ số, chưa có cảnh báo/ngưỡng vận hành.
 
 ## Phase 25 — Medications, Records, Files
 - **Phạm vi:** `medications`, `records`, `files`.

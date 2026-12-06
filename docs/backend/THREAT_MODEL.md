@@ -123,3 +123,21 @@
 | Rò rỉ giá trị qua audit/log/lỗi | Audit và phản hồi từ chối không chứa giá trị (test) | Log hạ tầng chưa kiểm toán đầy đủ |
 | Mất dữ liệu do thiếu partition | Partition DEFAULT + job hằng ngày + hàm chuyển dòng | Cần cảnh báo vận hành khi DEFAULT có dòng (Phase 31) |
 | Lưu giữ vô thời hạn dữ liệu sức khỏe | — | **Chưa có chính sách lưu giữ/xóa (pháp lý, câu hỏi mở 10)** |
+
+## Phase 24 — mối đe dọa đã xử lý / còn lại (alerts, notifications, emergency)
+
+| Mối đe dọa | Xử lý | Bằng chứng |
+|---|---|---|
+| Cảnh báo lâm sàng bịa/nhầm ngưỡng gây hoang mang hoặc chủ quan | Registry rỗng; chỉ quy tắc `approved`+`enabled` chạy; không evaluator production; quy tắc đã duyệt bất biến, có version | `alerts.spec`, `phase24.spec` |
+| Quy tắc bị sửa lén/bật khi chưa duyệt | CHECK + trigger ở DB; `puso_app` chỉ đọc | `alerts.spec`, `migrations.spec` |
+| SOS kích hoạt kép/đồng thời → hai sự kiện, thông báo trùng | partial unique index, khóa hàng, source key | `emergency-sos.spec` |
+| Người không liên quan đọc/hủy/xác nhận SOS, đọc thông báo/thẻ y tế (thay id) | AccessPolicy + 404 đồng nhất; thông báo kiểm quyền lúc đọc | `emergency-sos.spec`, `notifications.spec` |
+| Lộ vị trí sau khi rút đồng thuận / cho người chỉ-liên-hệ | kiểm đồng thuận lúc đọc + xóa trong hook rút đồng thuận + xóa sau 30 ngày; liên hệ không thấy vị trí | `emergency-sos.spec` |
+| Giả vờ đã báo cấp cứu / đã gửi SMS | hằng `not_supported`, trạng thái kênh trung thực, timeline `contact_notify_failed`, mẫu không nói "đã gọi" | `emergency-sos.spec`, `phase24.spec` |
+| Lộ PHI qua thông báo/push/log/audit | không lưu văn bản; render lúc đọc; bộ lọc khóa payload/audit; không tọa độ trong log | `notifications.spec`, `phase24.spec` |
+| Hàng đợi chung chặn SOS | hàng đợi/worker riêng, relay ưu tiên, giám sát tuổi job | `queue-priority.spec` |
+| Dò tài khoản qua danh sách liên hệ | `linkedUserId` chỉ nhận tài khoản đã có quan hệ; lỗi đồng nhất | `emergency-sos.spec` |
+| Chiếm phiên mà người dùng không biết (refresh reuse) | thông báo bảo mật một lần, không token | `notifications.spec` |
+| Tài khoản bị đình chỉ/chờ xóa vẫn kích hoạt hoặc nhận SOS | từ chối qua AccessPolicy; không nằm trong danh sách người nhận | `emergency-sos.spec` |
+
+**Còn lại (cần quyết định/nhà cung cấp):** người nhận SOS chỉ nhận được khi mở ứng dụng (không push/SMS) — rủi ro an toàn thật; liên hệ ngoài PUSO không thể báo; không điều phối cấp cứu; hộp thư phụ thuộc mạng/pin của người nhận; thời gian đếm ngược mặc định và việc không tự hủy; chưa có cảnh báo vận hành khi hàng đợi chậm (chỉ có chỉ số).

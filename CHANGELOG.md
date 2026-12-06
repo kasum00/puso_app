@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## Unreleased — Phase 24: Alerts, Notifications and Emergency (triển khai cục bộ có giới hạn, chưa sẵn sàng production)
+
+### Thêm
+- 21 operation `x-implemented` (tổng 78): alerts 4, emergency 11 (gồm `POST /emergency/events/{id}/acknowledge` bổ sung), notifications 6.
+- Migration `20261208000000_alerts_notifications_emergency` (11 bảng, không seed): registry quy tắc **rỗng**, vòng đời cảnh báo, thông báo (tạo ≠ gửi ≠ xác nhận), SOS, liên hệ khẩn cấp, thẻ y tế, đồng thuận vị trí `emergency_location`.
+- Hàng đợi/worker `emergency-events` + relay lấy hàng khẩn trước; chỉ số `puso_queue_*`, `puso_outbox_*`, `/internal/queue-stats`; job xóa thông báo (180 ngày) và vị trí SOS (30 ngày).
+- Thông báo bảo mật khi phát hiện tái sử dụng refresh token (M-4).
+- `docs/backend/PHASE_24_REPORT.md`, BD-51…BD-57.
+
+### Giới hạn trung thực
+- Không có nhà cung cấp SMS/push: kênh ngoài báo `not_supported`; `dispatchStatus` luôn `not_supported`; không điều phối cấp cứu; tiêu chí staging gốc (giao thực tế qua kênh ngoài) **chưa đạt**; cảnh báo kỹ thuật thiết bị hoãn cùng Phase 23; 17 phát hiện HIGH/CRITICAL OS chưa vá; CI GitHub chưa chạy. Frontend không đổi.
+
 ## Unreleased — Phase 22: Health Data Core
 
 ### Thêm

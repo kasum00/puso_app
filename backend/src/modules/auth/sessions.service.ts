@@ -6,6 +6,7 @@ import { AccessTokenService } from '../../common/auth/jwt'
 import { SessionState } from '../../common/auth/session-state'
 import { randomToken, sha256Hex } from '../../common/crypto/hashing'
 import { AppError } from '../../common/errors/app-error'
+import { OutboxService } from '../../common/outbox/outbox.service'
 import { RATE_LIMITS, RateLimiter } from '../../common/rate-limit/rate-limiter'
 import { Clock } from '../../common/time/clock'
 import { PrismaService, type Tx } from '../../infra/prisma/prisma.service'
@@ -51,6 +52,7 @@ export class SessionsService {
     private readonly audit: AuditService,
     private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
+    private readonly outbox: OutboxService,
   ) {}
 
   /** Creates a session + first refresh token inside `tx`; sign the access token after commit with `issueAccess`. */
@@ -160,6 +162,8 @@ export class SessionsService {
           clientLabel: ctx.clientLabel,
           details: { reason, count: list.length },
         }, tx)
+        // Refresh-token reuse is the one revocation the user did not cause: tell them (M-4). Ids only; the worker renders the text.
+        if (reason === 'reuse_detected') await this.outbox.add(tx, 'security.session.reuse_detected', { userId, sessionId: list[0] as string })
         return list
       })
     } catch (err) {

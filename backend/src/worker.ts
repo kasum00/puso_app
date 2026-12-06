@@ -9,16 +9,31 @@ import { PrismaService } from './infra/prisma/prisma.service'
 import { createRedis } from './infra/redis/redis'
 import { createSmsWorker } from './infra/sms/sms-queue'
 import { LogSmsSender, type SmsSender } from './infra/sms/sms-sender'
-import { JOB_AUDIT_PARTITIONS, JOB_HEALTH_PARTITIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, QUEUE_DOMAIN_EVENTS, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
+import { JOB_AUDIT_PARTITIONS, JOB_HEALTH_PARTITIONS, JOB_NOTIFICATION_RETRY, JOB_PURGE_EMERGENCY_LOCATIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_NOTIFICATIONS, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, JOB_QUEUE_STATS, QUEUE_DOMAIN_EVENTS, QUEUE_EMERGENCY, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
 import { EventRouter } from './worker/event-router'
 import { rebuildRollups } from './modules/health-data/rollup'
-import { ensureAuditPartitions, ensureHealthPartitions, healthDefaultPartitionRows, purgeAuthSessions, purgeIdempotencyKeys, purgeOtpChallenges, purgePublishedOutbox } from './worker/maintenance'
+import { AuditService } from './common/audit/audit.service'
+import { RateLimiter } from './common/rate-limit/rate-limiter'
+import { SystemClock } from './common/time/clock'
+import { AccessPolicy } from './modules/access'
+import { onAlertCreated, onMeasurementsChanged, PRODUCTION_EVALUATORS, type RuleEvaluator } from './modules/alerts'
+import { onEmergencyActivated, onEmergencyEnded } from './modules/emergency'
+import { defaultChannelAdapters, onSessionReuseDetected, retryFailedDeliveries, type ChannelAdapter } from './modules/notifications'
+import { collectQueueStats } from './worker/queue-monitor'
+import { ensureAuditPartitions, purgeEmergencyLocations, purgeNotifications, ensureHealthPartitions, healthDefaultPartitionRows, purgeAuthSessions, purgeIdempotencyKeys, purgeOtpChallenges, purgePublishedOutbox } from './worker/maintenance'
 
 /**
  * Background process (BD-01): outbox relay, domain event consumers, maintenance jobs.
  * Liveness: GET /healthz on WORKER_HEALTH_PORT returns 200 while the loop heartbeats.
  */
-export async function startWorker(env: Env, router = new EventRouter(), smsSender: SmsSender = new LogSmsSender(env.NODE_ENV)) {
+export interface WorkerOptions {
+  /** External notification channels. Production has no provider: the default adapters answer `not_supported`. */
+  adapters?: readonly ChannelAdapter[]
+  /** Alert rule evaluators. Production registers none (no approved clinical rule exists); tests may inject synthetic ones. */
+  evaluators?: readonly RuleEvaluator[]
+}
+
+export async function startWorker(env: Env, router = new EventRouter(), smsSender: SmsSender = new LogSmsSender(env.NODE_ENV), opts: WorkerOptions = {}) {
   const log = pino({ level: env.LOG_LEVEL, redact: { paths: REDACT_PATHS, censor: '[REDACTED]' }, name: 'worker' })
   const prisma = new PrismaService()
   const connection = createRedis(env.REDIS_URL, 'puso-worker')
@@ -27,6 +42,13 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
   const prefix = env.QUEUE_PREFIX
   const eventsQueue = new Queue<DomainEventJob>(QUEUE_DOMAIN_EVENTS, { connection, prefix, defaultJobOptions })
   const maintenanceQueue = new Queue(QUEUE_MAINTENANCE, { connection, prefix, defaultJobOptions })
+  // SOS events have their own queue and worker: nothing on `domain-events` can ever sit in front of them.
+  const emergencyQueue = new Queue<DomainEventJob>(QUEUE_EMERGENCY, { connection, prefix, defaultJobOptions: { ...defaultJobOptions, attempts: 12 } })
+  const adapters = opts.adapters ?? defaultChannelAdapters()
+  const clock = new SystemClock()
+  const audit = new AuditService(prisma)
+  const policy = new AccessPolicy(prisma, clock, audit, new RateLimiter(connection))
+  const deps = { prisma, policy, audit, evaluators: opts.evaluators ?? PRODUCTION_EVALUATORS, adapters, now: () => clock.now() }
 
   // Derived data follows raw data: a value-free change event recomputes the affected buckets from the source of
   // truth. Idempotent, so at-least-once delivery and retries cannot double count.
@@ -35,16 +57,35 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
     await rebuildRollups(prisma, { subjectId, metric, from: new Date(from), to: new Date(to) })
   })
 
+  router.on('health.measurements.changed', (job) => onMeasurementsChanged(deps, job))
+  router.on('alert.alert.created', (job) => onAlertCreated(deps, job))
+  router.on('emergency.event.activated', (job) => onEmergencyActivated(deps, job))
+  router.on('emergency.event.ended', (job) => onEmergencyEnded(deps, job))
+  router.on('security.session.reuse_detected', (job) => onSessionReuseDetected(deps, job))
+
   const eventsWorker = new Worker<DomainEventJob>(QUEUE_DOMAIN_EVENTS, async (job) => {
     const handled = await router.dispatch(job)
     log.debug({ type: job.data.type, outboxId: job.data.outboxId, handled }, 'domain event processed')
   }, { connection, prefix, concurrency: 8 })
+
+  const emergencyWorker = new Worker<DomainEventJob>(QUEUE_EMERGENCY, async (job) => {
+    const handled = await router.dispatch(job)
+    log.info({ type: job.data.type, outboxId: job.data.outboxId, handled }, 'emergency event processed')
+  }, { connection, prefix, concurrency: 4 })
 
   const maintenanceWorker = new Worker(QUEUE_MAINTENANCE, async (job: Job) => {
     if (job.name === JOB_PURGE_IDEMPOTENCY) return purgeIdempotencyKeys(prisma, env.IDEMPOTENCY_TTL_HOURS)
     if (job.name === JOB_PURGE_OUTBOX) return purgePublishedOutbox(prisma)
     if (job.name === JOB_PURGE_OTP) return purgeOtpChallenges(prisma)
     if (job.name === JOB_PURGE_SESSIONS) return purgeAuthSessions(prisma)
+    if (job.name === JOB_PURGE_NOTIFICATIONS) return purgeNotifications(prisma)
+    if (job.name === JOB_PURGE_EMERGENCY_LOCATIONS) return purgeEmergencyLocations(prisma)
+    if (job.name === JOB_NOTIFICATION_RETRY) return prisma.$transaction((tx) => retryFailedDeliveries(tx, adapters))
+    if (job.name === JOB_QUEUE_STATS) {
+      const stats = await collectQueueStats(prisma, [eventsQueue, emergencyQueue])
+      log.info({ stats }, 'queue stats')
+      return stats.queues.length
+    }
     if (job.name === JOB_AUDIT_PARTITIONS) return ensureAuditPartitions(prisma)
     if (job.name === JOB_HEALTH_PARTITIONS) {
       const created = await ensureHealthPartitions(prisma)
@@ -58,7 +99,7 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
   // SMS delivery (M-1). Retries/backoff are set per job by the API's SmsDispatcher.
   const smsWorker = createSmsWorker(connection, { prisma, sender: smsSender, pepper: env.OTP_PEPPER, log }, { prefix: env.QUEUE_PREFIX })
 
-  for (const w of [eventsWorker, maintenanceWorker, smsWorker]) {
+  for (const w of [eventsWorker, emergencyWorker, maintenanceWorker, smsWorker]) {
     w.on('failed', (job, err) => log.warn({ queue: w.name, job: job?.name, attemptsMade: job?.attemptsMade, err: err.message }, 'job failed'))
   }
 
@@ -67,15 +108,24 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
   await maintenanceQueue.upsertJobScheduler(JOB_PURGE_OTP, { every: 3_600_000 }, { name: JOB_PURGE_OTP })
   await maintenanceQueue.upsertJobScheduler(JOB_PURGE_SESSIONS, { pattern: '30 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_SESSIONS })
   await maintenanceQueue.upsertJobScheduler(JOB_HEALTH_PARTITIONS, { pattern: '10 2 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_HEALTH_PARTITIONS })
+  await maintenanceQueue.upsertJobScheduler(JOB_PURGE_NOTIFICATIONS, { pattern: '45 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_NOTIFICATIONS })
+  await maintenanceQueue.upsertJobScheduler(JOB_PURGE_EMERGENCY_LOCATIONS, { pattern: '50 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_EMERGENCY_LOCATIONS })
+  await maintenanceQueue.upsertJobScheduler(JOB_NOTIFICATION_RETRY, { every: 60_000 }, { name: JOB_NOTIFICATION_RETRY })
+  await maintenanceQueue.upsertJobScheduler(JOB_QUEUE_STATS, { every: 60_000 }, { name: JOB_QUEUE_STATS })
   await maintenanceQueue.upsertJobScheduler(JOB_AUDIT_PARTITIONS, { pattern: '0 2 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_AUDIT_PARTITIONS })
 
-  const relay = new OutboxRelay(prisma, eventsQueue, env.OUTBOX_POLL_MS)
+  const relay = new OutboxRelay(prisma, eventsQueue, env.OUTBOX_POLL_MS, 100, emergencyQueue)
   relay.start()
 
   let lastBeat = Date.now()
   const beat = setInterval(() => (lastBeat = Date.now()), 5000)
   const health: Server = createServer((req, res) => {
-    const alive = req.url === '/healthz' && Date.now() - lastBeat < 60_000 && eventsWorker.isRunning()
+    if (req.url === '/internal/queue-stats') {
+      // Loopback only (the server binds 127.0.0.1). Counts and ages, never content.
+      collectQueueStats(prisma, [eventsQueue, emergencyQueue]).then((st) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(st)), () => res.writeHead(503).end())
+      return
+    }
+    const alive = req.url === '/healthz' && Date.now() - lastBeat < 60_000 && eventsWorker.isRunning() && emergencyWorker.isRunning()
     res.writeHead(alive ? 200 : 503, { 'Content-Type': 'application/json' }).end(JSON.stringify({ status: alive ? 'ok' : 'unhealthy' }))
   })
   await new Promise<void>((resolve) => health.listen(env.WORKER_HEALTH_PORT, '127.0.0.1', resolve))
@@ -84,13 +134,13 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
   const stop = async () => {
     clearInterval(beat)
     await relay.stop()
-    await Promise.allSettled([eventsWorker.close(), maintenanceWorker.close(), smsWorker.close()])
-    await Promise.allSettled([eventsQueue.close(), maintenanceQueue.close()])
+    await Promise.allSettled([eventsWorker.close(), emergencyWorker.close(), maintenanceWorker.close(), smsWorker.close()])
+    await Promise.allSettled([eventsQueue.close(), emergencyQueue.close(), maintenanceQueue.close()])
     await new Promise<void>((resolve) => health.close(() => resolve()))
     await prisma.$disconnect()
     await connection.quit().catch(() => undefined)
   }
-  return { stop, relay, eventsQueue, eventsWorker, smsWorker }
+  return { stop, relay, eventsQueue, emergencyQueue, eventsWorker, emergencyWorker, smsWorker, deps }
 }
 
 if (require.main === module) {

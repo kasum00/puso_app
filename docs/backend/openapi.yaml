@@ -3266,18 +3266,37 @@ paths:
           maximum: 100
           default: 20
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AlertPage'
-        '401':
+                $ref: "#/components/schemas/AlertPage"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /alerts/{alertId}:
     get:
       tags:
@@ -3299,30 +3318,31 @@ paths:
           type: string
           format: uuid
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Alert'
-        '401':
+                $ref: "#/components/schemas/Alert"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
+                $ref: "#/components/schemas/Problem"
+        "403":
           description: PERMISSION_DENIED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     patch:
       tags:
       - alerts
@@ -3346,36 +3366,43 @@ paths:
             schema:
               $ref: '#/components/schemas/AlertPatch'
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Alert'
-        '401':
+                $ref: "#/components/schemas/Alert"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
+                $ref: "#/components/schemas/Problem"
+        "403":
           description: PERMISSION_DENIED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
+                $ref: "#/components/schemas/Problem"
+        "409":
           description: INVALID_STATE_TRANSITION
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /alerts/{alertId}/read:
     post:
       tags:
@@ -3394,20 +3421,33 @@ paths:
           type: string
           format: uuid
       responses:
-        '204':
+        "204":
           description: No Content
-        '401':
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /emergency/events:
     post:
       tags:
@@ -3427,24 +3467,43 @@ paths:
             schema:
               $ref: '#/components/schemas/EmergencyCreate'
       responses:
-        '201':
+        "201":
           description: Created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmergencyEvent'
-        '401':
+                $ref: "#/components/schemas/EmergencyEvent"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
           description: CONFLICT
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /emergency/events/current:
     get:
       tags:
@@ -3463,24 +3522,37 @@ paths:
           type: string
           description: UUID or 'me'
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmergencyEvent'
-        '401':
+                $ref: "#/components/schemas/EmergencyEvent"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /emergency/events/{eventId}:
     get:
       tags:
@@ -3502,24 +3574,31 @@ paths:
           type: string
           format: uuid
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmergencyEvent'
-        '401':
+                $ref: "#/components/schemas/EmergencyEvent"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /emergency/events/{eventId}/activate:
     post:
       tags:
@@ -3539,30 +3618,43 @@ paths:
           format: uuid
       - $ref: '#/components/parameters/IdempotencyKey'
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmergencyEvent'
-        '401':
+                $ref: "#/components/schemas/EmergencyEvent"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
+                $ref: "#/components/schemas/Problem"
+        "409":
           description: INVALID_STATE_TRANSITION
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /emergency/events/{eventId}/cancel:
     post:
       tags:
@@ -3581,30 +3673,43 @@ paths:
           type: string
           format: uuid
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmergencyEvent'
-        '401':
+                $ref: "#/components/schemas/EmergencyEvent"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
+                $ref: "#/components/schemas/Problem"
+        "409":
           description: INVALID_STATE_TRANSITION
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /emergency/events/{eventId}/resolve:
     post:
       tags:
@@ -3629,30 +3734,43 @@ paths:
             schema:
               $ref: '#/components/schemas/EmergencyResolve'
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmergencyEvent'
-        '401':
+                $ref: "#/components/schemas/EmergencyEvent"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
+                $ref: "#/components/schemas/Problem"
+        "409":
           description: INVALID_STATE_TRANSITION
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /emergency/events/{eventId}/location:
     put:
       tags:
@@ -3677,26 +3795,39 @@ paths:
             schema:
               $ref: '#/components/schemas/LocationUpdate'
       responses:
-        '204':
+        "204":
           description: No Content
-        '401':
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
+                $ref: "#/components/schemas/Problem"
+        "403":
           description: CONSENT_REQUIRED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
           description: INVALID_STATE_TRANSITION
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/medical-card:
     get:
       tags:
@@ -3719,30 +3850,31 @@ paths:
           description: UUID of the data subject, or 'me'
           pattern: ^(me|[0-9a-fA-F-]{36})$
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MedicalCard'
-        '401':
+                $ref: "#/components/schemas/MedicalCard"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
+                $ref: "#/components/schemas/Problem"
+        "403":
           description: PERMISSION_DENIED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/emergency-contacts:
     get:
       tags:
@@ -3754,18 +3886,31 @@ paths:
 
         **Screens:** 13c, 20'
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmergencyContactList'
-        '401':
+                $ref: "#/components/schemas/EmergencyContactList"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     put:
       tags:
       - emergency
@@ -3782,24 +3927,37 @@ paths:
             schema:
               $ref: '#/components/schemas/EmergencyContactList'
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmergencyContactList'
-        '401':
+                $ref: "#/components/schemas/EmergencyContactList"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '422':
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
           description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /notifications:
     get:
       tags:
@@ -3830,18 +3988,37 @@ paths:
           maximum: 100
           default: 20
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NotificationPage'
-        '401':
+                $ref: "#/components/schemas/NotificationPage"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /notifications/unread-count:
     get:
       tags:
@@ -3853,18 +4030,31 @@ paths:
 
         **Screens:** AppHeader'
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UnreadCount'
-        '401':
+                $ref: "#/components/schemas/UnreadCount"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /notifications/{notificationId}/read:
     post:
       tags:
@@ -3883,20 +4073,33 @@ paths:
           type: string
           format: uuid
       responses:
-        '204':
+        "204":
           description: No Content
-        '401':
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /notifications/read-all:
     post:
       tags:
@@ -3908,14 +4111,33 @@ paths:
 
         **Screens:** 22'
       responses:
-        '204':
+        "204":
           description: No Content
-        '401':
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/notification-preferences:
     get:
       tags:
@@ -3927,18 +4149,31 @@ paths:
 
         **Screens:** 21'
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NotificationPreferences'
-        '401':
+                $ref: "#/components/schemas/NotificationPreferences"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     put:
       tags:
       - notifications
@@ -3955,24 +4190,37 @@ paths:
             schema:
               $ref: '#/components/schemas/NotificationPreferences'
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NotificationPreferences'
-        '401':
+                $ref: "#/components/schemas/NotificationPreferences"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '422':
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
           description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/push-tokens/{token}:
     put:
       tags:
@@ -6290,6 +6538,57 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "422":
           description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+  /emergency/events/{eventId}/acknowledge:
+    post:
+      tags:
+      - emergency
+      summary: Người nhận xác nhận đã biết về SOS
+      operationId: postEmergencyEventsEventIdAcknowledge
+      description: |-
+        **Authorization:** người nhận SOS đã được thông báo (giữ grant `sos` hoặc là liên hệ khẩn cấp đã liên kết). Không cấp thêm quyền; không có nghĩa là đã gọi cấp cứu.
+
+        **Screens:** 13b
+
+        **Additive (BD-51):** không có trong hợp đồng gốc; cần chủ dự án xác nhận.
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyEvent"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: INVALID_STATE_TRANSITION
           content:
             application/problem+json:
               schema:
@@ -8728,7 +9027,6 @@ components:
       - page
     AlertPatch:
       type: object
-      additionalProperties: false
       properties:
         state:
           type: string
@@ -8741,6 +9039,7 @@ components:
           maxLength: 300
       required:
       - state
+      additionalProperties: false
     EmergencyEvent:
       type: object
       additionalProperties: false
@@ -8817,6 +9116,8 @@ components:
                 - location_shared
                 - cancelled
                 - resolved
+                - contact_acknowledged
+                - dispatch_not_supported
               detail:
                 anyOf:
                 - type: string
@@ -8838,6 +9139,29 @@ components:
                 - queued
                 - sent
                 - failed
+              channels:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    channel:
+                      type: string
+                      enum:
+                      - in_app
+                      - push
+                      - sms
+                    status:
+                      type: string
+                      enum:
+                      - queued
+                      - sent
+                      - failed
+                      - suppressed
+                      - not_supported
+                  required:
+                  - channel
+                  - status
             required:
             - name
             - deliveryStatus
@@ -8848,8 +9172,8 @@ components:
       - dispatchStatus
       - timeline
     EmergencyCreate:
+      default: {}
       type: object
-      additionalProperties: false
       properties:
         trigger:
           type: string
@@ -8860,9 +9184,10 @@ components:
           type: integer
           minimum: 0
           maximum: 30
-    EmergencyResolve:
-      type: object
       additionalProperties: false
+    EmergencyResolve:
+      default: {}
+      type: object
       properties:
         outcome:
           type: string
@@ -8874,9 +9199,9 @@ components:
         note:
           type: string
           maxLength: 300
+      additionalProperties: false
     LocationUpdate:
       type: object
-      additionalProperties: false
       properties:
         lat:
           type: number
@@ -8888,13 +9213,17 @@ components:
           maximum: 180
         accuracyM:
           type: number
+          minimum: 0
+          maximum: 100000
         at:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
       required:
       - lat
       - lng
       - at
+      additionalProperties: false
     MedicalCard:
       type: object
       additionalProperties: false
@@ -8956,6 +9285,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Scope'
+        medicalHistoryDeclaration:
+          type: string
+          enum:
+          - not_provided
+          - none_known
+          - provided
       required:
       - memberId
       - fullName
@@ -8990,14 +9325,47 @@ components:
       - phone
     EmergencyContactList:
       type: object
-      additionalProperties: false
       properties:
         items:
+          maxItems: 5
           type: array
           items:
-            $ref: '#/components/schemas/EmergencyContact'
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
+              name:
+                type: string
+                minLength: 1
+                maxLength: 100
+              phone:
+                type: string
+                minLength: 5
+                maxLength: 20
+              relation:
+                anyOf:
+                - type: string
+                  maxLength: 30
+                - type: "null"
+              priority:
+                type: integer
+                minimum: 1
+                maximum: 5
+              linkedUserId:
+                anyOf:
+                - type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
+                - type: "null"
+            required:
+            - name
+            - phone
+            additionalProperties: false
       required:
       - items
+      additionalProperties: false
     Notification:
       type: object
       additionalProperties: false
@@ -9060,26 +9428,24 @@ components:
       - count
     NotificationPreferences:
       type: object
-      additionalProperties: false
       properties:
         quietHours:
           anyOf:
           - type: object
-            additionalProperties: false
             properties:
               start:
                 type: string
-                pattern: ^\d{2}:\d{2}$
+                pattern: ^([01]\d|2[0-3]):[0-5]\d$
               end:
                 type: string
-                pattern: ^\d{2}:\d{2}$
+                pattern: ^([01]\d|2[0-3]):[0-5]\d$
             required:
             - start
             - end
-          - type: 'null'
+            additionalProperties: false
+          - type: "null"
         channels:
           type: object
-          additionalProperties: false
           properties:
             inApp:
               type: boolean
@@ -9087,9 +9453,11 @@ components:
               type: boolean
             sms:
               type: boolean
+          additionalProperties: false
       required:
       - quietHours
       - channels
+      additionalProperties: false
     PushTokenRegister:
       type: object
       additionalProperties: false

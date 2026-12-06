@@ -27,7 +27,7 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 | 21 | Access Control & Family | 🟡 | commit "Phase 21" (xem `git log --grep "Phase 21"`) | 20 |
 | 22 | Health Data Core | 🟡 | commit "Phase 22" (xem `git log --grep "Phase 22"`) | 21 |
 | 23 | Devices & Ingestion thật | ⏸ **HOÃN — chưa có phần cứng** (toàn bộ phase, BD-50; BD-14 vẫn mở) | — | 22 + EXT |
-| 24 | Alerts, Notifications, Emergency | ⏳ (kênh SMS/push: EXT; cảnh báo kỹ thuật thiết bị hoãn cùng Phase 23) | — | 22 (23 hoãn) |
+| 24 | Alerts, Notifications, Emergency | 🟡 (triển khai cục bộ có giới hạn; **không** sẵn sàng production: không có SMS/push thật, registry quy tắc rỗng, không điều phối cấp cứu) | commit "Phase 24" (xem `git log --grep "Phase 24"`) | 22 (23 hoãn) |
 | 25 | Medications, Records, Files | ⏳ | — | 21 |
 | 26 | Directory, Appointments, Reports, Programs | ⏳ | — | 21, 25 |
 | 27 | AI Assistant & Insights | ⛔ (nhà cung cấp LLM + pháp lý) | — | 22 + EXT |
@@ -94,6 +94,10 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 
 ### Phase 24 — Alerts, Notifications, Emergency
 - **Phạm vi:** `alerts`, `notifications`, `emergency`. **Chặn một phần:** kênh SMS/push; rule lâm sàng được duyệt.
+- **Quyết định của chủ dự án:** registry quy tắc được duyệt **rỗng** (không cảnh báo lâm sàng tự động); cảnh báo kỹ thuật thiết bị hoãn cùng Phase 23 (BD-50); thông báo trong ứng dụng là thật phía máy chủ; nhà cung cấp SMS/push hoãn; không điều phối cấp cứu thật.
+- **Đã làm (cục bộ):** 21 operation `x-implemented` mới (tổng 78): alerts 4, emergency 11, notifications 6; migration `20261208000000_alerts_notifications_emergency` (11 bảng, không seed); vòng đời cảnh báo, đường ống thông báo (tạo ≠ gửi ≠ xác nhận), hộp thư trong ứng dụng, ranh giới adapter SMS/push trung thực (`not_supported`), vòng đời SOS (`dispatchStatus` hằng `not_supported`), mô hình người nhận, đồng thuận vị trí, liên hệ khẩn cấp, thẻ y tế, thông báo tái sử dụng refresh token (đóng M-4), hàng đợi `emergency-events` ưu tiên + chỉ số giám sát; BD-51…BD-57. Báo cáo: `PHASE_24_REPORT.md`.
+- **Tiêu chí chấp nhận gốc (staging, giao thực tế qua kênh ngoài): CHƯA ĐẠT.** Chỉ có bài test hai tài khoản trong ứng dụng (kịch bản A/B/C).
+- **Chưa làm / chặn ngoài:** SMS/push thật (nhà cung cấp), báo liên hệ ngoài PUSO, điều phối cấp cứu, quy tắc cảnh báo được duyệt lâm sàng, cảnh báo vận hành khi hàng đợi chậm (Phase 31), `PUT /me/push-tokens`; 17 phát hiện OS của image; CI GitHub chưa chạy.
 
 ### Phase 25 — Medications, Records, Files
 - **Phạm vi:** `medications`, `records`, `files` (presigned, ClamAV).
@@ -134,4 +138,5 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 | Hiệu năng baseline: tính lúc đọc (`median_28d_v0`, ≈ 83 ms SQL ở bộ ~44k dòng/28 ngày) đang là nút cổ chai của `latest`; cân nhắc baseline tính sẵn | Phase 30 (hiệu năng) | Chỉ đánh giá; giữ nguyên ngữ nghĩa trung vị trên số đo thô (không dùng trung vị của trung bình ngày); không tối ưu sớm |
 | Tham số lâm sàng của baseline (`HEALTH_BASELINE_MIN_DAYS`), ngưỡng `stale_after_hours` được duyệt | Khi clinical owner / sản phẩm quyết | Mặc định `not_available`; ngưỡng tạm thời (BD-48/49) |
 | Chính sách lưu giữ/xóa số đo, rollup tuần/tháng | Phase 31 / 29 | Không bịa thời hạn lưu giữ |
-| Thông báo cho người dùng khi phát hiện tái sử dụng refresh token (M-4) | Phase 24 | Cần module notifications; hiện có audit |
+| ~~Thông báo cho người dùng khi phát hiện tái sử dụng refresh token (M-4)~~ | **Đã làm ở Phase 24** (BD-56) | Thông báo bảo mật `security.refresh_reuse` trong ứng dụng; không có kênh ngoài |
+| Nhà cung cấp SMS/push, báo liên hệ ngoài PUSO, điều phối cấp cứu, quy tắc cảnh báo được duyệt, cảnh báo vận hành hàng đợi | Khi có nhà cung cấp/quyết định lâm sàng/Phase 31 | Không giả lập; trạng thái kênh `not_supported`; staging acceptance gốc của Phase 24 chưa đạt |

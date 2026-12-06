@@ -186,3 +186,13 @@ Không có mã nào. Mốc hiện tại vẫn là Phase 22 (`a763c9c`); không m
 
 ### Chưa làm / lý do
 Toàn bộ phạm vi Phase 23: chưa có phần cứng, tài liệu hay SDK; tiêu chí chấp nhận gốc chưa đạt; BD-14 mở.
+
+## Phase 24 — Alerts, Notifications, Emergency — 🟡 Xong cục bộ có giới hạn, **chưa sẵn sàng production**
+
+Chi tiết, ma trận truy vết, kết quả gate và bằng chứng hai tài khoản: [`PHASE_24_REPORT.md`](PHASE_24_REPORT.md). Quyết định: BD-51…BD-57.
+
+### Đã làm
+21 operation (tổng 78); migration `20261208000000_alerts_notifications_emergency`; registry quy tắc rỗng (không cảnh báo lâm sàng tự động); hộp thư thông báo thật phía máy chủ; adapter SMS/push trung thực (`not_supported`); SOS (đếm ngược → kích hoạt → kết thúc/hủy, `dispatchStatus` hằng `not_supported`); liên hệ khẩn cấp; thẻ y tế tự khai; vị trí theo đồng thuận; hàng đợi khẩn cấp ưu tiên + chỉ số giám sát; thông báo tái sử dụng refresh token (M-4).
+
+### Chưa làm / giới hạn
+Không SMS/push thật, không báo liên hệ ngoài PUSO, không điều phối cấp cứu; tiêu chí staging gốc chưa đạt; không cảnh báo thiết bị (Phase 23 hoãn); quy tắc lâm sàng chưa duyệt; chưa có cảnh báo vận hành hàng đợi; 17 phát hiện OS; CI GitHub chưa chạy. Phase 25 chưa bắt đầu.

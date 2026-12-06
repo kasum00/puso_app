@@ -111,6 +111,19 @@ export class AccessPolicy {
     }))
   }
 
+  /**
+   * Everyone (other than the subject) who may READ `resourceType` of `subjectId` right now, decided one by one by `decide`, so the
+   * answer is exactly what that person would get from the PEP. Used to resolve notification recipients; never to grant anything.
+   */
+  async granteesFor(subjectId: string, resourceType: ResourceType, tx: Tx = this.prisma): Promise<string[]> {
+    const viewers = await tx.careRelationship.findMany({ where: { subjectUserId: subjectId, status: 'active' }, select: { viewerUserId: true } })
+    const out: string[] = []
+    for (const v of new Set(viewers.map((r) => r.viewerUserId))) {
+      if ((await this.decide({ actorId: v, subjectId, action: 'read', resourceType }, tx)).effect === 'allow') out.push(v)
+    }
+    return out
+  }
+
   private async actorActive(actorId: string, tx: Tx): Promise<boolean> {
     const u = await tx.user.findUnique({ where: { id: actorId }, select: { status: true } })
     return u?.status === 'active'

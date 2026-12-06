@@ -39,5 +39,9 @@ export const RESOURCES = {
   vitals_latest: { scope: 'vitals', category: 'latest_values', granteeWrite: false },
   vital_series: { scope: 'vitals', category: 'time_series', granteeWrite: false },
   baseline: { scope: 'vitals', category: 'personal_baseline', granteeWrite: false },
+  // Phase 24. Writes on these are the subject's own act (granteeWrite=false everywhere, BD-46).
+  alert: { scope: 'alerts', category: 'alert', granteeWrite: false },
+  sos_event: { scope: 'sos', category: 'emergency_event', granteeWrite: false },
+  medical_card: { scope: 'sos', category: 'medical_card', granteeWrite: false },
 } as const satisfies Record<string, { scope: Scope; category: string; granteeWrite: boolean }>
 export type ResourceType = keyof typeof RESOURCES

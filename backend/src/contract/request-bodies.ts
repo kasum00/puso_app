@@ -1,13 +1,16 @@
 import { z, type ZodType } from 'zod'
 import { ACCESS_REQUEST_BODIES } from '../modules/access'
+import { ALERT_REQUEST_BODIES } from '../modules/alerts'
 import { AUTH_REQUEST_BODIES } from '../modules/auth'
 import { CONSENT_REQUEST_BODIES } from '../modules/consent'
+import { EMERGENCY_REQUEST_BODIES } from '../modules/emergency'
+import { NOTIFICATION_REQUEST_BODIES } from '../modules/notifications'
 import { HEALTH_REQUEST_BODIES } from '../modules/health-data'
 import { HEALTH_PROFILE_REQUEST_BODIES } from '../modules/health-profile'
 import { USERS_REQUEST_BODIES } from '../modules/users'
 
 /** Every request body the API accepts, by its OpenAPI component name. Modules add theirs here. */
-export const OPENAPI_REQUEST_BODIES: Record<string, ZodType> = { ...AUTH_REQUEST_BODIES, ...USERS_REQUEST_BODIES, ...HEALTH_PROFILE_REQUEST_BODIES, ...CONSENT_REQUEST_BODIES, ...ACCESS_REQUEST_BODIES, ...HEALTH_REQUEST_BODIES }
+export const OPENAPI_REQUEST_BODIES: Record<string, ZodType> = { ...AUTH_REQUEST_BODIES, ...USERS_REQUEST_BODIES, ...HEALTH_PROFILE_REQUEST_BODIES, ...CONSENT_REQUEST_BODIES, ...ACCESS_REQUEST_BODIES, ...HEALTH_REQUEST_BODIES, ...ALERT_REQUEST_BODIES, ...NOTIFICATION_REQUEST_BODIES, ...EMERGENCY_REQUEST_BODIES }
 
 /** JSON Schema (draft 2020-12, as used by OpenAPI 3.1) of what a client may send. */
 export function openApiSchemaOf(schema: ZodType): Record<string, unknown> {

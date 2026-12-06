@@ -86,48 +86,60 @@ model OutboxEvent {
 // ---------------------------------------------------------------------------
 
 model User {
-  id                   String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  phoneE164            String                    @unique @map("phone_e164")
+  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phoneE164               String                    @unique @map("phone_e164")
   /// Unverified contact attribute — never an identifier (BD-37); not unique.
-  email                String?
+  email                   String?
   /// argon2id. Read/written only by the auth module.
-  passwordHash         String?                   @map("password_hash")
-  phoneVerifiedAt      DateTime?                 @map("phone_verified_at") @db.Timestamptz(6)
-  status               String                    @default("pending_verification")
-  platformRole         String                    @default("user") @map("platform_role")
-  timeZone             String                    @default("Asia/Ho_Chi_Minh") @map("time_zone")
-  locale               String                    @default("vi-VN")
-  createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
-  deletionRequestedAt  DateTime?                 @map("deletion_requested_at") @db.Timestamptz(6)
-  deletedAt            DateTime?                 @map("deleted_at") @db.Timestamptz(6)
-  profile              UserProfile?
-  healthProfile        HealthProfile?
-  medicalHistory       MedicalHistoryItem[]
-  consentRecords       ConsentRecord[]
-  deletionRequests     DeletionRequest[]
-  otpChallenges        OtpChallenge[]
-  sessions             AuthSession[]
-  careAsViewer         CareRelationship[]        @relation("CareViewer")
-  careAsSubject        CareRelationship[]        @relation("CareSubject")
-  careRemoved          CareRelationship[]        @relation("CareRemover")
-  invitesSent          FamilyInvitation[]        @relation("InviteInviter")
-  invitesAccepted      FamilyInvitation[]        @relation("InviteAcceptor")
-  grantsAsSubject      AccessGrant[]             @relation("GrantSubject")
-  grantsAsGrantee      AccessGrant[]             @relation("GrantGrantee")
-  grantsGranted        AccessGrant[]             @relation("GrantGranter")
-  grantsRevoked        AccessGrant[]             @relation("GrantRevoker")
-  requestsMade         AccessRequest[]           @relation("ReqRequester")
-  requestsReceived     AccessRequest[]           @relation("ReqSubject")
-  dataRequests         ProviderDataRequest[]     @relation("PdrSubject")
-  dataRequestsAnswered ProviderDataRequest[]     @relation("PdrResponder")
-  measurements         HealthMeasurement[]       @relation("MeasSubject")
-  measurementsCreated  HealthMeasurement[]       @relation("MeasCreator")
-  measurementKeys      MeasurementKey[]
-  measurementRevisions MeasurementRevision[]     @relation("RevSubject")
-  measurementRevised   MeasurementRevision[]     @relation("RevChanger")
-  ingestionBatches     IngestionBatch[]
-  rollupsHourly        MeasurementRollupHourly[]
-  rollupsDaily         MeasurementRollupDaily[]
+  passwordHash            String?                   @map("password_hash")
+  phoneVerifiedAt         DateTime?                 @map("phone_verified_at") @db.Timestamptz(6)
+  status                  String                    @default("pending_verification")
+  platformRole            String                    @default("user") @map("platform_role")
+  timeZone                String                    @default("Asia/Ho_Chi_Minh") @map("time_zone")
+  locale                  String                    @default("vi-VN")
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletionRequestedAt     DateTime?                 @map("deletion_requested_at") @db.Timestamptz(6)
+  deletedAt               DateTime?                 @map("deleted_at") @db.Timestamptz(6)
+  profile                 UserProfile?
+  healthProfile           HealthProfile?
+  medicalHistory          MedicalHistoryItem[]
+  consentRecords          ConsentRecord[]
+  deletionRequests        DeletionRequest[]
+  otpChallenges           OtpChallenge[]
+  sessions                AuthSession[]
+  careAsViewer            CareRelationship[]        @relation("CareViewer")
+  careAsSubject           CareRelationship[]        @relation("CareSubject")
+  careRemoved             CareRelationship[]        @relation("CareRemover")
+  invitesSent             FamilyInvitation[]        @relation("InviteInviter")
+  invitesAccepted         FamilyInvitation[]        @relation("InviteAcceptor")
+  grantsAsSubject         AccessGrant[]             @relation("GrantSubject")
+  grantsAsGrantee         AccessGrant[]             @relation("GrantGrantee")
+  grantsGranted           AccessGrant[]             @relation("GrantGranter")
+  grantsRevoked           AccessGrant[]             @relation("GrantRevoker")
+  requestsMade            AccessRequest[]           @relation("ReqRequester")
+  requestsReceived        AccessRequest[]           @relation("ReqSubject")
+  dataRequests            ProviderDataRequest[]     @relation("PdrSubject")
+  dataRequestsAnswered    ProviderDataRequest[]     @relation("PdrResponder")
+  measurements            HealthMeasurement[]       @relation("MeasSubject")
+  measurementsCreated     HealthMeasurement[]       @relation("MeasCreator")
+  measurementKeys         MeasurementKey[]
+  measurementRevisions    MeasurementRevision[]     @relation("RevSubject")
+  measurementRevised      MeasurementRevision[]     @relation("RevChanger")
+  ingestionBatches        IngestionBatch[]
+  rollupsHourly           MeasurementRollupHourly[]
+  rollupsDaily            MeasurementRollupDaily[]
+  healthAlerts            HealthAlert[]
+  alertRecipients         AlertRecipient[]
+  alertEventsActed        AlertEvent[]
+  notifications           Notification[]            @relation("NotifRecipient")
+  notificationsAbout      Notification[]            @relation("NotifAbout")
+  notificationPrefs       NotificationPreference?
+  emergencyEvents         EmergencyEvent[]
+  emergencyTimelineActor  EmergencyTimelineEntry[]  @relation("EmTlActor")
+  emergencyTimelineTarget EmergencyTimelineEntry[]  @relation("EmTlTarget")
+  emergencyRecipients     EmergencyRecipient[]
+  emergencyContacts       EmergencyContact[]        @relation("EmContactOwner")
+  emergencyContactOf      EmergencyContact[]        @relation("EmContactLinked")
 
   @@map("users")
 }
@@ -556,4 +568,199 @@ model MeasurementRollupDaily {
   @@id([subjectUserId, metric, variant, localDate])
   @@index([subjectUserId, metric, variant, bucketStart], map: "measurement_rollups_daily_bucket_idx")
   @@map("measurement_rollups_daily")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 24 — alerts, notifications, emergency. CHECKs, partial indexes, triggers and the
+// ranges/intervals below are SQL-managed (migration 20261208000000_alerts_notifications_emergency).
+// ---------------------------------------------------------------------------
+
+model AlertRule {
+  id              String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code            String
+  version         Int
+  kind            String
+  definition      Json
+  severity        String
+  approvalStatus  String                  @default("draft") @map("approval_status")
+  clinicalOwner   String?                 @map("clinical_owner")
+  evidenceRef     String?                 @map("evidence_ref")
+  approvedWording Json?                   @map("approved_wording")
+  approvedAt      DateTime?               @map("approved_at") @db.Timestamptz(6)
+  retiredAt       DateTime?               @map("retired_at") @db.Timestamptz(6)
+  enabled         Boolean                 @default(false)
+  cooldown        Unsupported("interval") @default(dbgenerated("'24:00:00'::interval"))
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  alerts          HealthAlert[]
+
+  @@unique([code, version])
+  @@map("alert_rules")
+}
+
+model HealthAlert {
+  id            String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectUserId String                   @map("subject_user_id") @db.Uuid
+  ruleId        String                   @map("rule_id") @db.Uuid
+  severity      String
+  state         String                   @default("new")
+  dedupKey      String                   @map("dedup_key")
+  triggeredAt   DateTime                 @default(now()) @map("triggered_at") @db.Timestamptz(6)
+  dataWindow    Unsupported("tstzrange") @map("data_window")
+  evidence      Json
+  resolvedAt    DateTime?                @map("resolved_at") @db.Timestamptz(6)
+  subject       User                     @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  rule          AlertRule                @relation(fields: [ruleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  recipients    AlertRecipient[]
+  events        AlertEvent[]
+
+  @@index([subjectUserId, triggeredAt(sort: Desc)], map: "health_alerts_subject_idx")
+  @@map("health_alerts")
+}
+
+model AlertRecipient {
+  alertId    String      @map("alert_id") @db.Uuid
+  userId     String      @map("user_id") @db.Uuid
+  readAt     DateTime?   @map("read_at") @db.Timestamptz(6)
+  notifiedAt DateTime?   @map("notified_at") @db.Timestamptz(6)
+  alert      HealthAlert @relation(fields: [alertId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([alertId, userId])
+  @@index([userId, alertId], map: "alert_recipients_user_idx")
+  @@map("alert_recipients")
+}
+
+model AlertEvent {
+  id          BigInt      @id @default(autoincrement())
+  alertId     String      @map("alert_id") @db.Uuid
+  fromState   String?     @map("from_state")
+  toState     String      @map("to_state")
+  actorUserId String?     @map("actor_user_id") @db.Uuid
+  note        String?
+  at          DateTime    @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  alert       HealthAlert @relation(fields: [alertId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  actor       User?       @relation(fields: [actorUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([alertId, id], map: "alert_events_alert_idx")
+  @@map("alert_events")
+}
+
+model Notification {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientUserId String                 @map("recipient_user_id") @db.Uuid
+  category        String
+  priority        String                 @default("normal")
+  templateCode    String                 @map("template_code")
+  params          Json                   @default("{}")
+  aboutSubjectId  String?                @map("about_subject_id") @db.Uuid
+  aboutScope      String?                @map("about_scope")
+  linkPath        String?                @map("link_path")
+  dedupKey        String?                @map("dedup_key")
+  sourceKey       String?                @map("source_key")
+  createdAt       DateTime               @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  readAt          DateTime?              @map("read_at") @db.Timestamptz(6)
+  expiresAt       DateTime?              @map("expires_at") @db.Timestamptz(6)
+  recipient       User                   @relation("NotifRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  aboutSubject    User?                  @relation("NotifAbout", fields: [aboutSubjectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  deliveries      NotificationDelivery[]
+
+  @@unique([recipientUserId, sourceKey], map: "notifications_source_uq")
+  @@index([recipientUserId, createdAt(sort: Desc), id(sort: Desc)], map: "notifications_inbox_idx")
+  @@map("notifications")
+}
+
+model NotificationDelivery {
+  id             BigInt       @id @default(autoincrement())
+  notificationId String       @map("notification_id") @db.Uuid
+  channel        String
+  status         String
+  attempts       Int          @default(0) @db.SmallInt
+  providerRef    String?      @map("provider_ref")
+  lastErrorCode  String?      @map("last_error_code")
+  updatedAt      DateTime     @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([notificationId, channel])
+  @@map("notification_deliveries")
+}
+
+model NotificationPreference {
+  userId    String    @id @map("user_id") @db.Uuid
+  quietFrom DateTime? @map("quiet_from") @db.Time(6)
+  quietTo   DateTime? @map("quiet_to") @db.Time(6)
+  channels  Json      @default("{\"sms\": false, \"push\": false, \"inApp\": true}")
+  updatedAt DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("notification_preferences")
+}
+
+model EmergencyEvent {
+  id                 String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectUserId      String                   @map("subject_user_id") @db.Uuid
+  triggerSource      String                   @map("trigger_source")
+  state              String
+  dispatchStatus     String                   @default("not_supported") @map("dispatch_status")
+  startedAt          DateTime                 @default(dbgenerated("clock_timestamp()")) @map("started_at") @db.Timestamptz(6)
+  countdownEndsAt    DateTime?                @map("countdown_ends_at") @db.Timestamptz(6)
+  activatedAt        DateTime?                @map("activated_at") @db.Timestamptz(6)
+  cancelledAt        DateTime?                @map("cancelled_at") @db.Timestamptz(6)
+  resolvedAt         DateTime?                @map("resolved_at") @db.Timestamptz(6)
+  resolutionOutcome  String?                  @map("resolution_outcome")
+  resolutionNote     String?                  @map("resolution_note")
+  locationLat        Decimal?                 @map("location_lat") @db.Decimal(9, 6)
+  locationLng        Decimal?                 @map("location_lng") @db.Decimal(9, 6)
+  locationAccuracyM  Int?                     @map("location_accuracy_m")
+  locationCapturedAt DateTime?                @map("location_captured_at") @db.Timestamptz(6)
+  subject            User                     @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  timeline           EmergencyTimelineEntry[]
+  recipients         EmergencyRecipient[]
+
+  @@index([subjectUserId, startedAt(sort: Desc)], map: "emergency_events_subject_idx")
+  @@map("emergency_events")
+}
+
+model EmergencyTimelineEntry {
+  id           BigInt         @id @default(autoincrement())
+  eventId      String         @map("event_id") @db.Uuid
+  at           DateTime       @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  kind         String
+  actorUserId  String?        @map("actor_user_id") @db.Uuid
+  targetUserId String?        @map("target_user_id") @db.Uuid
+  detail       String?
+  event        EmergencyEvent @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  actor        User?          @relation("EmTlActor", fields: [actorUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  target       User?          @relation("EmTlTarget", fields: [targetUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([eventId, id], map: "emergency_timeline_event_idx")
+  @@map("emergency_timeline_entries")
+}
+
+model EmergencyRecipient {
+  eventId        String         @map("event_id") @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  source         String
+  createdAt      DateTime       @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  acknowledgedAt DateTime?      @map("acknowledged_at") @db.Timestamptz(6)
+  event          EmergencyEvent @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([eventId, userId])
+  @@index([userId], map: "emergency_recipients_user_idx")
+  @@map("emergency_recipients")
+}
+
+model EmergencyContact {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String  @map("user_id") @db.Uuid
+  contactUserId String? @map("contact_user_id") @db.Uuid
+  name          String
+  phoneE164     String  @map("phone_e164")
+  relationLabel String  @default("") @map("relation_label")
+  priority      Int     @db.SmallInt
+  owner         User    @relation("EmContactOwner", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  linked        User?   @relation("EmContactLinked", fields: [contactUserId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@unique([userId, priority], map: "emergency_contacts_priority_uq")
+  @@map("emergency_contacts")
 }

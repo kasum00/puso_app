@@ -944,3 +944,28 @@ erDiagram
 ```
 
 Ghi chú: nét đứt = tham chiếu logic không có FK vì `health_measurements` là bảng partition (PK chứa `measured_at`). `device_id` chưa có FK tới `devices` (Phase 23). `personal_baselines` **không** được tạo (BD-48).
+
+## Phase 24 — quan hệ đã triển khai (alerts, notifications, emergency)
+
+```mermaid
+erDiagram
+  users ||--o{ health_alerts : "subject_user_id"
+  alert_rules ||--o{ health_alerts : "rule_id (version cụ thể)"
+  health_alerts ||--o{ alert_recipients : "alert_id"
+  users ||--o{ alert_recipients : "user_id"
+  health_alerts ||--o{ alert_events : "alert_id (chỉ-thêm)"
+  users ||--o{ notifications : "recipient_user_id"
+  users |o--o{ notifications : "about_subject_id"
+  notifications ||--o{ notification_deliveries : "UNIQUE(notification_id, channel)"
+  users ||--o| notification_preferences : "user_id"
+  users ||--o{ emergency_events : "subject_user_id (≤ 1 mở)"
+  emergency_events ||--o{ emergency_timeline_entries : "event_id (chỉ-thêm)"
+  emergency_events ||--o{ emergency_recipients : "event_id"
+  users ||--o{ emergency_recipients : "user_id"
+  users ||--o{ emergency_contacts : "user_id (≤ 5)"
+  users |o--o{ emergency_contacts : "contact_user_id (liên kết, tùy chọn)"
+```
+
+- `notifications.about_subject_id` + `about_scope` là **ràng buộc quyền lúc đọc**, không phải khóa ngoại tới grant: người nhận thấy thông báo khi hiện tại còn `(subject, scope)` trong `effectiveAccess` hoặc còn là liên hệ đã liên kết.
+- `emergency_recipients` là ảnh chụp lúc kích hoạt (ai được báo); quyền đọc sự kiện không đọc từ bảng này mà tính lại bằng `AccessPolicy` / `isLinkedContact`.
+- `alert_rules` không có khóa ngoại từ người dùng: nó là dữ liệu cấu hình do operator quản lý; `health_alerts.rule_id` trỏ đúng **version** đã sinh cảnh báo.

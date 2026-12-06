@@ -422,3 +422,58 @@ Mỗi bước: bật `httpServices` cho nhóm đó, chạy lại bộ test hiệ
 
 - **Năm sinh vs ngày sinh đầy đủ (02c / hồ sơ):** frontend nhập **năm** sinh, API `PATCH /me` nhận **ngày** sinh đầy đủ. **Chưa giải quyết**; không bịa ngày sinh. Cần quyết định sản phẩm (đổi form hoặc lưu `birth_year`). Phase 22 không đổi.
 - `LatestVitals` phẳng ≠ `items[]` (bảng trên); `Range` ≠ `from/to` — lớp service ở Phase 29 chuyển đổi, không đổi hợp đồng backend.
+
+## 3.5 Ánh xạ cảnh báo, thông báo, SOS, liên hệ và thẻ y tế — màn 09, 10, 13–13c, 20 (liên hệ), 22, 74, AppHeader (Phase 24, đã có API; frontend **vẫn dùng mock** tới Phase 29)
+
+> Không sửa frontend ở Phase 24 và **không** được tuyên bố đã nối API hay "SOS thật". Bảng này là hợp đồng đã kiểm thử phía backend (`alerts`, `notifications`, `emergency-sos`, `queue-priority` spec). **`dispatchStatus` luôn `not_supported`**: PUSO không liên hệ dịch vụ cấp cứu (BD-13); kênh SMS/push không có nhà cung cấp (BD-26). Registry quy tắc cảnh báo **rỗng** (BD-51): `GET /alerts` trả danh sách rỗng cho tới khi chủ sản phẩm và chuyên gia lâm sàng duyệt quy tắc đầu tiên — màn 09 phải hiển thị trạng thái trống như bình thường, không phải lỗi.
+
+### Màn hình → operation
+
+| Màn | Lời gọi frontend hôm nay | Operation backend | Ghi chú |
+|---|---|---|---|
+| 09 Cảnh báo | `alert.list` | `GET /alerts?memberId&state&severity&cursor&limit` | `memberId` bỏ trống = mình + mọi thành viên đã cấp scope `alerts`; có `nextCursor` mờ đục |
+| 10 Chi tiết cảnh báo | `ScreenGate` + `alert.get/markRead/setState` | `GET /alerts/{id}`, `POST /alerts/{id}/read` (204), `PATCH /alerts/{id}` | **chỉ chủ dữ liệu** đổi trạng thái (người thân: 403); 409 `INVALID_STATE_TRANSITION` khi chuyển lùi |
+| AppHeader (chuông) / 22 Trung tâm thông báo | `notification.list`, `unreadCount`, `markRead`, `markAllRead` | `GET /notifications?unread&cursor&limit`, `GET /notifications/unread-count` → `{count}`, `POST /notifications/{id}/read` (204), `POST /notifications/read-all` (204) | thông báo của người thân chỉ hiện khi **hiện tại** còn quyền (ẩn ngay khi thu hồi) |
+| 22 (cài đặt) | — | `GET/PUT /me/notification-preferences` | `{quietHours:{start,end}|null, channels:{inApp,push,sms}}`; bật `push`/`sms` **không** làm thông báo được gửi ra ngoài (chưa có nhà cung cấp) — UI không được hứa điều đó |
+| 13 Khẩn cấp | `emergency.getMedicalCard`, `emergency.start` | `GET /members/{id}/medical-card`, `POST /emergency/events` (`Idempotency-Key`) | `emergency.reset` bị bỏ (trạng thái do server quản lý) |
+| 13a Đếm ngược | `emergency.activate`, `emergency.cancel` | `POST …/{id}/activate` (`Idempotency-Key`), `POST …/{id}/cancel`, `PUT …/{id}/location` (204, tùy chọn) | đếm ngược mặc định 3 s; **không có vị trí không chặn kích hoạt** |
+| 13b Theo dõi | `emergency.complete`, `emergency.getEvent` | `POST …/{id}/resolve {outcome,note}`, `GET /emergency/events/current`, `GET /emergency/events/{id}` | timeline và `recipients[].channels[]` hiển thị trung thực (xem dưới) |
+| 13c Thẻ y tế | `emergency.getMedicalCard` | `GET /members/{id}/medical-card` | người thân cần scope `sos`; bệnh nền/dị ứng cần thêm `records` |
+| 20 / cài đặt SOS | — | `GET/PUT /me/emergency-contacts` | thay cả danh sách (≤ 5) |
+| 74 Tóm tắt | `emergency.getEvent` | `GET /emergency/events/{id}` | sự kiện đã kết thúc còn đọc được 24 giờ với người nhận |
+| Người nhận SOS (mới) | — | `POST /emergency/events/{id}/acknowledge` | **cộng thêm ngoài hợp đồng (BD-57), cần xác nhận** |
+| `PUT /me/push-tokens/{token}` | — | **chưa triển khai** | không có nhà cung cấp push |
+
+### Ánh xạ tên và dạng dữ liệu
+
+| Frontend | API | Lưu ý |
+|---|---|---|
+| `AlertState` `new, acknowledged, followUp, resolved` | `new, acknowledged, follow_up, resolved` | `followUp ↔ follow_up` ở lớp service (Phase 29) |
+| (tài liệu thiết kế: `completed`) `EmergencyEvent.state: idle|countdown|active|cancelled|completed` | `status: countdown|active|cancelled|resolved` | `completed ↔ resolved`; `idle` = không có sự kiện mở (`GET …/current` ⇒ 404) |
+| `AlertSeverity` `attention|urgent` | `info|attention|urgent` | `info` mới; quy đổi từ 5 mức của quy tắc (BD-57) |
+| `Alert.detail`, `suggestedActions: string[]` | `body`, `suggestedActions[{code,label}]` | văn bản là **lời đã duyệt của quy tắc**, không do client/AI sinh |
+| `Alert.timeLabel`, `readingLabel` | `createdAt`, `windowFrom/windowTo`, `metric` | client tự định dạng; không có giá trị đo trong thông báo |
+| `Notification.category` `alert|appointment|device|medication|system` | `type` = mã mẫu (`emergency.sos_activated`, `alert.new`, `security.refresh_reuse`) + `priority normal|high|emergency` | `linkTo` ↔ `link`; `timeLabel` tính ở client; `about` ↔ `memberId` |
+| `EmergencyEvent.timeline[{time,text}]` | `timeline[{at,type,detail}]` | client tự dựng câu chữ từ `type`; **không** dựng câu "đã gọi cấp cứu" |
+| `MedicalCardData` (`age`, `sex`, `bloodType: string`, `medications: string[]`, `contact` đơn) | `birthDate` (tuổi tính ở client), **không có `sex` trong thẻ** (hợp đồng không có), `bloodType: string|null`, `medications: [{name,dose}]` (hiện `[]`), `emergencyContacts[]`, `conditions[]`, `allergies[]`, `redacted[]`, `medicalHistoryDeclaration` | thuốc rỗng cho tới Phase 25 — UI hiện "chưa có dữ liệu", **không** bịa; mọi giá trị là **tự khai** |
+
+### Trạng thái giao diện → phản hồi API
+
+| Trạng thái | Phản hồi | Ghi chú |
+|---|---|---|
+| Đang tải | (client) | |
+| Trống | `alerts.items=[]`, `notifications.items=[]`, `contacts.items=[]` | alerts rỗng là **bình thường** (registry rỗng) |
+| Bị từ chối | 403 `PERMISSION_DENIED{memberId,scope}` (người thân thiếu scope/đã thu hồi); 404 (không liên quan/không tồn tại — cùng phản hồi) | màn "Không có quyền" / thành viên không hiển thị |
+| Chưa có SOS đang mở | `GET …/current` ⇒ 404 | không phải lỗi |
+| Đã có SOS mở | `POST /emergency/events` ⇒ 409 `CONFLICT` | điều hướng tới sự kiện hiện có |
+| Chuyển trạng thái sai | 409 `INVALID_STATE_TRANSITION` | |
+| Thiếu vị trí | `location: null`; `PUT …/location` không có đồng thuận ⇒ 403 `CONSENT_REQUIRED{purpose:'emergency_location'}` | **không chặn** kích hoạt; rút đồng thuận xóa vị trí đã lưu |
+| Kênh không khả dụng | `recipients[].channels[{channel:'sms',status:'not_supported'}]`, timeline `contact_notify_failed` + `detail:'sms_not_supported'` (chỉ chủ thấy `detail`) | UI nói thẳng "chưa gửi được"; **không** hiện "đã gửi" |
+| Người nhận chưa xác nhận | không có `contact_acknowledged` | |
+| Lỗi nhập liệu | 422 `errors[{path,message}]` (liên hệ trùng số/quá 5/số của chính mình; tọa độ ngoài biên; `trigger:'device'`) | |
+| Tài khoản bị đình chỉ/chờ xóa | 401/403 | |
+
+### Chênh lệch đã biết (không tự bịa)
+- Màn 13/13c hiện có `sex` và `contact` đơn; thẻ API không có `sex` và trả danh sách liên hệ — cần quyết định sản phẩm (thêm vào hợp đồng hay đổi màn). Phase 24 không đổi.
+- `trigger: 'device'` (SOS từ PUSO Watch) ⇒ 422 cho tới khi Phase 23 mở lại.
+- Frontend `Notification.category` có `appointment|device|medication` — các nhóm này sẽ có khi Phase 25–26/23 xong; hiện chỉ `alert`, `emergency`, `system`.

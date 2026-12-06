@@ -81,7 +81,7 @@ describe('exchange validator rejects violations (so the integration suite fails 
     expect(r.violations.join()).toMatch(/request body.*extra/)
   })
   it('a route that answers but is not marked implemented', () => {
-    expect(c.validate(x({ method: 'GET', url: '/api/v1/alerts', status: 200, headers: { 'content-type': 'application/json' }, body: '{}' })).violations.join()).toMatch(/undocumented route/)
+    expect(c.validate(x({ method: 'GET', url: '/api/v1/devices', status: 200, headers: { 'content-type': 'application/json' }, body: '{}' })).violations.join()).toMatch(/undocumented route/)
   })
   it('a body on a 204', () => {
     expect(c.validate(x({ url: '/api/v1/auth/logout', status: 204, headers: {}, body: 'x' })).violations.join()).toMatch(/without a body/)

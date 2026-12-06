@@ -232,3 +232,23 @@ Tất cả đều đi qua `AccessPolicy.authorize` (một giao dịch với truy
 - Tài khoản `suspended`/`deletion_pending` của người đọc → 401; của chủ thể → 404 (BD-41). Rút đồng thuận `family_sharing` thu hồi grant cùng giao dịch; cấp lại không làm sống lại grant (BD-40).
 - **Thu hồi khi truy vấn đang chạy:** quyết định lấy một lần ở đầu request trong cùng giao dịch READ COMMITTED; request đang chạy hoàn tất với trạng thái đó (mili-giây); mọi request bắt đầu sau commit thu hồi bị từ chối. Truy vấn đọc của health-data bị chặn bởi giới hạn khoảng/điểm nên không kéo dài.
 - **Audit:** đọc chéo → `data.{resource}.read` (không giá trị); từ chối → `data.{resource}.denied` ghi **ngoài** giao dịch của request (không mất khi giao dịch rollback; có test); ghi dữ liệu → `health.measurement.created|updated|deleted`, `health.ingest.batch` (chỉ metric/số lượng, không giá trị); người dùng xem được trong `GET /me/access-log`.
+
+## Phase 24 — cảnh báo, thông báo, SOS (đã triển khai)
+
+Tài nguyên mới trong `RESOURCES` (đều `granteeWrite:false`, BD-46): `alert` (scope `alerts`), `sos_event` và `medical_card` (scope `sos`). Không có quyền nào trong JWT; không có "đường vòng khẩn cấp toàn cục": SOS **không** cấp grant, không mở dữ liệu sức khỏe nào.
+
+| Hành động | Chủ dữ liệu | Có grant đúng scope | Chỉ là liên hệ khẩn cấp đã liên kết | Có quan hệ nhưng thiếu scope | Người lạ |
+|---|---|---|---|---|---|
+| Đọc cảnh báo (`alerts`) | ✅ | ✅ (đọc; kiểm lại mỗi lần) | ❌ | 403 `{scope:'alerts'}` | 404 |
+| Đổi trạng thái cảnh báo | ✅ | ❌ 403 (kể cả `read_write`) | ❌ | ❌ | 404 |
+| Đọc thông báo của mình | ✅ (chỉ của mình) | thấy thông báo "về người khác" khi **hiện** còn scope | thấy thông báo SOS khi còn là liên hệ | ẩn | — |
+| Tạo / kích hoạt / hủy / kết thúc SOS, gửi vị trí | ✅ (tài khoản `active`) | ❌ 403 | ❌ | ❌ | 404 |
+| Đọc sự kiện SOS (sau khi đã công bố; kết thúc ≤ 24 giờ) | ✅ (đầy đủ) | ✅ (có vị trí nếu còn đồng thuận) | ✅ giới hạn: **không vị trí**, không `detail`/`recipients` | 404 | 404 |
+| Xác nhận đã biết (`acknowledge`) | ❌ | ✅ nếu đã được báo | ✅ nếu đã được báo | ❌ | 404 |
+| Thẻ y tế | ✅ | ✅ `sos` (bệnh nền/dị ứng cần thêm `records`) | ❌ 403 | 403 | 404 |
+| Danh sách liên hệ khẩn cấp | ✅ (của mình) | ❌ (chỉ thấy trong thẻ y tế) | ❌ | ❌ | ❌ |
+
+- **Người nhận SOS = grant `sos` hiện hành ∪ liên hệ đã liên kết** (hai thứ khác nhau, BD-53). Quan hệ gia đình, grant scope khác, hay chỉ số điện thoại trong danh sách liên hệ **không** làm ai thành người nhận.
+- Tài khoản `suspended`/`deletion_pending` không được thực hiện hành động nào và không phải người nhận; thu hồi grant, rút đồng thuận `family_sharing`, gỡ liên hệ có hiệu lực ở **lần đọc kế tiếp**.
+- Từ chối có quan hệ ghi nhật ký bền (giới hạn tần suất, Phase 21); đọc dữ liệu của người khác (cảnh báo, sự kiện SOS, thẻ y tế) ghi vào nhật ký truy cập của chủ; **tọa độ và ghi chú tự do không vào audit**.
+- Kiểm thử: `alerts.spec`, `emergency-sos.spec` (kịch bản A/B/C, thu hồi, đình chỉ, thay id, đọc/hủy/xác nhận trái phép), `notifications.spec`.

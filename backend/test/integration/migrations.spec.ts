@@ -19,7 +19,7 @@ jest.setTimeout(180_000)
 const ROOT = path.join(__dirname, '..', '..')
 const MIG_URL = process.env.MIGRATION_DATABASE_URL as string
 const suffix = randomUUID().slice(0, 8)
-const DBS = { empty: `puso_mig_empty_${suffix}`, upgrade: `puso_mig_upgrade_${suffix}`, upgrade191: `puso_mig_u191_${suffix}`, upgrade20: `puso_mig_u20_${suffix}`, upgrade21: `puso_mig_u21_${suffix}`, restore: `puso_mig_restore_${suffix}` }
+const DBS = { empty: `puso_mig_empty_${suffix}`, upgrade: `puso_mig_upgrade_${suffix}`, upgrade191: `puso_mig_u191_${suffix}`, upgrade20: `puso_mig_u20_${suffix}`, upgrade21: `puso_mig_u21_${suffix}`, upgrade22: `puso_mig_u22_${suffix}`, restore: `puso_mig_restore_${suffix}` }
 const urlFor = (db: string) => MIG_URL.replace(/\/puso_test(\?|$)/, `/${db}$1`)
 const admin = new PrismaClient({ datasourceUrl: MIG_URL })
 const clients: PrismaClient[] = []
@@ -79,9 +79,9 @@ it('applies every migration to an empty database; status clean; no drift against
   const partial = await db.$queryRaw<{ n: string }[]>`SELECT indexname AS n FROM pg_indexes WHERE schemaname = 'public' AND indexdef LIKE '% WHERE %' AND tablename NOT LIKE '%\_p%' AND tablename NOT LIKE '%\_default' ORDER BY 1`
   expect(partial.map((r) => r.n)).toEqual([
     'access_grants_active_provider_idx', 'access_grants_active_user_idx', 'access_grants_by_grantee_idx', 'access_requests_pending_idx', 'auth_sessions_revoked_idx',
-    'deletion_requests_one_pending_idx', 'family_invitations_pending_idx',
+    'deletion_requests_one_pending_idx', 'emergency_contacts_linked_idx', 'emergency_events_open_idx', 'family_invitations_pending_idx', 'health_alerts_open_dedup_idx',
     'health_measurements_group_idx', 'health_measurements_latest_idx', 'health_measurements_list_idx', 'medical_history_items_user_idx',
-    'outbox_events_unpublished_idx', 'refresh_tokens_replaced_by_idx',
+    'notification_deliveries_status_idx', 'notifications_dedup_idx', 'notifications_unread_idx', 'outbox_events_unpublished_idx', 'refresh_tokens_replaced_by_idx',
   ])
 })
 
@@ -102,6 +102,7 @@ const PHASE_19 = '20261204000000_auth'
 const PHASE_19_1 = '20261204000100_auth_hardening'
 const PHASE_20 = '20261205000000_identity_consent'
 const PHASE_21 = '20261206000200_grants_cascade_erasure'
+const PHASE_22 = '20261207000000_health_data'
 
 it('upgrades a Phase 19 database, with data, through every later migration to the latest', async () => {
   deployUpTo(DBS.upgrade, PHASE_19)
@@ -327,6 +328,71 @@ it('upgrades a Phase 21 database to Phase 22: data untouched, partitions routed,
   expect(idx.map((i) => i.indexname).sort()).toEqual(['health_measurements_group_idx', 'health_measurements_latest_idx', 'health_measurements_list_idx'])
 })
 
+it('upgrades a Phase 22 database to Phase 24: data untouched, no rule seeded, partial indexes, append-only history and role privileges live', async () => {
+  deployUpTo(DBS.upgrade22, PHASE_22)
+  const db = client(DBS.upgrade22)
+  const [A, B] = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']
+  await db.$executeRaw`INSERT INTO users (id, phone_e164, status, phone_verified_at) VALUES (${A}::uuid, '+84901111111', 'active', now()), (${B}::uuid, '+84902222222', 'active', now())`
+  await db.$executeRaw`INSERT INTO health_measurements (subject_user_id, metric, value, unit, measured_at, source, quality, verification, created_by, idempotency_key) VALUES (${A}::uuid, 'weight', 61.5, 'kg', now(), 'manual', 'fair', 'unverified', ${A}::uuid, 'u22-k')`
+  const before = { users: await db.$queryRaw`SELECT id, status FROM users ORDER BY id`, m: await db.$queryRaw`SELECT metric, value::text FROM health_measurements` }
+
+  const deploy = prisma(DBS.upgrade22, ['migrate', 'deploy'])
+  expect({ status: deploy.status, err: deploy.status === 0 ? '' : deploy.stdout + deploy.stderr }).toEqual({ status: 0, err: '' })
+  expect(prisma(DBS.upgrade22, ['migrate', 'status']).stdout).toMatch(/Database schema is up to date/)
+  expect({ users: await db.$queryRaw`SELECT id, status FROM users ORDER BY id`, m: await db.$queryRaw`SELECT metric, value::text FROM health_measurements` }).toEqual(before)
+  // The migration seeds NOTHING: an empty rule registry is the valid state, and no clinical threshold exists anywhere.
+  for (const t of ['alert_rules', 'health_alerts', 'alert_recipients', 'alert_events', 'notifications', 'notification_deliveries', 'notification_preferences', 'emergency_events', 'emergency_timeline_entries', 'emergency_recipients', 'emergency_contacts']) {
+    expect([t, (await db.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n]).toEqual([t, 0])
+  }
+  const priv = async (table: string, p: string) => (await db.$queryRawUnsafe<{ ok: boolean }[]>(`SELECT has_table_privilege('puso_app', '${table}', '${p}') AS ok`))[0]?.ok
+  const grid = async (t: string) => [t, await priv(t, 'SELECT'), await priv(t, 'INSERT'), await priv(t, 'UPDATE'), await priv(t, 'DELETE'), await priv(t, 'TRUNCATE')]
+  expect(await grid('alert_rules')).toEqual(['alert_rules', true, false, false, false, false]) // the application can never write a rule
+  expect(await grid('alert_events')).toEqual(['alert_events', true, true, false, false, false])
+  expect(await grid('emergency_timeline_entries')).toEqual(['emergency_timeline_entries', true, true, false, false, false])
+  expect(await grid('emergency_events')).toEqual(['emergency_events', true, true, true, false, false])
+  expect(await grid('notifications')).toEqual(['notifications', true, true, true, true, false])
+  expect(await grid('emergency_contacts')).toEqual(['emergency_contacts', true, true, false, true, false])
+
+  // Rule registry: unapproved rules cannot be enabled, approved ones are frozen, clinical ones need an owner and evidence.
+  await db.$executeRaw`INSERT INTO alert_rules (code, version, kind, definition, severity) VALUES ('synthetic_a', 1, 'technical', '{"type":"x"}'::jsonb, 'monitor')`
+  await expect(db.$executeRaw`UPDATE alert_rules SET enabled = true`).rejects.toThrow()
+  await db.$executeRaw`UPDATE alert_rules SET approval_status = 'approved', approved_wording = '{"title":"t","body":"b"}'::jsonb, approved_at = now(), enabled = true`
+  await expect(db.$executeRaw`UPDATE alert_rules SET definition = '{"type":"y"}'::jsonb`).rejects.toThrow(/immutable/)
+  await expect(db.$executeRaw`DELETE FROM alert_rules`).rejects.toThrow()
+  await expect(db.$executeRaw`INSERT INTO alert_rules (code, version, kind, definition, severity, approval_status, approved_wording, approved_at, enabled) VALUES ('synthetic_c', 1, 'clinical', '{}'::jsonb, 'monitor', 'approved', '{"title":"t","body":"b"}'::jsonb, now(), true)`).rejects.toThrow()
+  // Alerts: one open alert per condition; facts are frozen; history is append-only for the app role (checked via privileges above).
+  const rule = (await db.$queryRaw<{ id: string }[]>`SELECT id::text FROM alert_rules LIMIT 1`)[0]?.id as string
+  const alert = (key: string) => db.$executeRawUnsafe(`INSERT INTO health_alerts (subject_user_id, rule_id, severity, dedup_key, data_window, evidence) VALUES ('${A}', '${rule}', 'monitor', '${key}', tstzrange(now(), now(), '[]'), '{}'::jsonb)`)
+  await alert('k')
+  await expect(alert('k')).rejects.toThrow() // open dedup
+  await expect(db.$executeRaw`UPDATE health_alerts SET severity = 'urgent'`).rejects.toThrow(/immutable/)
+  await db.$executeRaw`UPDATE health_alerts SET state = 'resolved', resolved_at = now()`
+  await alert('k') // a resolved alert no longer blocks the same condition
+  // Notifications: creation is idempotent per (recipient, source) and a delivery status can never claim more than the model allows.
+  await db.$executeRaw`INSERT INTO notifications (recipient_user_id, category, template_code, source_key) VALUES (${A}::uuid, 'system', 'security.refresh_reuse', 's1')`
+  await expect(db.$executeRaw`INSERT INTO notifications (recipient_user_id, category, template_code, source_key) VALUES (${A}::uuid, 'system', 'security.refresh_reuse', 's1')`).rejects.toThrow()
+  const nid = (await db.$queryRaw<{ id: string }[]>`SELECT id::text FROM notifications LIMIT 1`)[0]?.id as string
+  await expect(db.$executeRawUnsafe(`INSERT INTO notification_deliveries (notification_id, channel, status) VALUES ('${nid}', 'sms', 'delivered')`)).rejects.toThrow() // "delivered" is not a state: nothing confirms handset delivery
+  await db.$executeRawUnsafe(`INSERT INTO notification_deliveries (notification_id, channel, status) VALUES ('${nid}', 'sms', 'not_supported')`)
+  await expect(db.$executeRawUnsafe(`INSERT INTO notification_deliveries (notification_id, channel, status) VALUES ('${nid}', 'sms', 'sent')`)).rejects.toThrow() // one row per channel
+  // Emergency: one open event per person, dispatch is never anything but not_supported, contacts are bounded and validated.
+  const ev = (state = 'countdown') => db.$executeRawUnsafe(`INSERT INTO emergency_events (subject_user_id, trigger_source, state, started_at${state === 'cancelled' ? ', cancelled_at' : ''}) VALUES ('${A}', 'app_confirm', '${state}', now()${state === 'cancelled' ? ', now()' : ''})`)
+  await ev()
+  await expect(ev()).rejects.toThrow() // exactly one open event
+  expect((await db.$queryRaw<{ d: string }[]>`SELECT dispatch_status AS d FROM emergency_events`)[0]?.d).toBe('not_supported') // the default; nothing in the application ever writes another value
+  await db.$executeRaw`UPDATE emergency_events SET state = 'cancelled', cancelled_at = now()`
+  await ev() // a finished event no longer blocks a new one
+  await expect(db.$executeRaw`UPDATE emergency_events SET location_lat = 95, location_lng = 0, location_captured_at = now() WHERE state = 'countdown'`).rejects.toThrow()
+  await db.$executeRaw`INSERT INTO emergency_contacts (user_id, name, phone_e164, priority) VALUES (${A}::uuid, 'Một', '+84912345678', 1)`
+  await expect(db.$executeRaw`INSERT INTO emergency_contacts (user_id, name, phone_e164, priority) VALUES (${A}::uuid, 'Hai', '+84912345679', 1)`).rejects.toThrow() // priority unique per user
+  await expect(db.$executeRaw`INSERT INTO emergency_contacts (user_id, name, phone_e164, priority) VALUES (${A}::uuid, 'Ba', 'not a phone', 2)`).rejects.toThrow()
+  await expect(db.$executeRaw`INSERT INTO emergency_contacts (user_id, contact_user_id, name, phone_e164, priority) VALUES (${A}::uuid, ${A}::uuid, 'Tôi', '+84912345670', 3)`).rejects.toThrow() // not self
+  await expect(db.$executeRaw`INSERT INTO emergency_contacts (user_id, name, phone_e164, priority) VALUES (${A}::uuid, 'Sáu', '+84912345671', 6)`).rejects.toThrow() // at most 5
+  // Erasing a user removes their notifications, events and contacts through the foreign keys.
+  await db.$executeRaw`DELETE FROM users WHERE id = ${A}::uuid`
+  for (const t of ['notifications', 'emergency_events', 'emergency_contacts', 'health_alerts']) expect([t, (await db.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n]).toEqual([t, 0])
+})
+
 it('backs up the upgraded database and restores it into an isolated empty database', async () => {
   // Health data (partitioned) must travel through backup/restore too: rows in a normal partition, the default one, the idempotency registry and a rollup.
   const seedDb = client(DBS.upgrade)
@@ -335,6 +401,10 @@ it('backs up the upgraded database and restores it into an isolated empty databa
   await seedDb.$executeRaw`INSERT INTO health_measurements (subject_user_id, metric, value, unit, measured_at, source, quality, verification, created_by, idempotency_key) VALUES (${uid}::uuid, 'weight', 61.5, 'kg', now(), 'manual', 'fair', 'unverified', ${uid}::uuid, 'k1'), (${uid}::uuid, 'weight', 60.5, 'kg', '2002-01-01T00:00:00Z', 'manual', 'fair', 'unverified', ${uid}::uuid, 'k2')`
   await seedDb.$executeRaw`INSERT INTO measurement_keys (subject_user_id, source, idempotency_key, payload_sha256, measurement_public_id) VALUES (${uid}::uuid, 'manual', 'restore-k', 'h', gen_random_uuid())`
   await seedDb.$executeRaw`INSERT INTO measurement_rollups_daily (subject_user_id, metric, variant, bucket_start, local_date, time_zone, sample_count, used_count, sum_value) VALUES (${uid}::uuid, 'weight', '', now(), current_date, 'UTC', 1, 1, 61.5)`
+  await seedDb.$executeRaw`INSERT INTO notifications (recipient_user_id, category, template_code, source_key) VALUES (${uid}::uuid, 'system', 'security.refresh_reuse', 'restore-1')`
+  await seedDb.$executeRaw`INSERT INTO emergency_events (subject_user_id, trigger_source, state, started_at, cancelled_at) VALUES (${uid}::uuid, 'app_confirm', 'cancelled', now(), now())`
+  await seedDb.$executeRaw`INSERT INTO emergency_contacts (user_id, name, phone_e164, priority) VALUES (${uid}::uuid, 'Liên hệ', '+84912345600', 1)`
+  await seedDb.$executeRaw`INSERT INTO alert_rules (code, version, kind, definition, severity) VALUES ('synthetic_restore', 1, 'technical', '{"type":"x"}'::jsonb, 'monitor')`
   const dump = pgTool('pg_dump', ['-Fc', '--no-owner', '-d', DBS.upgrade])
   expect(dump.stderr.toString()).toBe('')
   expect(dump.status).toBe(0)
@@ -363,6 +433,11 @@ it('backs up the upgraded database and restores it into an isolated empty databa
     partitions: await c.$queryRaw`SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid WHERE i.inhparent = 'health_measurements'::regclass ORDER BY c.relname`,
     keys: await c.$queryRaw`SELECT source, idempotency_key FROM measurement_keys`,
     rollups: await c.$queryRaw`SELECT metric, sample_count, sum_value::text FROM measurement_rollups_daily`,
+    notifications: await c.$queryRaw`SELECT recipient_user_id, template_code, source_key FROM notifications`,
+    emergency: await c.$queryRaw`SELECT subject_user_id, state, dispatch_status FROM emergency_events`,
+    contacts: await c.$queryRaw`SELECT name, phone_e164, priority FROM emergency_contacts`,
+    rules: await c.$queryRaw`SELECT code, version, approval_status, enabled FROM alert_rules`,
+    triggers: await c.$queryRaw`SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgrelid::regclass::text IN ('alert_rules', 'health_alerts', 'emergency_events') ORDER BY tgname`,
     healthIndexes: await c.$queryRaw`SELECT indexname FROM pg_indexes WHERE tablename LIKE 'health_measurements%' ORDER BY indexname`,
   })
   expect(await fingerprint(dst)).toEqual(await fingerprint(src))
@@ -374,6 +449,9 @@ it('backs up the upgraded database and restores it into an isolated empty databa
   await expect(dst.$executeRaw`UPDATE consent_records SET granted = false`).rejects.toThrow(/append-only/)
   await expect(dst.$executeRaw`DELETE FROM access_grants`).rejects.toThrow(/never deleted/)
   await expect(dst.$executeRaw`DELETE FROM audit_logs`).rejects.toThrow(/append-only/)
+  await expect(dst.$executeRaw`UPDATE alert_rules SET code = 'x'`).resolves.toBeDefined() // a draft rule may still change; the guard trigger came along with the restore:
+  expect((await dst.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'alert_rules_guard_trg'`)[0]?.n).toBe(1)
+  expect((await dst.$queryRaw<{ ok: boolean }[]>`SELECT has_table_privilege('puso_app', 'alert_rules', 'INSERT') AS ok`)[0]?.ok).toBe(false)
   // The restored partitioned table still routes and still refuses the app role DELETE.
   expect((await dst.$queryRaw<{ ok: boolean }[]>`SELECT has_table_privilege('puso_app', 'health_measurements', 'DELETE') AS ok`)[0]?.ok).toBe(false)
   expect((await dst.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM health_measurements_default`)[0]?.n).toBe(1)
