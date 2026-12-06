@@ -3,3 +3,4 @@ export { AccountAccessService, type AccountActor, type ManagedAccountStatus, typ
 export { AUTH_REQUEST_BODIES } from './schemas'
 export { PASSWORD_MAX } from './password'
 export { requestContext, type RequestContext } from './request-context'
+export { normalizePhone } from './identifiers'

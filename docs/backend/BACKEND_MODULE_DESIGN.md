@@ -338,3 +338,9 @@ Mỗi mục: **Trách nhiệm • Entities • Dependencies • Public interface
 
 ### 4.22 `common` (shared kernel)
 - Lỗi chuẩn, phân trang cursor, `Idempotency-Key` (bảng `idempotency_keys`, TTL 24 h), clock (để test), outbox (`outbox_events`), request id, logger pino có redaction, cấu hình (zod-validated env).
+
+## Phase 21 — module `access` (đã triển khai)
+- **Sở hữu:** `care_relationships`, `family_invitations`, `access_grants`, `access_requests`, `provider_data_requests(_items)`.
+- **Public:** `AccessPolicy` (`authorize`, `decide`, `effectiveAccess`, `auditRead`), `RESOURCES`/`SCOPES`. Phụ thuộc: `ConsentModule` (đồng thuận), `CoreModule` (audit, Redis, `ConsentWithdrawalHooks`). `consent` không import `access`: nó gọi hook (`common/consent`).
+- **PEP:** `health-profile` (`MemberReadsController` → `HealthProfileService.readMember`). Không có `@RequireScope`/`AccessQuery`/serializer redaction như thiết kế — PEP gọi `authorize` trực tiếp; `effectiveAccess` thay cho `visibleSubjects`. `family` được gộp vào module `access` (cùng giao dịch/khóa với grant).
+- Không triển khai: `care-tasks`, nudge.

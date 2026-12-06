@@ -749,12 +749,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        "409":
-          description: CONFLICT (email đã được dùng)
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
         "429":
           description: RATE_LIMITED
           headers:
@@ -861,19 +855,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '403':
           description: PERMISSION_DENIED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/health-profile:
     put:
       tags:
@@ -975,19 +976,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '403':
           description: PERMISSION_DENIED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/medical-history:
     put:
       tags:
@@ -1817,7 +1825,8 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /family/members/{memberId}:
     get:
       tags:
@@ -1851,13 +1860,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     delete:
       tags:
       - family
@@ -1883,13 +1899,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /family/invitations:
     post:
       tags:
@@ -1920,25 +1943,29 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '409':
           description: LIMIT_REACHED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
           description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '429':
-          description: RATE_LIMITED
+          description: RATE_LIMITED (5 lần sai mật khẩu/15 phút)
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     get:
       tags:
       - family
@@ -1960,14 +1987,15 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /family/invitations/{invitationId}/accept:
     post:
       tags:
       - family
       summary: Chấp nhận lời mời
       operationId: postFamilyInvitationsInvitationIdAccept
-      description: '**Authorization:** người nhận lời mời.
+      description: '**Authorization:** người nhận lời mời = người dùng đã đăng nhập có số điện thoại ĐÃ XÁC THỰC trùng số được mời (BD-38; không có body/token vì chưa có kênh gửi mã). Chấp nhận KHÔNG cấp quyền xem nào: chủ dữ liệu phải chia sẻ scope riêng.
 
 
         **Screens:** 12b'
@@ -1978,12 +2006,6 @@ paths:
         schema:
           type: string
           format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InvitationAccept'
       responses:
         '200':
           description: OK
@@ -1996,25 +2018,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '409':
           description: CONFLICT
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '410':
           description: INVITATION_EXPIRED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /family/invitations/{invitationId}/decline:
     post:
       tags:
@@ -2040,13 +2069,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: CONFLICT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "410":
+          description: INVITATION_EXPIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /care-tasks:
     get:
       tags:
@@ -2286,13 +2334,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /family/members/{memberId}/permissions:
     get:
       tags:
@@ -2323,13 +2378,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/grants:
     get:
       tags:
@@ -2352,7 +2414,8 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/grants/users/{granteeUserId}:
     put:
       tags:
@@ -2388,25 +2451,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '403':
           description: CONSENT_REQUIRED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
           description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/grants/users/{granteeUserId}/preset:
     post:
       tags:
@@ -2442,25 +2506,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '403':
           description: CONSENT_REQUIRED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
           description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/grants/{grantId}:
     delete:
       tags:
@@ -2486,13 +2551,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/access-requests:
     post:
       tags:
@@ -2529,25 +2601,35 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '409':
           description: CONFLICT
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
           description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '429':
-          description: RATE_LIMITED
+          description: RATE_LIMITED (5 lần sai mật khẩu/15 phút)
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /access-requests:
     get:
       tags:
@@ -2584,7 +2666,14 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /access-requests/{requestId}/approve:
     post:
       tags:
@@ -2620,19 +2709,38 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '409':
           description: CONFLICT
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: CONSENT_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "410":
+          description: REQUEST_EXPIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /access-requests/{requestId}/decline:
     post:
       tags:
@@ -2658,19 +2766,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '409':
           description: CONFLICT
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "410":
+          description: REQUEST_EXPIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/data-requests:
     get:
       tags:
@@ -2699,7 +2820,14 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /data-requests/{requestId}/respond:
     post:
       tags:
@@ -2736,25 +2864,38 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '409':
           description: CONFLICT
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '410':
           description: REQUEST_EXPIRED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: CONSENT_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /me/provider-connections:
     get:
       tags:
@@ -5998,6 +6139,108 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Readiness"
+  /family/invitations/{invitationId}:
+    delete:
+      tags:
+      - family
+      summary: Huỷ lời mời đã gửi
+      operationId: deleteFamilyInvitationsInvitationId
+      description: |-
+        **Authorization:** người gửi lời mời. Chỉ lời mời đang `pending`.
+
+        **Screens:** 12a
+      parameters:
+      - name: invitationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: CONFLICT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "410":
+          description: INVITATION_EXPIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+  /access-requests/{requestId}/cancel:
+    post:
+      tags:
+      - access
+      summary: Người gửi huỷ yêu cầu quyền
+      operationId: postAccessRequestsRequestIdCancel
+      description: |-
+        **Authorization:** người gửi yêu cầu. Chỉ yêu cầu đang `pending`.
+
+        **Screens:** 22
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: CONFLICT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "410":
+          description: REQUEST_EXPIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
 components:
   securitySchemes:
     bearerAuth:
@@ -6078,6 +6321,9 @@ components:
           type: string
         scope:
           $ref: '#/components/schemas/Scope'
+        purpose:
+          type: string
+          description: Consent purpose that is required (CONSENT_REQUIRED)
         retryAfter:
           type: integer
       required:
@@ -6389,6 +6635,10 @@ components:
           - type: string
             format: date-time
           - type: 'null'
+        emailVerified:
+          type: boolean
+          const: false
+          description: "Luôn false: chưa có xác minh email nên email không bao giờ được tin cậy (BD-37)."
       required:
       - id
       - fullName
@@ -7390,12 +7640,14 @@ components:
       - items
     InvitationCreate:
       type: object
-      additionalProperties: false
       properties:
         phone:
           type: string
+          minLength: 1
+          maxLength: 32
         relationLabel:
           type: string
+          minLength: 1
           maxLength: 30
         direction:
           type: string
@@ -7409,6 +7661,7 @@ components:
       - phone
       - relationLabel
       - direction
+      additionalProperties: false
     Invitation:
       type: object
       additionalProperties: false
@@ -7458,14 +7711,6 @@ components:
       required:
       - sent
       - received
-    InvitationAccept:
-      type: object
-      additionalProperties: false
-      properties:
-        token:
-          type: string
-      required:
-      - token
     CareTask:
       type: object
       additionalProperties: false
@@ -7692,12 +7937,24 @@ components:
       - items
     GrantUpdate:
       type: object
-      additionalProperties: false
       properties:
         scopes:
+          minItems: 1
+          maxItems: 10
           type: array
           items:
-            $ref: '#/components/schemas/Scope'
+            type: string
+            enum:
+            - summary
+            - vitals
+            - insights
+            - alerts
+            - meds
+            - appointments
+            - records
+            - sos
+            - device
+            - contact
         level:
           type: string
           enum:
@@ -7707,35 +7964,57 @@ components:
           anyOf:
           - type: string
             format: date-time
-          - type: 'null'
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          - type: "null"
       required:
       - scopes
+      additionalProperties: false
     PresetApply:
       type: object
-      additionalProperties: false
       properties:
         preset:
-          $ref: '#/components/schemas/Preset'
+          type: string
+          enum:
+          - full
+          - summary
+          - alerts
+          - emergency
+          - appointments
         expiresAt:
           anyOf:
           - type: string
             format: date-time
-          - type: 'null'
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          - type: "null"
       required:
       - preset
+      additionalProperties: false
     AccessRequestCreate:
       type: object
-      additionalProperties: false
       properties:
         scopes:
+          minItems: 1
+          maxItems: 10
           type: array
           items:
-            $ref: '#/components/schemas/Scope'
+            type: string
+            enum:
+            - summary
+            - vitals
+            - insights
+            - alerts
+            - meds
+            - appointments
+            - records
+            - sos
+            - device
+            - contact
         message:
           type: string
           maxLength: 200
       required:
       - scopes
+      additionalProperties: false
     AccessRequest:
       type: object
       additionalProperties: false
@@ -7766,6 +8045,7 @@ components:
           - approved
           - declined
           - cancelled
+          - expired
         createdAt:
           type: string
           format: date-time
@@ -7787,17 +8067,31 @@ components:
       - items
     AccessRequestApprove:
       type: object
-      additionalProperties: false
       properties:
         scopes:
+          minItems: 1
+          maxItems: 10
           type: array
           items:
-            $ref: '#/components/schemas/Scope'
+            type: string
+            enum:
+            - summary
+            - vitals
+            - insights
+            - alerts
+            - meds
+            - appointments
+            - records
+            - sos
+            - device
+            - contact
         expiresAt:
           anyOf:
           - type: string
             format: date-time
-          - type: 'null'
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          - type: "null"
+      additionalProperties: false
     DataRequest:
       type: object
       additionalProperties: false
@@ -7832,6 +8126,11 @@ components:
           - type: string
             format: date-time
           - type: 'null'
+        windowDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+          description: Số ngày cơ sở y tế đề xuất được xem dữ liệu sau khi bạn đồng ý
       required:
       - id
       - providerId
@@ -7851,7 +8150,6 @@ components:
       - items
     DataRequestResponse:
       type: object
-      additionalProperties: false
       properties:
         decision:
           type: string
@@ -7859,16 +8157,31 @@ components:
           - approve
           - decline
         scopes:
+          minItems: 1
+          maxItems: 10
           type: array
           items:
-            $ref: '#/components/schemas/Scope'
+            type: string
+            enum:
+            - summary
+            - vitals
+            - insights
+            - alerts
+            - meds
+            - appointments
+            - records
+            - sos
+            - device
+            - contact
         expiresAt:
           anyOf:
           - type: string
             format: date-time
-          - type: 'null'
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          - type: "null"
       required:
       - decision
+      additionalProperties: false
     ProviderConnection:
       type: object
       additionalProperties: false

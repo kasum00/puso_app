@@ -27,8 +27,8 @@ decide(principal, subjectId, scope, action) :
   grant = activeGrant(subjectId, principal.userId, scope)   # revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
   if rel is null and grant is null                    → DENY_NOT_FOUND (404 — không tiết lộ subject tồn tại)
   if grant is null                                    → DENY(403 PERMISSION_DENIED{memberId, scope})
-  if not consentGranted(subjectId, 'family_sharing')  → DENY(403 PERMISSION_DENIED{reason: consent_withdrawn})
-  if action == write and grant.access_level != read_write → DENY(403 PERMISSION_DENIED{reason: read_only})
+  if not consentGranted(subjectId, 'family_sharing')  → DENY(403 PERMISSION_DENIED{memberId, scope})   # Phase 21: không nêu reason trong body; lý do nằm trong audit
+  if action == write and grant.access_level != read_write → DENY(403 PERMISSION_DENIED{memberId, scope})   # Phase 21: reason chỉ trong audit
   → ALLOW (+ audit nếu là dữ liệu sức khỏe)
 ```
 
@@ -208,3 +208,7 @@ sequenceDiagram
 - Hết hạn: grant `expires_at` quá khứ → 403 mà không cần job.
 - Rút đồng thuận `family_sharing` → mọi grantee 403.
 - Danh sách tổng hợp không chứa bản ghi của subject thiếu scope (so sánh với truy vấn trực tiếp DB).
+
+## Phase 21 — đã triển khai (ghi chú sai khác)
+- Hàm quyết định ở trên được triển khai bởi `AccessPolicy` (`ACCESS_CONTROL.md` §3). Sai khác: **không có quan hệ active ⇒ 404 kể cả khi còn dòng grant** (grant không thay thế quan hệ); body 403 không có `reason` (BD-41); chủ thể `suspended`/`deletion_pending` ⇒ 404; người đọc không `active` ⇒ 401.
+- Đã có test ma trận cho `GET /members/{id}/health-profile|medical-history` (self / có grant / thiếu scope / không quan hệ / grant hết hạn / đã thu hồi / đồng thuận rút / tài khoản bị khóa). Các endpoint dữ liệu của Phase 22+ phải thêm dòng vào `RESOURCES` và vào ma trận test.

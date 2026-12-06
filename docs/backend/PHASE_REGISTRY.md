@@ -23,8 +23,8 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 | 18 | Backend Foundation | 🟡 | `7322901` | 16–17 |
 | 19 | Authentication | 🟡 | `283570e` | 18 |
 | **19.1** | **Backend Foundation and Authentication Hardening** (chèn thêm) | 🟡 | commit "Phase 19.1" (xem `git log --grep "Phase 19.1"`) | 19, audit `PHASE_16_19_AUDIT.md` |
-| 20 | Identity, Consent, Audit | 🟡 | commit "Phase 20" (xem `git log --grep "Phase 20"`) | 19.1 |
-| 21 | Access Control & Family | ⏳ — **chờ phê duyệt** | — | 20 |
+| 20 | Identity, Consent, Audit | 🟡 | `9c5d4f7` | 19.1 |
+| 21 | Access Control & Family | 🟡 | commit "Phase 21" (xem `git log --grep "Phase 21"`) | 20 |
 | 22 | Health Data Core | ⏳ | — | 21 |
 | 23 | Devices & Ingestion thật | ⛔ (tài liệu phần cứng, BD-14) | — | 22 + EXT |
 | 24 | Alerts, Notifications, Emergency | ⏳ (kênh SMS/push: EXT) | — | 22 (23) |
@@ -74,9 +74,10 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 - **Chặn ngoài / chưa làm:** văn bản đồng thuận được duyệt (L1; hiện version 0); quy trình xóa thật + hủy yêu cầu + lưu giữ pháp lý + xóa trong backup (câu hỏi mở 10); xác minh email; CI GitHub chưa chạy.
 
 ### Phase 21 — Access Control & Family
-- **Phạm vi:** PDP `AccessPolicy`, quan hệ gia đình, grant/preset/request, data request (audit H-3).
-- **Tiêu chí chấp nhận:** 100 % endpoint có `memberId` nằm trong test ma trận.
-- **Chặn ngoài:** BD-11, preset mặc định (câu hỏi mở 1–2).
+- **Phạm vi (kế hoạch, giữ nguyên):** PDP `AccessPolicy`, quan hệ gia đình, grant/preset/request, data request (audit H-3).
+- **Đã làm (cục bộ):** 23 operation `x-implemented`; migration `20261206000000…000200`; `AccessPolicy`, `access`/`family`, đọc `/members/{id}/health-profile|medical-history`; xử lý nợ 3.1–3.4. Báo cáo: `PHASE_21_REPORT.md`; kiến trúc: `ACCESS_CONTROL.md`; BD-37…BD-43.
+- **Tiêu chí chấp nhận:** 100 % endpoint có `memberId` nằm trong test ma trận — đạt (`access-grants`, `access-flow`, unit PEP).
+- **Chưa làm / chặn ngoài:** `care-tasks`/nudge, `provider-connections`, `resources/{kind}/{id}/owner`; thao tác ghi `read_write` (BD-11); người dùng/đọc của cơ sở y tế (Phase 26+); 17 phát hiện HIGH/CRITICAL OS của image (`PHASE_21_REPORT.md` §9 — chặn production); CI GitHub chưa chạy.
 
 ### Phase 22 — Health Data Core
 - **Phạm vi:** `health-data`: partition, nhập tay, ingest lô, rollup, latest/series/baselines.
@@ -113,7 +114,9 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 
 | Phát hiện | Hoãn tới | Lý do |
 |---|---|---|
-| H-3 Module phân quyền | Phase 21 | Đúng kế hoạch; chưa có endpoint đọc dữ liệu người khác nào được mở |
+| H-3 Module phân quyền | Phase 21 | **Đã xử lý ở Phase 21** (`AccessPolicy`, PEP đọc thành viên) |
+| 17 phát hiện HIGH/CRITICAL OS (Debian 12) trong image | Phase 31 (quyết định image nền) | Chưa có bản vá (CVE-2023-45853 `will_not_fix`); không triệt tiêu; chặn production |
+| `care-tasks`/nudge, `provider-connections`, `resources/owner`, thao tác ghi thay người thân | Sau khi BD-11 được quyết / Phase 22+ | Không giả lập; chưa có quyền ghi được duyệt |
 | Xác minh CI trên GitHub (H-1) | Khi được phép push | Không push khi chưa có ủy quyền |
 | Nhà cung cấp SMS thật | Khi có hợp đồng | BD-26; không tích hợp nhà cung cấp trả phí |
 | 20 cảnh báo moderate trong devDependencies (jest → glob/minimatch) | Phase 30 hoặc khi Jest phát hành bản vá | Chỉ ở công cụ test, không có trong image runtime |

@@ -912,3 +912,15 @@ erDiagram
 - **Số đo được phân vùng theo tháng** (`health_measurements`, PK gồm `measured_at`), nên FK từ `measurement_revisions` là khóa ghép `(measurement_id, measured_at)`.
 - **Tách dữ liệu suy luận khỏi dữ liệu đo.** `ai_insights`, `risk_assessments` tham chiếu dữ liệu đầu vào qua `input_refs`/`input_window`, không sao chép giá trị đo.
 - **Thứ tự migration:** `healthcare_providers`, `doctors`, `devices`, `file_objects`, `health_records` phải tạo trước các bảng tham chiếu chúng (`access_grants`, `health_profiles`, `medications`, …); thứ tự trình bày trong DATABASE_DESIGN theo module, không theo thứ tự tạo.
+
+## Phase 21 — quan hệ đã triển khai
+```mermaid
+erDiagram
+  users ||--o{ care_relationships : "viewer / subject"
+  users ||--o{ family_invitations : "inviter (invitee_phone, không FK)"
+  users ||--o{ access_grants : "subject (granted_by = subject) / grantee"
+  users ||--o{ access_requests : "requester / subject"
+  users ||--o{ provider_data_requests : "subject"
+  provider_data_requests ||--o{ provider_data_request_items : "items"
+  care_relationships ||..o{ access_grants : "quan hệ active là điều kiện (không FK)"
+```

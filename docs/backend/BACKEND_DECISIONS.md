@@ -36,6 +36,13 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 | BD-30 | Chống khóa tài khoản: khóa theo cặp (tài khoản, IP) + throttle tăng dần theo tài khoản; đăng nhập OTP không bị throttle mật khẩu chặn | Đã áp dụng (Phase 19.1) |
 | BD-31 | Migration chỉ tiến; bất biến sau commit; kiểm chứng bằng test DB trống, nâng cấp, backup/restore | Đã áp dụng (Phase 19.1) |
 | BD-32 | Image đa target (`runtime`, `migrate`); `QUEUE_PREFIX` cho hàng đợi | Đã áp dụng (Phase 19.1) |
+| BD-37 | Email chưa xác minh không phải định danh: không duy nhất, không dùng để đăng nhập/khôi phục; `Me.emailVerified` luôn `false` | Đã áp dụng (Phase 21) |
+| BD-38 | Lời mời gia đình không có token/SMS: người được mời phải là chủ số điện thoại **đã xác thực** trùng số được mời; luôn 202; không lộ tài khoản có tồn tại | Đã áp dụng (Phase 21) |
+| BD-39 | Grant một dòng/scope, `grant_set_id` là `Grant.id`; preset bung thành scope tường minh (snapshot); chỉ chủ dữ liệu tạo; quan hệ và đồng thuận không phải quyền | Đã áp dụng (Phase 21) |
+| BD-40 | Rút đồng thuận thu hồi grant liên quan trong cùng giao dịch (hook); cấp lại đồng thuận không làm sống lại grant | Đã áp dụng (Phase 21) |
+| BD-41 | `AccessPolicy` đọc PostgreSQL mỗi lần, không cache, không quyền trong JWT; từ chối có quan hệ → 403 + audit giới hạn tần suất; người lạ → 404 không audit | Đã áp dụng (Phase 21) |
+| BD-42 | Gỡ quan hệ: một giao dịch hủy yêu cầu, thu hồi grant, đánh dấu `removed` (trạng thái cuối) | Đã áp dụng (Phase 21) |
+| BD-43 | Yêu cầu dữ liệu từ cơ sở y tế: chỉ ghi nhận/trả lời/cấp grant `provider`; không có API tạo, không có người đọc, không có trạng thái "đã giao" | Đã áp dụng (Phase 21) |
 
 ---
 
@@ -205,9 +212,41 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 - `GET /me/access-log` là một **phép chiếu hẹp** của `audit_logs`: chỉ bản ghi có `subject_user_id` = người gọi, do **người khác** thực hiện, có `action` thuộc không gian `data.*`, `outcome ∈ {allowed, denied}`. Sự kiện bảo mật (đăng nhập, đổi mật khẩu…), hành động của chính mình và sự kiện ẩn danh không hiện. Trường trả về cố định: `at, actorName, actorType, action, scope, outcome` — không có `ip_hash`, `request_id`, `client_label`, `resource_id`, `details`.
 - Quy ước cho các phase sau: mọi lần đọc dữ liệu của người khác phải ghi audit `data.<tài nguyên>.<hành động>` với `subject_user_id`. Hiện chưa có endpoint đọc chéo người dùng nào, nên danh sách thường rỗng — đó là trạng thái đúng, không phải lỗi.
 
+## BD-37 — Email không phải định danh (Phase 21)
+- Email người dùng nhập là dữ liệu **chưa xác minh** (không có nhà cung cấp email, không có luồng xác minh). Migration `20261206000000_email_not_identifier` bỏ ràng buộc duy nhất `users_email_key`; đăng nhập, đăng ký, OTP và khôi phục chỉ nhận số điện thoại (`parseLogin` trả `null` với email). `Me.emailVerified` luôn `false`; `PATCH /me` không còn 409 vì trùng email.
+- **Lý do:** email duy nhất mà chưa xác minh cho phép chiếm trước email của người khác và dò xem email đã đăng ký. Sửa tối thiểu, không giả lập xác minh. Khi có nhà cung cấp email (ngoài phạm vi), thêm cột/luồng xác minh bằng migration mới.
+
+## BD-38 — Lời mời gia đình (Phase 21)
+- Thiết kế gốc có token qua SMS; hiện **không có kênh SMS** ngoài OTP (đường niêm phong). Vì vậy lời mời gắn với **số điện thoại E.164**: chỉ người đăng nhập có số **đã xác thực** đúng bằng số được mời mới chấp nhận/từ chối được; người khác nhận 404. `POST /family/invitations` luôn 202 và `counterpartName: null` (không dò tài khoản). Gửi lại cho cùng số trả lời mời đang chờ; đã có quan hệ cùng chiều → 409; tối đa 20 lời mời đang chờ, 10 lời mời/ngày; hạn 7 ngày (đánh giá lười, hiển thị `expired`).
+- `direction`: `i_care_for_them` ⇒ người mời là viewer; `they_care_for_me` ⇒ người mời là subject. **Chấp nhận không cấp scope nào** (trả lời câu hỏi mở 2: không cấp gì cho tới khi chủ dữ liệu chọn).
+- Rủi ro còn lại: số điện thoại bị tái cấp cho người khác trong 7 ngày hiệu lực. Giới hạn bởi TTL; không có giám hộ (vai trò `guardian` bị CHECK chặn).
+- Bỏ `InvitationAccept {token}` khỏi OpenAPI; thêm `DELETE /family/invitations/{id}` (người mời hủy).
+
+## BD-39 — Grant và preset (Phase 21)
+- Một dòng `access_grants` cho mỗi (subject, grantee, scope); `grant_set_id` nhóm các dòng của một thao tác và là `Grant.id` của API. `PUT` thay thế (dòng cũ `revoke_reason='replaced'`). Preset **bung thành scope tường minh khi áp dụng**; đổi bảng preset sau này **không** nới quyền của grant đã có (policy không import `PRESETS` — có test).
+- CHECK `granted_by = subject_user_id`: chỉ chủ dữ liệu cấp quyền; không ủy quyền tiếp. Mức `read_write` được lưu và đánh giá đúng nhưng **chưa có thao tác ghi** dùng nó (BD-11 còn mở). Duyệt yêu cầu quyền luôn ở mức `read`. Hạn dùng tương lai và ≤ 10 năm. Không wildcard, scope lạ → 422.
+- Cấp grant cần đồng thuận `family_sharing` hiện hành của chủ dữ liệu (403 `CONSENT_REQUIRED` + `purpose`). Đồng thuận **không phải** quyền: thiếu grant vẫn 403.
+
+## BD-40 — Đồng thuận và grant (Phase 21)
+- `ConsentWithdrawalHooks` (đặt ở `common/consent`, tránh import vòng) cho `AccessModule` đăng ký: rút `family_sharing` thu hồi mọi grant `user` của người rút; rút `provider_sharing` thu hồi grant `provider`; cùng giao dịch với bản ghi rút, `revoke_reason='consent_withdrawn'`. Quyết định còn kiểm đồng thuận hiện hành mỗi lần (phòng thủ chiều sâu), nên hiệu lực là tức thì kể cả trước khi hook chạy xong.
+- Cấp lại đồng thuận **không** khôi phục grant (chủ dữ liệu phải chia sẻ lại — bằng chứng đồng thuận cũ vẫn nguyên, sổ chỉ-thêm).
+- Văn bản đồng thuận vẫn là bản nháp version 0 (BD-34); không phải văn bản pháp lý.
+
+## BD-41 — Quyết định truy cập và audit từ chối (Phase 21)
+- Không cache quyết định; một truy vấn tập hợp (`effectiveAccess`) cho cả danh sách; không có quyền trong JWT; Redis mất không đổi kết quả; nhiều instance cùng đọc PostgreSQL. Quyết định, đọc dữ liệu và audit chung một giao dịch READ COMMITTED: thu hồi commit sau quyết định không ảnh hưởng request đang chạy (cửa sổ mili-giây); mọi request bắt đầu sau commit bị từ chối.
+- Tài khoản người đọc không `active` → 401 dù token còn hạn. Chủ thể `suspended`/`deletion_pending` hoặc không tồn tại hoặc không quan hệ → **cùng 404**. Có quan hệ nhưng thiếu quyền → 403 `PERMISSION_DENIED{memberId, scope}`; **không** nêu lý do trong body (khác ghi chú `reason` ở AUTHORIZATION_MATRIX — lý do nằm trong audit) để không lộ trạng thái đồng thuận.
+- Audit từ chối chỉ ghi khi người đọc **có quan hệ**, tối đa 1 bản ghi/5 phút/(actor, subject, scope) (Redis; Redis lỗi → vẫn ghi). Người lạ dò → 404, không ghi (tránh khuếch đại và ghi vào nhật ký người khác).
+
+## BD-42 — Gỡ quan hệ (Phase 21)
+- Một trong hai bên gỡ: trong một giao dịch — hủy yêu cầu quyền đang chờ, khóa grant của subject, đánh dấu `removed` (trạng thái cuối, trigger), thu hồi grant `relationship_removed`, audit. Mời lại tạo quan hệ **mới**, không hồi sinh grant cũ.
+
+## BD-43 — Yêu cầu dữ liệu từ cơ sở y tế (Phase 21)
+- `provider_data_requests` là yêu cầu *được xem* hạng mục dữ liệu trong `window_days`, **không** phải xuất, sửa hay xóa dữ liệu (đó là việc khác). Không bịa hạn pháp lý. Chỉ có liệt kê và trả lời (`approve|partial|decline`, `@Idempotent`); đồng ý tạo grant `provider` đúng scope/hạn và `metric_filter`, cần `provider_sharing`. **Không có API tạo** (seed/admin) và **không có người dùng/endpoint đọc của cơ sở y tế**, nên không có dữ liệu nào được gửi — trạng thái chỉ `pending|approved|partially_approved|declined|expired`, không có "đã giao". `provider_id` chưa có FK (Phase 26).
+- `DELETE` trên `access_grants` bị trigger chặn trực tiếp nhưng cho phép khi là hệ quả xóa người dùng (`pg_trigger_depth() > 1`, migration `20261206000200`). Lưu ý: `consent_records` chặn xóa người dùng đã có đồng thuận (Phase 20) — quy trình xóa thật vẫn là câu hỏi mở 10.
+
 ## Câu hỏi mở cần chủ sản phẩm / chuyên gia trả lời
 1. BD-11 phạm vi ghi thay người thân.
-2. Preset mặc định khi chấp nhận lời mời (đề xuất: không cấp gì cho tới khi chủ dữ liệu chọn).
+2. ~~Preset mặc định khi chấp nhận lời mời~~ — **đã quyết ở Phase 21 (BD-38): không cấp gì cho tới khi chủ dữ liệu chọn.** Chủ sản phẩm vẫn có thể đổi.
 3. Ai được đổi trạng thái cảnh báo / kết thúc SOS thay người dùng.
 4. Thời gian người thân còn xem được vị trí sau khi SOS kết thúc.
 5. Giới hạn số thành viên gia đình (màn 24 nói "tối đa 5").
@@ -218,3 +257,5 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 10. Quy trình xóa tài khoản và xử lý dữ liệu trong backup (pháp lý L1). *Phase 20 chỉ ghi nhận yêu cầu và ngắt truy cập (BD-33); xóa thật, hủy yêu cầu, thời hạn lưu giữ và bản sao lưu vẫn mở.*
 12. Văn bản đồng thuận được duyệt pháp lý cho 6 mục đích (đang là bản nháp version 0, BD-34).
 11. Quy trình khôi phục khi mất số điện thoại.
+13. Kênh gửi lời mời gia đình (SMS) và xác minh email — cần nhà cung cấp (BD-26, BD-37, BD-38).
+14. Đổi image nền (Alpine) hay chấp nhận rủi ro OS Debian chưa vá — xem bảng đăng ký lỗ hổng, `PHASE_21_REPORT.md` §9.

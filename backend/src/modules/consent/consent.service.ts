@@ -3,9 +3,10 @@ import { Prisma } from '@prisma/client'
 import { AuditService } from '../../common/audit/audit.service'
 import { AppError } from '../../common/errors/app-error'
 import { decodeCursor, toPage, type Page } from '../../common/pagination/cursor'
+import { ConsentWithdrawalHooks } from '../../common/consent/withdrawal-hooks'
 import { Clock } from '../../common/time/clock'
 import { ENV, type Env } from '../../config/env'
-import { PrismaService } from '../../infra/prisma/prisma.service'
+import { PrismaService, type Tx } from '../../infra/prisma/prisma.service'
 import type { RequestContext } from '../auth'
 import type { ConsentUpdateBody } from './schemas'
 
@@ -47,11 +48,20 @@ export class ConsentService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly hooks: ConsentWithdrawalHooks,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
   private isCurrent(row: Pick<LatestRow, 'granted' | 'expires_at'> | undefined, now: Date): boolean {
     return !!row && row.granted && (row.expires_at === null || row.expires_at.getTime() > now.getTime())
+  }
+
+  /** Is the newest decision for `purpose` a live grant? Used by access control; same rule as `list`. */
+  async hasCurrent(userId: string, purpose: string, tx: Tx = this.prisma): Promise<boolean> {
+    const [row] = await tx.$queryRaw<LatestRow[]>`
+      SELECT purpose, purpose_version, granted, expires_at, recorded_at FROM consent_records
+      WHERE user_id = ${userId}::uuid AND purpose = ${purpose} ORDER BY recorded_at DESC, id DESC LIMIT 1`
+    return this.isCurrent(row, this.clock.now())
   }
 
   async list(userId: string): Promise<{ items: ConsentView[] }> {
@@ -108,6 +118,7 @@ export class ConsentService {
           resourceType: 'consent_record', resourceId: rec.id, requestId: ctx.requestId, ipHash: ctx.ipHash, clientLabel: ctx.clientLabel,
           details: { consentPurpose: purpose.code, textVersion: purpose.version },
         }, tx)
+        if (!body.granted) await this.hooks.run(tx, userId, purpose.code)
       }
       return { purpose: purpose.code, granted: body.granted, required: purpose.requiredForDevice, textVersion: String(purpose.version), updatedAt: at ? at.toISOString() : null }
     })

@@ -194,3 +194,6 @@ Runbook chi tiết và người trực là việc của Phase 31.
 | L9 | Cấp cứu | Quy định về cấp cứu ngoại viện, đối tác 115 | Điều kiện tích hợp điều phối cấp cứu (hiện không triển khai) |
 
 Tiêu chuẩn tham chiếu kỹ thuật (không tuyên bố tuân thủ): OWASP ASVS 4.0 mức 2 làm checklist kiểm thử; OWASP API Security Top 10 (2023); ISO/IEC 27001 / HIPAA chỉ làm tham khảo thực hành tốt.
+
+## Phase 21 — kiểm soát truy cập (đã triển khai)
+PDP tập trung, mặc định từ chối, PostgreSQL là nguồn sự thật, không quyền trong JWT, không cache quyết định, thất bại thì từ chối (`ACCESS_CONTROL.md`; BD-39…BD-42). Đồng thuận là điều kiện cần, không phải quyền; grant không vượt đồng thuận/trạng thái tài khoản. Audit chiều đọc chéo không chứa giá trị sức khỏe, có giới hạn khuếch đại. Email chưa xác minh không là định danh (BD-37). Image: nâng cấp OS, bỏ npm/npx/corepack, bỏ setuid/setgid; **17 phát hiện HIGH/CRITICAL OS còn lại — chặn production** (`PHASE_21_REPORT.md` §9). Không tuyên bố image sạch lỗ hổng.

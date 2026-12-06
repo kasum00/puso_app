@@ -191,8 +191,9 @@ describe('identifiers', () => {
     expect(normalizePhone('+84901234567')).toBe('+84901234567')
     expect(normalizePhone('12345')).toBeNull()
   })
-  it('parses login as phone or lower-cased email', () => {
-    expect(parseLogin('A@B.vn')).toEqual({ kind: 'email', email: 'a@b.vn' })
+  it('parses login as a phone number only; an email is never an identifier (BD-37)', () => {
+    expect(parseLogin('A@B.vn')).toBeNull()
+    expect(parseLogin('someone@example.com')).toBeNull()
     expect(parseLogin('0901234567')).toEqual({ kind: 'phone', phone: '+84901234567' })
     expect(parseLogin('nonsense')).toBeNull()
   })

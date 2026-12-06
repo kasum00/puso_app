@@ -11,6 +11,8 @@ export interface AuditEntry {
   subjectUserId?: string | null
   resourceType?: string
   resourceId?: string
+  /** Data scope (`vitals`, `records`, ...) for access events; shown to the subject in /me/access-log. */
+  scope?: string
   requestId?: string
   ipHash?: string | null
   clientLabel?: string | null
@@ -41,6 +43,7 @@ export class AuditService {
       subjectUserId: entry.subjectUserId ?? null,
       resourceType: entry.resourceType ?? null,
       resourceId: entry.resourceId ?? null,
+      scope: entry.scope ?? null,
       requestId: entry.requestId ?? null,
       ipHash: entry.ipHash ?? null,
       clientLabel: entry.clientLabel ?? null,

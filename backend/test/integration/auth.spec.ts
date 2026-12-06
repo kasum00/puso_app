@@ -5,6 +5,7 @@ import { Redis } from 'ioredis'
 import request from 'supertest'
 import { AccessTokenService } from '../../src/common/auth/jwt'
 import { sha256Hex } from '../../src/common/crypto/hashing'
+import { PasswordHasher } from '../../src/modules/auth/password'
 import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
 
 /**
@@ -69,7 +70,6 @@ async function loginOk(p: string, password = PASSWORD) {
 }
 
 const bearer = (t: string) => ({ Authorization: `Bearer ${t}` })
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] as number
 
 describe('registration + OTP', () => {
   it('register → 202 challenge; code is stored only as an HMAC; SMS outcome is recorded honestly', async () => {
@@ -221,11 +221,13 @@ describe('no account enumeration', () => {
     }
     const known: number[] = []
     const unknown: number[] = []
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 9; i++) {
       known.push(await time(existing.phone))
       unknown.push(await time(phone()))
     }
-    const ratio = median(known) / median(unknown)
+    // Minimum, not median: the fastest of N interleaved samples is the noise-floor estimate of the
+    // fixed work (hashing); a loaded machine inflates single samples but cannot make work disappear.
+    const ratio = Math.min(...known) / Math.min(...unknown)
     expect(ratio).toBeGreaterThan(0.5)
     expect(ratio).toBeLessThan(2)
   })
@@ -247,13 +249,39 @@ describe('no account enumeration', () => {
     }
     const known: number[] = []
     const missing: number[] = []
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 9; i++) {
       known.push(await time(u.phone))
       missing.push(await time(phone()))
     }
-    const ratio = median(known) / median(missing)
+    const ratio = Math.min(...known) / Math.min(...missing)
     expect(ratio).toBeGreaterThan(0.5)
     expect(ratio).toBeLessThan(2)
+  })
+
+  it('structural (deterministic): known, unknown, email-form and locked logins all do exactly one password verification', async () => {
+    // Timing assertions can only detect large differences on a noisy machine. This test proves the
+    // property that actually matters — the same expensive work happens on every path — without a clock.
+    const hasher = app.get(PasswordHasher, { strict: false })
+    const verify = jest.spyOn(hasher, 'verify')
+    const hash = jest.spyOn(hasher, 'hash')
+    try {
+      const u = await signUp()
+      for (const target of [u.phone, phone(), 'someone@example.com']) {
+        await resetRedis(redis)
+        verify.mockClear()
+        expect((await login(target, 'not the password at all')).status).toBe(401)
+        expect(verify).toHaveBeenCalledTimes(1)
+      }
+      hash.mockClear()
+      for (const p of [u.phone, phone()]) {
+        await resetRedis(redis)
+        await request(http).post('/api/v1/auth/register').send({ fullName: 'X', phone: p, password: PASSWORD }).expect(202)
+      }
+      expect(hash).toHaveBeenCalledTimes(2)
+    } finally {
+      verify.mockRestore()
+      hash.mockRestore()
+    }
   })
 
   it('an unverified account cannot log in and looks like any wrong login', async () => {

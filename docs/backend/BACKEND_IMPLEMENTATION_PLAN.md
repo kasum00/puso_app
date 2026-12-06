@@ -75,6 +75,7 @@
 - **Tests:** chuyển 23 ca `src/tests/permissions.test.tsx` thành test API; ma trận endpoint × vai trò (AUTHORIZATION_MATRIX §5) sinh tự động; IDOR mọi `{id}`; 403 vs 404; grant hết hạn; caregiver không sửa được grant.
 - **Tiêu chí chấp nhận:** 100 % endpoint có `memberId` nằm trong test ma trận.
 - **Rủi ro:** các mục [CẦN XÁC NHẬN] (BD-11 read_write, preset mặc định) → triển khai theo mặc định an toàn, cấu hình được.
+- **Kết quả (Phase 21, cục bộ):** `PHASE_21_REPORT.md`, `ACCESS_CONTROL.md`; BD-37…BD-43. Khác kế hoạch: lời mời không token (BD-38); `care-tasks`/nudge và `AccessQuery`/`@RequireScope`/serializer redaction không làm — PEP gọi `AccessPolicy.authorize` trực tiếp; thao tác ghi chưa có.
 - **DoD:** DoD chung.
 
 ## Phase 22 — Health Data Core

@@ -3,7 +3,7 @@
 NestJS modular monolith with two processes (`api`, `worker`), PostgreSQL 16 and Redis/BullMQ.
 Design documents: [`../docs/backend/`](../docs/backend/) (start with `SYSTEM_ARCHITECTURE.md`).
 
-**Status: Phase 20 — Identity, health profile, consent and audit (local, remote CI not run).** Platform layer
+**Status: Phase 21 — Access control, family relationships and data sharing (local, remote CI not run). Built on Phase 20 — identity, health profile, consent and audit.** See `docs/backend/ACCESS_CONTROL.md` and `PHASE_21_REPORT.md`; the image still carries 17 unfixed HIGH/CRITICAL OS findings (production blocker). Platform layer
 (Phase 18), authentication and hardening (19/19.1), plus `PATCH /me`, health profile and self-reported medical
 history, an append-only consent ledger, `GET /me/access-log` and an account deletion *request* (records the
 request and ends access; nothing is erased yet). Only the user's own data is reachable; no `/members/*`, family
@@ -89,5 +89,5 @@ JWT key rotation: [`docs/backend/runbooks/jwt-key-rotation.md`](../docs/backend/
 - Business endpoints beyond auth (Phase 20+). No real SMS provider; no public JWKS endpoint.
 - Consent purposes are seeded as **drafts** (version 0) — approved legal text is an external dependency.
 - Production dependencies: `npm audit --omit=dev` is clean (Prisma's `effect`/`deepmerge-ts` pinned via `overrides`, BD-21). Dev-only tooling (Jest → glob/minimatch) still has moderate advisories; reported, not suppressed.
-- Full account deletion workflow (Phase 20), family access control (Phase 21).
+- Full account deletion workflow; care tasks/nudges and write access on behalf of family (BD-11); provider-side readers (Phase 26+).
 - MinIO/ClamAV are defined in compose (`--profile files`) but unused until Phase 25.

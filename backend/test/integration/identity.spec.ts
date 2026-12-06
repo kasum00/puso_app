@@ -6,6 +6,7 @@ import request from 'supertest'
 import { AuditService } from '../../src/common/audit/audit.service'
 import { AppError } from '../../src/common/errors/app-error'
 import { OutboxService } from '../../src/common/outbox/outbox.service'
+import { ConsentWithdrawalHooks } from '../../src/common/consent/withdrawal-hooks'
 import { Clock } from '../../src/common/time/clock'
 import { loadEnv } from '../../src/config/env'
 import { PrismaService } from '../../src/infra/prisma/prisma.service'
@@ -121,14 +122,23 @@ describe('identity: GET/PATCH /me', () => {
     }
   })
 
-  it('email already used by another account → 409 and nothing is changed', async () => {
+  it('an unverified email is only a contact attribute: not unique, never verified, never a login identifier (BD-37)', async () => {
     const a = await signUp()
     const b = await signUp()
-    const email = `dup-${randomUUID().slice(0, 8)}@example.com`
+    const email = `shared-${randomUUID().slice(0, 8)}@example.com`
     await api.patch(a, '/me', { email }).expect(200)
-    const res = await api.patch(b, '/me', { fullName: 'Tên mới', email }).expect(409)
-    expect(res.body.code).toBe('CONFLICT')
-    expect((await api.get(b, '/me').expect(200)).body).toMatchObject({ fullName: 'Nguyễn Văn Thử', email: null })
+    const res = await api.patch(b, '/me', { email }).expect(200) // no 409: nothing to enumerate or squat
+    expect(res.body).toMatchObject({ email, emailVerified: false })
+    for (const who of [a, b]) {
+      const login = await request(http).post('/api/v1/auth/login').send({ login: email, password: PASSWORD })
+      expect(login.status).toBe(401)
+      expect(login.body.code).toBe('INVALID_CREDENTIALS')
+      expect(who.userId).toBeDefined()
+    }
+    // The same address identical to the response for an unknown phone: no oracle.
+    const unknown = await request(http).post('/api/v1/auth/login').send({ login: phone(), password: PASSWORD })
+    expect(unknown.body.code).toBe('INVALID_CREDENTIALS')
+    expect((await api.get(a, '/me').expect(200)).body.emailVerified).toBe(false)
   })
 
   it('audits the change with field names only (never values) and queues an id-only event', async () => {
@@ -372,7 +382,7 @@ describe('consent ledger', () => {
 
   it('placeholder text (version 0) cannot back a grant in staging/production; withdrawal is always allowed', async () => {
     const u = await signUp()
-    const prod = new ConsentService(app.get(PrismaService), app.get(AuditService), app.get(Clock), { ...loadEnv(), NODE_ENV: 'production' })
+    const prod = new ConsentService(app.get(PrismaService), app.get(AuditService), app.get(Clock), app.get(ConsentWithdrawalHooks), { ...loadEnv(), NODE_ENV: 'production' })
     const ctx = { ipHash: 'x', clientLabel: null }
     await expect(prod.put(u.userId, 'device_data', { granted: true, textVersion: '0' }, ctx)).rejects.toMatchObject({ code: 'CONFLICT' })
     expect(await db.consentRecord.count({ where: { userId: u.userId } })).toBe(0)
@@ -555,6 +565,8 @@ describe('POST /me/deletion-request', () => {
     expect(await db.deletionRequest.count({ where: { userId: u.userId, status: 'pending' } })).toBe(1)
     expect(await db.auditLog.count({ where: { action: 'identity.account.deletion_requested', subjectUserId: u.userId } })).toBe(1)
     expect((await del(u)).status).toBe(401) // later duplicates cannot even authenticate
+    // The idempotency store never saw the request: it holds no password-derived fingerprint.
+    expect(await db.idempotencyKey.count({ where: { userId: u.userId } })).toBe(0)
   })
 
   it('refresh racing the deletion cannot leave a usable session behind', async () => {

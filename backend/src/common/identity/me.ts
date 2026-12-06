@@ -6,6 +6,8 @@ export interface Me {
   fullName: string
   phone: string
   email: string | null
+  /** Always false: email verification is not implemented, so the address is never trusted (BD-37). */
+  emailVerified: false
   timeZone: string
   locale: string
   birthDate: string | null
@@ -22,6 +24,7 @@ export function toMe(user: User, profile: UserProfile | null): Me {
     fullName: profile?.fullName ?? '',
     phone: user.phoneE164,
     email: user.email,
+    emailVerified: false,
     timeZone: user.timeZone,
     locale: user.locale,
     birthDate: profile?.birthDate ? profile.birthDate.toISOString().slice(0, 10) : null,

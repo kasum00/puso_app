@@ -96,3 +96,15 @@
 2. **T21/T22 SOS & cảnh báo bị lỡ**: cần đối tác SMS dự phòng, cam kết dịch vụ, và lời tuyên bố giới hạn rõ ràng trong app.
 3. **T25 Mô hình nguy cơ**: cần thẩm định lâm sàng trước khi hiển thị bất kỳ con số nguy cơ nào.
 4. **T08 Người chăm sóc ép buộc**: cần thiết kế quy trình hỗ trợ/khiếu nại.
+
+## Phase 21 — mối đe dọa đã xử lý / còn lại
+| Mối đe dọa | Biện pháp | Còn lại |
+|---|---|---|
+| IDOR/BOLA trên `{memberId}` | PEP gọi `authorize` trước truy xuất; ID lấy từ principal; test ma trận | — |
+| Dò sự tồn tại người dùng/quan hệ | 404 đồng nhất; lời mời luôn 202, `counterpartName: null` | Dò qua timing đã giảm (một đường mã), không chứng minh |
+| Leo thang/ủy quyền tiếp | CHECK `granted_by = subject`; yêu cầu quyền chỉ duyệt mức `read`; không `guardian` | `read_write` chưa có thao tác ghi |
+| Grant tồn tại sau khi rút đồng thuận/gỡ quan hệ | Hook cùng giao dịch + kiểm đồng thuận mỗi quyết định + khóa tư vấn | Cửa sổ in-flight ≈ mili-giây (đã ghi) |
+| Khuếch đại log audit bằng thăm dò | Chỉ ghi khi có quan hệ; 1/5 phút/(actor, subject, scope) | Redis lỗi ⇒ ghi lại (bị chặn bởi giới hạn người dùng) |
+| Chiếm lời mời bằng cách đăng ký số | Phải là chủ số **đã xác thực**; TTL 7 ngày | Số điện thoại tái cấp trong 7 ngày (BD-38) |
+| Chiếm email chưa xác minh | Email không còn là định danh (BD-37) | Chưa có xác minh email |
+| Lỗ hổng OS trong image | Nâng cấp, gỡ công cụ, uid 1000, bỏ setuid | 17 phát hiện chưa vá (chặn production) |

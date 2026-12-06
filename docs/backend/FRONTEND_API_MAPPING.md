@@ -356,3 +356,15 @@ Trích từ `src/stores/onboarding.ts`, `HealthProfileSetup.tsx`, `MedicalHistor
 | — | Không cần API | 01, 03c, 23, 25; 24 (ngoài phạm vi) | | |
 
 Mỗi bước: bật `httpServices` cho nhóm đó, chạy lại bộ test hiện có (Vitest 142 test tại thời điểm viết) với MSW giả lập API theo `openapi.yaml`, rồi E2E với backend staging.
+
+## 3.3 Ánh xạ quan hệ gia đình, chia sẻ và yêu cầu (Phase 21, đã có API; frontend vẫn dùng mock tới Phase 29)
+- **Lời mời** (`Invitation.tsx` hiện là mock không có token): API không dùng token (BD-38). `POST /family/invitations {phone, direction, relationLabel}` → luôn 202. Màn chấp nhận gọi `POST /family/invitations/{id}/accept` (không body) với phiên của người được mời; từ chối `…/decline`; người mời hủy `DELETE /family/invitations/{id}`. `404` = không phải lời mời của bạn/không tồn tại; `410` = hết hạn; `409` = đã xử lý.
+- **Vòng đời quan hệ:** `GET /family/members` (người dùng đầu tiên) / `GET /family/members/{id}`; gỡ `DELETE /family/members/{id}` (hai bên đều gỡ được; thu hồi mọi grant). Chấp nhận **không** cấp quyền: màn phải đưa người dùng sang chọn quyền (`AddMember`/`FamilyPermissions`).
+- **Scope và preset:** 10 scope và 5 preset khớp `src/services/access/policy.ts` (`full, summary, alerts, emergency, appointments`). `PUT /me/grants/users/{id} {scopes, level?, expiresAt?}`, `POST …/preset {preset, expiresAt?}` (preset là snapshot), `DELETE /me/grants/{grantId}`; `GET /me/grants`, `GET /members/{id}/access` thay `getAccess`. Chỉ chủ dữ liệu cấp quyền; cần đồng thuận `family_sharing` (403 `CONSENT_REQUIRED` → mở màn đồng thuận).
+- **Yêu cầu quyền:** `POST /members/{id}/access-requests`, `GET /access-requests`, `…/approve|decline` (người được hỏi), `…/cancel` (người xin). Duyệt chỉ cấp mức đọc cho scope được duyệt.
+- **Yêu cầu dữ liệu từ cơ sở y tế:** `GET /me/data-requests`, `POST /data-requests/{id}/respond`. Chỉ hiển thị trạng thái thật (`pending|approved|partially_approved|declined|expired`); không có “đã gửi”. Yêu cầu chưa thể được tạo từ app.
+- **Thu hồi:** hiệu lực ở request kế tiếp; frontend nên xử lý 403 `PERMISSION_DENIED{memberId, scope}` → màn “Không có quyền” + xin quyền; 404 → thành viên không còn hiển thị.
+- **Hết hạn/không được phép:** 401 (phiên/tài khoản), 403 (thiếu quyền), 404 (không quan hệ/chủ thể bị khóa), 410 (lời mời/yêu cầu hết hạn).
+- **Audit:** `GET /me/access-log` hiển thị mỗi lần người khác đọc dữ liệu của bạn (`data.<tài nguyên>.read`, kèm `scope`) và lần bị từ chối khi họ **có quan hệ**.
+- **Đọc thành viên:** `GET /members/{id}/health-profile|medical-history` (scope `vitals` / `records`). `FamilyMember.status`/`device` là `null` tới Phase 22/23 — frontend không được hiển thị số liệu giả.
+- **Chưa giải quyết (không bịa):** frontend thu **năm sinh** (02c), API lưu **ngày sinh đầy đủ** — vẫn chênh lệch, xem §3.2; Phase 21 không thêm ngày sinh giả.

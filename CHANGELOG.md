@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## Unreleased — Phase 21: Access Control, Family Relationships and Data Sharing
+
+### Thêm
+- `AccessPolicy` (PDP tập trung, mặc định từ chối); quan hệ gia đình (`/family/invitations*`, `/family/members*`); grant/preset (`/me/grants*`); yêu cầu quyền (`/access-requests*`, `/members/{id}/access-requests`); yêu cầu dữ liệu (`/me/data-requests`, `/data-requests/{id}/respond`); `GET /members/{id}/health-profile|medical-history`, `/members/{id}/access`. 23 operation mới.
+- Migration `20261206000000_email_not_identifier`, `20261206000100_access_family`, `20261206000200_grants_cascade_erasure`.
+- `ConsentWithdrawalHooks` (rút đồng thuận thu hồi grant cùng giao dịch); audit đọc chéo có `scope` và giới hạn khuếch đại.
+- `docs/backend/ACCESS_CONTROL.md`, `PHASE_21_REPORT.md` (ma trận truy vết, sổ đăng ký lỗ hổng, hiệu năng), BD-37…BD-43.
+
+### Thay đổi
+- Email chưa xác minh không còn là định danh (không duy nhất; `Me.emailVerified` luôn `false`; `PATCH /me` không còn 409 email).
+- Lời mời gia đình không có token: người được mời phải là chủ số điện thoại đã xác thực. `InvitationAccept` bị bỏ khỏi OpenAPI.
+- Test thời gian dùng giá trị nhỏ nhất + test cấu trúc tất định; Dockerfile gia cố (nâng cấp OS, bỏ npm/npx/corepack, bỏ setuid/setgid).
+
+### Chưa làm / ghi chú
+- 17 phát hiện HIGH/CRITICAL OS Debian chưa có bản vá (chặn production). `care-tasks`/nudge, ghi `read_write`, đọc của cơ sở y tế chưa có. CI GitHub chưa chạy.
+
 ## Unreleased — Phase 20: Identity, Health Profile, Consent and Audit
 
 ### Thêm

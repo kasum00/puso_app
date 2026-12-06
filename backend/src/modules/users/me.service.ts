@@ -39,42 +39,35 @@ export class MeService {
   /** Partial update of the allowlisted fields only; the subject is always the authenticated user. */
   async patch(userId: string, body: MePatchBody, ctx: RequestContext): Promise<Me> {
     const now = this.clock.now()
-    try {
-      return await this.prisma.$transaction(async (tx) => {
-        const user = await tx.user.findUnique({ where: { id: userId }, include: { profile: true } })
-        if (!user || user.status !== 'active') throw new AppError('UNAUTHENTICATED')
-        const userData: Prisma.UserUpdateInput = {}
-        if (body.email !== undefined) userData.email = body.email
-        if (body.timeZone !== undefined) userData.timeZone = body.timeZone
-        if (body.locale !== undefined) userData.locale = LOCALES[body.locale]
-        const profileData: Prisma.UserProfileUncheckedUpdateInput = {}
-        if (body.fullName !== undefined) profileData.fullName = body.fullName
-        if (body.birthDate !== undefined) profileData.birthDate = new Date(`${body.birthDate}T00:00:00Z`)
-        if (body.sex !== undefined) profileData.sex = body.sex
-        if (body.usageRole !== undefined) profileData.usageRole = body.usageRole
-        if (body.onboardingCompleted && !user.profile?.onboardingCompletedAt) profileData.onboardingCompletedAt = now
-        if (Object.keys(userData).length > 0) await tx.user.update({ where: { id: userId }, data: userData })
-        if (user.profile) {
-          if (Object.keys(profileData).length > 0) await tx.userProfile.update({ where: { userId }, data: { ...profileData, updatedAt: now } })
-        } else {
-          // Registration always creates the profile; this is a defensive path for legacy rows.
-          await tx.userProfile.create({ data: { ...(profileData as Prisma.UserProfileUncheckedCreateInput), userId, fullName: body.fullName ?? 'Người dùng PUSO' } })
-        }
-        await this.audit.record({
-          action: 'identity.profile.updated', outcome: 'allowed', actorType: 'user', actorUserId: userId, subjectUserId: userId,
-          resourceType: 'user', resourceId: userId, requestId: ctx.requestId, ipHash: ctx.ipHash, clientLabel: ctx.clientLabel,
-          details: { fields: Object.keys(body).sort().join(',') },
-        }, tx)
-        await this.outbox.add(tx, 'identity.user.profile_updated', { userId })
-        const fresh = await tx.user.findUniqueOrThrow({ where: { id: userId }, include: { profile: true } })
-        return toMe(fresh, fresh.profile)
-      })
-    } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new AppError('CONFLICT', 'Email đã được sử dụng')
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({ where: { id: userId }, include: { profile: true } })
+      if (!user || user.status !== 'active') throw new AppError('UNAUTHENTICATED')
+      const userData: Prisma.UserUpdateInput = {}
+      if (body.email !== undefined) userData.email = body.email
+      if (body.timeZone !== undefined) userData.timeZone = body.timeZone
+      if (body.locale !== undefined) userData.locale = LOCALES[body.locale]
+      const profileData: Prisma.UserProfileUncheckedUpdateInput = {}
+      if (body.fullName !== undefined) profileData.fullName = body.fullName
+      if (body.birthDate !== undefined) profileData.birthDate = new Date(`${body.birthDate}T00:00:00Z`)
+      if (body.sex !== undefined) profileData.sex = body.sex
+      if (body.usageRole !== undefined) profileData.usageRole = body.usageRole
+      if (body.onboardingCompleted && !user.profile?.onboardingCompletedAt) profileData.onboardingCompletedAt = now
+      if (Object.keys(userData).length > 0) await tx.user.update({ where: { id: userId }, data: userData })
+      if (user.profile) {
+        if (Object.keys(profileData).length > 0) await tx.userProfile.update({ where: { userId }, data: { ...profileData, updatedAt: now } })
+      } else {
+        // Registration always creates the profile; this is a defensive path for legacy rows.
+        await tx.userProfile.create({ data: { ...(profileData as Prisma.UserProfileUncheckedCreateInput), userId, fullName: body.fullName ?? 'Người dùng PUSO' } })
       }
-      throw err
-    }
+      await this.audit.record({
+        action: 'identity.profile.updated', outcome: 'allowed', actorType: 'user', actorUserId: userId, subjectUserId: userId,
+        resourceType: 'user', resourceId: userId, requestId: ctx.requestId, ipHash: ctx.ipHash, clientLabel: ctx.clientLabel,
+        details: { fields: Object.keys(body).sort().join(',') },
+      }, tx)
+      await this.outbox.add(tx, 'identity.user.profile_updated', { userId })
+      const fresh = await tx.user.findUniqueOrThrow({ where: { id: userId }, include: { profile: true } })
+      return toMe(fresh, fresh.profile)
+    })
   }
 
   /**

@@ -8,12 +8,13 @@ export function normalizePhone(input: string): string | null {
   return null
 }
 
-export type LoginIdentifier = { kind: 'phone'; phone: string } | { kind: 'email'; email: string }
+/** Only the verified phone number identifies an account. An unverified email is never a login identifier (BD-37). */
+export type LoginIdentifier = { kind: 'phone'; phone: string }
 
 export function parseLogin(input: string): LoginIdentifier | null {
   const s = input.trim()
   if (s.length === 0 || s.length > 254) return null
-  if (s.includes('@')) return { kind: 'email', email: s.toLowerCase() }
+  if (s.includes('@')) return null
   const phone = normalizePhone(s)
   return phone ? { kind: 'phone', phone } : null
 }

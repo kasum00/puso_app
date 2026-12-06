@@ -5,6 +5,7 @@ import { AppError } from '../../common/errors/app-error'
 import { Clock } from '../../common/time/clock'
 import { PrismaService, type Tx } from '../../infra/prisma/prisma.service'
 import type { RequestContext } from '../auth'
+import { AccessPolicy } from '../access'
 import type { HealthProfileUpdateBody, MedicalHistoryUpdateBody } from './schemas'
 
 export interface HealthProfileView {
@@ -33,7 +34,7 @@ const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null)
 /** Everything here is scoped to the authenticated user: there is no member id parameter (Phase 21). */
 @Injectable()
 export class HealthProfileService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly clock: Clock) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly clock: Clock, private readonly policy: AccessPolicy) {}
 
   private async requireActive(tx: Tx, userId: string): Promise<void> {
     const u = await tx.user.findUnique({ where: { id: userId }, select: { status: true } })
@@ -137,6 +138,22 @@ export class HealthProfileService {
         details: { added, updated, removed: removed.length, declaration: status ?? 'not_provided' },
       }, tx)
       return this.getHistory(userId, tx)
+    })
+  }
+
+  /**
+   * `GET /members/{id}/health-profile` and `/medical-history`: authorize FIRST (self, or a live grant of
+   * `vitals` / `records` + active relationship + `family_sharing` consent), then read the subject's
+   * rows. The decision, the read and the audit row share one transaction. Unauthorized callers never
+   * reach the query, so nothing can be learned from timing of a data fetch or from field presence.
+   */
+  async readMember<T extends 'health_profile' | 'medical_history'>(actorId: string, subjectId: string, resource: T, ctx: RequestContext): Promise<T extends 'health_profile' ? HealthProfileView : MedicalHistoryView> {
+    return this.prisma.$transaction(async (tx) => {
+      const req = { actorId, subjectId, action: 'read', resourceType: resource, resourceId: subjectId } as const
+      const decision = await this.policy.authorize(req, ctx, tx)
+      const body = resource === 'health_profile' ? await this.getProfile(subjectId, tx) : await this.getHistory(subjectId, tx)
+      await this.policy.auditRead(req, decision, ctx, tx)
+      return body as never
     })
   }
 }

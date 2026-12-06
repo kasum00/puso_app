@@ -13,6 +13,7 @@ import { RateLimiter } from './common/rate-limit/rate-limiter'
 import { IdempotencyInterceptor } from './common/idempotency/idempotency.interceptor'
 import { OutboxService } from './common/outbox/outbox.service'
 import { Clock, SystemClock } from './common/time/clock'
+import { ConsentWithdrawalHooks } from './common/consent/withdrawal-hooks'
 import { PrismaService } from './infra/prisma/prisma.service'
 import { createRedis, REDIS } from './infra/redis/redis'
 import { SmsDispatcher } from './infra/sms/sms-queue'
@@ -22,6 +23,7 @@ import { UsersModule } from './modules/users'
 import { AuditReadModule } from './modules/audit'
 import { ConsentModule } from './modules/consent'
 import { HealthProfileModule } from './modules/health-profile'
+import { AccessModule } from './modules/access'
 
 /** Test seams. Production wiring passes nothing. */
 export interface AppExtras {
@@ -49,8 +51,9 @@ export class CoreModule implements OnApplicationShutdown {
         SessionState,
         // The API only enqueues SMS; the worker process owns the provider (M-1).
         SmsDispatcher,
+        ConsentWithdrawalHooks,
       ],
-      exports: [ENV, Clock, REDIS, PrismaService, OutboxService, AuditService, RateLimiter, AccessTokenService, SessionState, SmsDispatcher],
+      exports: [ENV, Clock, REDIS, PrismaService, OutboxService, AuditService, RateLimiter, AccessTokenService, SessionState, SmsDispatcher, ConsentWithdrawalHooks],
     }
   }
 
@@ -65,7 +68,7 @@ export class AppModule {
   static forRoot(env: Env, extra: AppExtras = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule, HealthProfileModule, ConsentModule, AuditReadModule],
+      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule, HealthProfileModule, ConsentModule, AuditReadModule, AccessModule],
       controllers: [HealthController, ...(extra.controllers ?? [])],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },

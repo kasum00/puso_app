@@ -72,9 +72,8 @@ export class AuthService {
       if (existing && existing.status !== 'pending_verification') {
         return this.otp.create({ phone: body.phone, userId: null, purpose: 'register', delivery: 'account_exists', ipHash: ctx.ipHash }, tx)
       }
-      // An email that belongs to someone else is silently not attached (revealing it would enumerate accounts).
-      const emailTaken = body.email ? await tx.user.findFirst({ where: { email: body.email, NOT: { phoneE164: body.phone } }, select: { id: true } }) : null
-      const email = body.email && !emailTaken ? body.email : null
+      // The email is an unverified contact attribute: not unique, never used to authenticate (BD-37).
+      const email = body.email ?? null
       let userId: string
       if (existing) {
         // Re-registration of an unverified number: the latest attempt wins and every earlier
@@ -191,9 +190,9 @@ export class AuthService {
     await this.limiter.consume(RATE_LIMITS.loginPerIp, ctx.ipHash)
     const id = parseLogin(body.login)
     const user = id
-      ? await this.prisma.user.findUnique({ where: id.kind === 'phone' ? { phoneE164: id.phone } : { email: id.email }, include: { profile: true } })
+      ? await this.prisma.user.findUnique({ where: { phoneE164: id.phone }, include: { profile: true } })
       : null
-    const subject = user ? `u:${user.id}` : `l:${keyedHash(this.env.LOG_HASH_PEPPER, 'login', id ? (id.kind === 'phone' ? id.phone : id.email) : body.login)}`
+    const subject = user ? `u:${user.id}` : `l:${keyedHash(this.env.LOG_HASH_PEPPER, 'login', id ? id.phone : body.login)}`
     const [pairTtl, accountTtl] = await Promise.all([this.redis.pttl(pairLockKey(subject, ctx.ipHash)), this.redis.pttl(lockKey(subject))])
     const wait = Math.max(pairTtl, accountTtl)
     if (wait > 0) {

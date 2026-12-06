@@ -409,3 +409,8 @@ Ký hiệu: **Auth** `public` = không cần token (có rate limit), `user` = ac
 - 133 endpoint trên 117 path, 145 schema (đếm từ bảng nguồn).
 - Endpoint đánh dấu "(mở rộng)" ở cột màn hình không cần cho MVP.
 - Mọi chỗ ghi [CẦN XÁC NHẬN] là quyết định nghiệp vụ đang mở (BACKEND_DECISIONS §Open).
+
+## Phase 21 — ghi chú triển khai
+- Thêm `DELETE /family/invitations/{id}` và `POST /access-requests/{id}/cancel`; bỏ body của `…/accept` (BD-38); `Me.emailVerified` luôn `false`; `AccessRequest.status` thêm `expired`; `DataRequest.windowDays`; `Problem.purpose` (403 `CONSENT_REQUIRED`).
+- Lỗi theo RFC 9457: 404 đồng nhất cho người lạ; 403 `PERMISSION_DENIED{memberId, scope}`; 410 cho lời mời/yêu cầu hết hạn; 409 cho chuyển trạng thái không hợp lệ/trùng; 429 có `Retry-After`. `POST /family/invitations` và `POST /data-requests/{id}/respond` dùng `Idempotency-Key`.
+- Nguồn sự thật hợp đồng: `openapi.yaml` (đồng bộ từ zod bằng `npm run openapi:sync`).

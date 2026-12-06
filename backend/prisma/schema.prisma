@@ -80,26 +80,40 @@ model OutboxEvent {
 // ---------------------------------------------------------------------------
 
 model User {
-  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  phoneE164           String               @unique @map("phone_e164")
-  email               String?              @unique
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phoneE164            String                @unique @map("phone_e164")
+  /// Unverified contact attribute — never an identifier (BD-37); not unique.
+  email                String?
   /// argon2id. Read/written only by the auth module.
-  passwordHash        String?              @map("password_hash")
-  phoneVerifiedAt     DateTime?            @map("phone_verified_at") @db.Timestamptz(6)
-  status              String               @default("pending_verification")
-  platformRole        String               @default("user") @map("platform_role")
-  timeZone            String               @default("Asia/Ho_Chi_Minh") @map("time_zone")
-  locale              String               @default("vi-VN")
-  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  deletionRequestedAt DateTime?            @map("deletion_requested_at") @db.Timestamptz(6)
-  deletedAt           DateTime?            @map("deleted_at") @db.Timestamptz(6)
-  profile             UserProfile?
-  healthProfile       HealthProfile?
-  medicalHistory      MedicalHistoryItem[]
-  consentRecords      ConsentRecord[]
-  deletionRequests    DeletionRequest[]
-  otpChallenges       OtpChallenge[]
-  sessions            AuthSession[]
+  passwordHash         String?               @map("password_hash")
+  phoneVerifiedAt      DateTime?             @map("phone_verified_at") @db.Timestamptz(6)
+  status               String                @default("pending_verification")
+  platformRole         String                @default("user") @map("platform_role")
+  timeZone             String                @default("Asia/Ho_Chi_Minh") @map("time_zone")
+  locale               String                @default("vi-VN")
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletionRequestedAt  DateTime?             @map("deletion_requested_at") @db.Timestamptz(6)
+  deletedAt            DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  profile              UserProfile?
+  healthProfile        HealthProfile?
+  medicalHistory       MedicalHistoryItem[]
+  consentRecords       ConsentRecord[]
+  deletionRequests     DeletionRequest[]
+  otpChallenges        OtpChallenge[]
+  sessions             AuthSession[]
+  careAsViewer         CareRelationship[]    @relation("CareViewer")
+  careAsSubject        CareRelationship[]    @relation("CareSubject")
+  careRemoved          CareRelationship[]    @relation("CareRemover")
+  invitesSent          FamilyInvitation[]    @relation("InviteInviter")
+  invitesAccepted      FamilyInvitation[]    @relation("InviteAcceptor")
+  grantsAsSubject      AccessGrant[]         @relation("GrantSubject")
+  grantsAsGrantee      AccessGrant[]         @relation("GrantGrantee")
+  grantsGranted        AccessGrant[]         @relation("GrantGranter")
+  grantsRevoked        AccessGrant[]         @relation("GrantRevoker")
+  requestsMade         AccessRequest[]       @relation("ReqRequester")
+  requestsReceived     AccessRequest[]       @relation("ReqSubject")
+  dataRequests         ProviderDataRequest[] @relation("PdrSubject")
+  dataRequestsAnswered ProviderDataRequest[] @relation("PdrResponder")
 
   @@map("users")
 }
@@ -265,4 +279,127 @@ model DeletionRequest {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@map("deletion_requests")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 21: relationships, grants, requests. CHECKs, partial unique indexes and the state-machine
+// triggers live in SQL (migration 20261206000100_access_family).
+// ---------------------------------------------------------------------------
+model CareRelationship {
+  id                     String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  viewerUserId           String            @map("viewer_user_id") @db.Uuid
+  subjectUserId          String            @map("subject_user_id") @db.Uuid
+  relationLabel          String            @map("relation_label")
+  role                   String            @default("family")
+  status                 String            @default("active")
+  createdViaInvitationId String?           @map("created_via_invitation_id") @db.Uuid
+  createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  removedAt              DateTime?         @map("removed_at") @db.Timestamptz(6)
+  removedBy              String?           @map("removed_by") @db.Uuid
+  viewer                 User              @relation("CareViewer", fields: [viewerUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  subject                User              @relation("CareSubject", fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  remover                User?             @relation("CareRemover", fields: [removedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  invitation             FamilyInvitation? @relation(fields: [createdViaInvitationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("care_relationships")
+}
+
+model FamilyInvitation {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  inviterUserId    String             @map("inviter_user_id") @db.Uuid
+  inviteePhoneE164 String             @map("invitee_phone_e164")
+  relationLabel    String             @map("relation_label")
+  direction        String
+  message          String?
+  status           String             @default("pending")
+  expiresAt        DateTime           @map("expires_at") @db.Timestamptz(6)
+  acceptedBy       String?            @map("accepted_by") @db.Uuid
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  decidedAt        DateTime?          @map("decided_at") @db.Timestamptz(6)
+  inviter          User               @relation("InviteInviter", fields: [inviterUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  acceptor         User?              @relation("InviteAcceptor", fields: [acceptedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  relationships    CareRelationship[]
+
+  @@index([inviteePhoneE164, createdAt(sort: Desc)], map: "family_invitations_invitee_idx")
+  @@index([inviterUserId, createdAt(sort: Desc)], map: "family_invitations_inviter_idx")
+  @@map("family_invitations")
+}
+
+model AccessGrant {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  grantSetId        String    @map("grant_set_id") @db.Uuid
+  subjectUserId     String    @map("subject_user_id") @db.Uuid
+  granteeType       String    @map("grantee_type")
+  granteeUserId     String?   @map("grantee_user_id") @db.Uuid
+  granteeProviderId String?   @map("grantee_provider_id") @db.Uuid
+  scope             String
+  accessLevel       String    @default("read") @map("access_level")
+  metricFilter      String[]  @map("metric_filter")
+  source            String
+  presetId          String?   @map("preset_id")
+  grantedBy         String    @map("granted_by") @db.Uuid
+  grantedAt         DateTime  @default(now()) @map("granted_at") @db.Timestamptz(6)
+  expiresAt         DateTime? @map("expires_at") @db.Timestamptz(6)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedBy         String?   @map("revoked_by") @db.Uuid
+  revokeReason      String?   @map("revoke_reason")
+  subject           User      @relation("GrantSubject", fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  grantee           User?     @relation("GrantGrantee", fields: [granteeUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  granter           User      @relation("GrantGranter", fields: [grantedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  revoker           User?     @relation("GrantRevoker", fields: [revokedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([subjectUserId, grantSetId], map: "access_grants_by_subject_idx")
+  @@map("access_grants")
+}
+
+model AccessRequest {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requesterUserId String    @map("requester_user_id") @db.Uuid
+  subjectUserId   String    @map("subject_user_id") @db.Uuid
+  scopes          String[]
+  status          String    @default("pending")
+  message         String?
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(6)
+  decidedAt       DateTime? @map("decided_at") @db.Timestamptz(6)
+  approvedScopes  String[]  @map("approved_scopes")
+  requester       User      @relation("ReqRequester", fields: [requesterUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  subject         User      @relation("ReqSubject", fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([subjectUserId, createdAt(sort: Desc)], map: "access_requests_subject_idx")
+  @@index([requesterUserId, createdAt(sort: Desc)], map: "access_requests_requester_idx")
+  @@map("access_requests")
+}
+
+model ProviderDataRequest {
+  id            String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerId    String                    @map("provider_id") @db.Uuid
+  providerName  String                    @map("provider_name")
+  subjectUserId String                    @map("subject_user_id") @db.Uuid
+  purposeText   String                    @map("purpose_text")
+  windowDays    Int                       @map("window_days") @db.SmallInt
+  status        String                    @default("pending")
+  receivedAt    DateTime                  @default(now()) @map("received_at") @db.Timestamptz(6)
+  expiresAt     DateTime?                 @map("expires_at") @db.Timestamptz(6)
+  respondedAt   DateTime?                 @map("responded_at") @db.Timestamptz(6)
+  respondedBy   String?                   @map("responded_by") @db.Uuid
+  items         ProviderDataRequestItem[]
+  subject       User                      @relation("PdrSubject", fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  responder     User?                     @relation("PdrResponder", fields: [respondedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([subjectUserId, receivedAt(sort: Desc)], map: "provider_data_requests_subject_idx")
+  @@map("provider_data_requests")
+}
+
+model ProviderDataRequestItem {
+  requestId    String              @map("request_id") @db.Uuid
+  itemCode     String              @map("item_code")
+  label        String
+  scope        String
+  metricFilter String[]            @map("metric_filter")
+  granted      Boolean?
+  request      ProviderDataRequest @relation(fields: [requestId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([requestId, itemCode])
+  @@map("provider_data_request_items")
 }

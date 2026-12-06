@@ -150,3 +150,16 @@ Chi tiết, ma trận đóng phát hiện và số liệu kiểm thử: [`PHASE_
 ## Phase 20 — Identity, Health Profile, Consent and Audit — 🟡 Xong cục bộ, chờ review
 
 Chi tiết, số liệu kiểm thử và ma trận tiêu chí: [`PHASE_20_REPORT.md`](PHASE_20_REPORT.md). Quyết định: BD-33…BD-36. CI GitHub chưa chạy (chưa push).
+
+## Phase 21 — Access Control, Family Relationships and Data Sharing — 🟡 Xong cục bộ, chờ review
+
+Chi tiết, ma trận truy vết, số liệu kiểm thử, sổ đăng ký lỗ hổng và đo hiệu năng: [`PHASE_21_REPORT.md`](PHASE_21_REPORT.md). Kiến trúc: [`ACCESS_CONTROL.md`](ACCESS_CONTROL.md). Quyết định: BD-37…BD-43.
+
+### Đã làm
+`AccessPolicy` (PDP, DENY mặc định), quan hệ gia đình, grant/preset, yêu cầu quyền, yêu cầu dữ liệu (phần trả lời), `/members/{id}/health-profile|medical-history`, audit đọc chéo, hook rút đồng thuận; email không còn là định danh; test thời gian có thành phần tất định; xóa tài khoản không cần Idempotency-Key (kiểm chứng đồng thời); Dockerfile gia cố.
+
+### Đã kiểm chứng (chạy thật)
+Unit 82, integration 216 (11 suite), lint/tsc/build/prisma validate/db:status/db:immutable/db:drift xanh, frontend 142/142, `npm audit --omit=dev` 0 lỗ hổng, Gitleaks sạch, Trivy `--ignore-unfixed` xanh.
+
+### Chưa làm / giới hạn
+17 phát hiện HIGH/CRITICAL OS chưa vá (chặn production); `care-tasks`/nudge; ghi `read_write`; đọc của cơ sở y tế; CI GitHub chưa chạy; văn bản đồng thuận pháp lý; quy trình xóa tài khoản thật.

@@ -1046,3 +1046,13 @@ Row-Level Security (RLS): **không dùng ở MVP** — quyết định truy cậ
 | Vị trí SOS | 30 ngày sau khi kết thúc sự kiện | **[CẦN XÁC NHẬN]** |
 | Thông báo | 180 ngày | Sản phẩm |
 | Backup | Xem DEPLOYMENT_ARCHITECTURE §7 | — |
+
+## Phase 21 — sai khác triển khai so với DDL thiết kế
+Migration `20261206000000_email_not_identifier`, `…000100_access_family`, `…000200_grants_cascade_erasure`.
+- `users.email`: bỏ ràng buộc duy nhất (BD-37).
+- `access_grants`: **một dòng mỗi scope**; thêm `grant_set_id` (nhóm thao tác, là `Grant.id` của API), `revoke_reason` (`user|replaced|consent_withdrawn|relationship_removed|…`, CHECK cặp với `revoked_at`), `source`, `metric_filter`; CHECK `granted_by = subject_user_id`, grantee ≠ subject; trigger chỉ-thêm-và-thu-hồi (chặn sửa, chặn DELETE trực tiếp; cho phép khi `pg_trigger_depth() > 1` do xóa người dùng).
+- `family_invitations`: **không có `token_hash`** (BD-38); lưu số E.164 được mời; một `pending` mỗi (người mời, số); trạng thái cuối bất biến.
+- `care_relationships`: `role ∈ {family, caregiver, emergency_contact}` (không có `guardian`); `removed` là trạng thái cuối; một `active` mỗi cặp.
+- `access_requests`: mảng `scopes` thay vì bảng con; `status` thêm `expired`; một `pending` mỗi (requester, subject).
+- `provider_data_requests` (+`_items`): `responded_by` = subject; không FK `provider_id` (Phase 26).
+- Quyền `puso_app`: SELECT, INSERT, UPDATE; không DELETE/TRUNCATE.
