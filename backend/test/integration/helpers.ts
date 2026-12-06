@@ -6,7 +6,7 @@ import type { Queue } from 'bullmq'
 import type { NextFunction, Request, Response } from 'express'
 import { contract, recordCoverage, violations } from '../support/contract'
 import type { Redis } from 'ioredis'
-import { loadEnv } from '../../src/config/env'
+import { loadEnv, type Env } from '../../src/config/env'
 import { PrismaService } from '../../src/infra/prisma/prisma.service'
 import { createRedis } from '../../src/infra/redis/redis'
 import { createSmsWorker, SmsDispatcher } from '../../src/infra/sms/sms-queue'
@@ -68,6 +68,8 @@ export interface TestAppOptions {
   sms?: CapturingSmsSender
   /** Provider timeout for the in-test SMS worker. */
   smsSendTimeoutMs?: number
+  /** Environment overrides for this app instance only (e.g. fixture ingestion on). */
+  env?: Partial<Env>
 }
 
 /**
@@ -78,7 +80,7 @@ export interface TestAppOptions {
 export async function startTestApp(opts: TestAppOptions = {}): Promise<NestExpressApplication> {
   // A queue prefix per app instance: a worker from another suite can never take this app's jobs.
   const base = loadEnv()
-  const env = { ...base, QUEUE_PREFIX: `${base.QUEUE_PREFIX}-${randomUUID().slice(0, 8)}` }
+  const env = { ...base, ...opts.env, QUEUE_PREFIX: `${base.QUEUE_PREFIX}-${randomUUID().slice(0, 8)}` }
   const app = await createApp(env, { controllers: [FixtureController] })
   app.set('trust proxy', 'loopback')
   app.use(contractRecorder)

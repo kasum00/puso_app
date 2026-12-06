@@ -1056,3 +1056,23 @@ Migration `20261206000000_email_not_identifier`, `…000100_access_family`, `…
 - `access_requests`: mảng `scopes` thay vì bảng con; `status` thêm `expired`; một `pending` mỗi (requester, subject).
 - `provider_data_requests` (+`_items`): `responded_by` = subject; không FK `provider_id` (Phase 26).
 - Quyền `puso_app`: SELECT, INSERT, UPDATE; không DELETE/TRUNCATE.
+
+## Phase 22 — sai khác triển khai so với DDL thiết kế (migration `20261207000000_health_data`)
+
+Migration tiến duy nhất (không sửa migration cũ). Sai khác so với §3.5 thiết kế:
+
+| Hạng mục | Thiết kế | Thực tế |
+|---|---|---|
+| `health_measurements` | PK `(id, measured_at)`, UNIQUE `(subject, source, key, measured_at)` | PK `(id, measured_at)`, `UNIQUE (public_id, measured_at)`; **không** UNIQUE theo khóa idempotency (xem `measurement_keys`). Cột thêm: `public_id` (id công khai), `variant` (`''` nếu không có), `idempotency_key`, `updated_at`. `device_id` chưa có FK (Phase 23) |
+| `measurement_keys` | không có | PK `(subject_user_id, source, idempotency_key)` + `payload_sha256` + `measurement_public_id`; đăng ký idempotency **toàn cục** xuyên partition (BD-44) |
+| `measurement_revisions` | FK vào số đo | không FK (bảng partition); `UNIQUE (measurement_public_id, revision_no)`; `previous` jsonb |
+| `ingestion_batches` | PK `batch_id` | PK `(subject_user_id, id)`, `payload_sha256`, `result` jsonb (kết quả được phát lại nguyên văn) |
+| `measurement_rollups_hourly/daily` | khóa `(subject, metric, bucket)` | khóa thêm `variant`; daily có `local_date`, `time_zone`; cột `used_count`, `poor_count`, `manual_count`, thống kê thành phần 2 |
+| `personal_baselines` | bảng | **không tạo** — baseline tính lúc đọc (BD-48) |
+| `metric_definitions` | — | thêm `stale_after_hours`, `variant_kind` (`method|context`), `variants[]` |
+
+**Partition:** `PARTITION BY RANGE (measured_at)` theo tháng, tên `health_measurements_pYYYYMM`, partition `health_measurements_default`; migration tạo tháng −3…+3. Hàm `SECURITY DEFINER` (chỉ role app được `EXECUTE`): `ensure_health_partitions(from_month, to_month)` (tạo + chuyển dòng từ DEFAULT, biên 2000-01 … hiện tại + 24 tháng) và `health_default_partition_rows()`. Index: `health_measurements_latest_idx`, `health_measurements_list_idx` (từng phần, `WHERE deleted_at IS NULL`), `health_measurements_group_idx` (từng phần theo `reading_group_id`) — **chỉ có trong SQL** (Prisma không biểu diễn được); test migration kiểm tra sự tồn tại. CHECK: NaN bị loại; `measured_until ≥ measured_at`; nhập tay ⇒ không `device_id`, `unverified`, có `created_by`; watch/cuff ⇒ có `device_id`, `device_reported`; `provider_verified ⇔ verified_record`; huyết áp ⇔ có `value2` và tâm thu > tâm trương; biến thể HRV/glucose hợp lệ, metric khác `variant=''`.
+
+**Quyền role `puso_app`:** `health_measurements` SELECT/INSERT/UPDATE (không DELETE/TRUNCATE); `measurement_keys`, `measurement_revisions`, `ingestion_batches` SELECT/INSERT (chỉ thêm); hai bảng rollup đầy đủ CRUD (dữ liệu dẫn xuất); EXECUTE hai hàm partition. Xóa người dùng cascade qua FK; bản ghi `consent_records` chặn xóa (Phase 20, chưa đổi).
+
+**Sao lưu/khôi phục:** `pg_dump -Fc`/`pg_restore` giữ nguyên cấu trúc partition, dòng ở partition thường và DEFAULT, đăng ký khóa, rollup, index SQL-only và quyền (kiểm thử `migrations.spec`). **Lưu giữ:** chưa có chính sách (không có job xóa/detach partition) — chờ quyết định pháp lý.

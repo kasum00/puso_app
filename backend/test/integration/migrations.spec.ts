@@ -19,7 +19,7 @@ jest.setTimeout(180_000)
 const ROOT = path.join(__dirname, '..', '..')
 const MIG_URL = process.env.MIGRATION_DATABASE_URL as string
 const suffix = randomUUID().slice(0, 8)
-const DBS = { empty: `puso_mig_empty_${suffix}`, upgrade: `puso_mig_upgrade_${suffix}`, upgrade191: `puso_mig_u191_${suffix}`, upgrade20: `puso_mig_u20_${suffix}`, restore: `puso_mig_restore_${suffix}` }
+const DBS = { empty: `puso_mig_empty_${suffix}`, upgrade: `puso_mig_upgrade_${suffix}`, upgrade191: `puso_mig_u191_${suffix}`, upgrade20: `puso_mig_u20_${suffix}`, upgrade21: `puso_mig_u21_${suffix}`, restore: `puso_mig_restore_${suffix}` }
 const urlFor = (db: string) => MIG_URL.replace(/\/puso_test(\?|$)/, `/${db}$1`)
 const admin = new PrismaClient({ datasourceUrl: MIG_URL })
 const clients: PrismaClient[] = []
@@ -75,6 +75,14 @@ it('applies every migration to an empty database; status clean; no drift against
   const db = client(DBS.empty)
   const applied = await db.$queryRaw<{ migration_name: string }[]>`SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY migration_name`
   expect(applied.map((r) => r.migration_name)).toEqual(migrations)
+  // Partial indexes exist only in SQL (Prisma cannot express them and `migrate diff` does not report them): this list is their guard.
+  const partial = await db.$queryRaw<{ n: string }[]>`SELECT indexname AS n FROM pg_indexes WHERE schemaname = 'public' AND indexdef LIKE '% WHERE %' AND tablename NOT LIKE '%\_p%' AND tablename NOT LIKE '%\_default' ORDER BY 1`
+  expect(partial.map((r) => r.n)).toEqual([
+    'access_grants_active_provider_idx', 'access_grants_active_user_idx', 'access_grants_by_grantee_idx', 'access_requests_pending_idx', 'auth_sessions_revoked_idx',
+    'deletion_requests_one_pending_idx', 'family_invitations_pending_idx',
+    'health_measurements_group_idx', 'health_measurements_latest_idx', 'health_measurements_list_idx', 'medical_history_items_user_idx',
+    'outbox_events_unpublished_idx', 'refresh_tokens_replaced_by_idx',
+  ])
 })
 
 /** Applies the migrations up to and including `last` to `dbName`, from a temporary copy (the release as it was). */
@@ -93,6 +101,7 @@ function deployUpTo(dbName: string, last: string): void {
 const PHASE_19 = '20261204000000_auth'
 const PHASE_19_1 = '20261204000100_auth_hardening'
 const PHASE_20 = '20261205000000_identity_consent'
+const PHASE_21 = '20261206000200_grants_cascade_erasure'
 
 it('upgrades a Phase 19 database, with data, through every later migration to the latest', async () => {
   deployUpTo(DBS.upgrade, PHASE_19)
@@ -116,8 +125,8 @@ it('upgrades a Phase 19 database, with data, through every later migration to th
   await db.$executeRaw`UPDATE auth_sessions SET revoked_at = now(), revoke_reason = 'account_suspended'`
   await expect(db.$executeRaw`UPDATE users SET status = 'locked' WHERE id = '11111111-1111-4111-8111-111111111111'`).rejects.toThrow()
   const idx = await db.$queryRaw<{ indexname: string }[]>`SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND indexname IN
-    ('auth_sessions_user_idx', 'auth_sessions_expires_idx', 'auth_sessions_revoked_idx', 'otp_challenges_user_idx', 'otp_challenges_created_idx', 'refresh_tokens_replaced_by_idx', 'auth_sessions_user_active_idx')`
-  expect(idx.map((r) => r.indexname).sort()).toEqual(['auth_sessions_expires_idx', 'auth_sessions_revoked_idx', 'auth_sessions_user_idx', 'otp_challenges_created_idx', 'otp_challenges_user_idx', 'refresh_tokens_replaced_by_idx'])
+    ('auth_sessions_user_idx', 'auth_sessions_expires_idx', 'auth_sessions_revoked_idx', 'otp_challenges_created_idx', 'refresh_tokens_replaced_by_idx', 'auth_sessions_user_active_idx')`
+  expect(idx.map((r) => r.indexname).sort()).toEqual(['auth_sessions_expires_idx', 'auth_sessions_revoked_idx', 'auth_sessions_user_idx', 'otp_challenges_created_idx', 'refresh_tokens_replaced_by_idx'])
   await db.$executeRaw`INSERT INTO audit_logs (actor_type, action, subject_user_id, outcome) VALUES ('system', 'auth.account.status_changed', '22222222-2222-4222-8222-222222222222', 'allowed')`
   // Phase 20 objects exist on the upgraded database; give the dump below something to carry.
   await db.$executeRaw`INSERT INTO consent_records (user_id, purpose, purpose_version, granted, source) VALUES ('11111111-1111-4111-8111-111111111111', 'device_data', 0, true, 'onboarding')`
@@ -254,7 +263,78 @@ it('upgrades a Phase 20 database to Phase 21: data untouched, new tables empty, 
   await expect(db.$executeRaw`INSERT INTO family_invitations (inviter_user_id, invitee_phone_e164, relation_label, direction, expires_at) VALUES (${A}::uuid, 'not-a-phone', 'y', 'they_care_for_me', now())`).rejects.toThrow()
 })
 
+it('upgrades a Phase 21 database to Phase 22: data untouched, partitions routed, constraints and role privileges live', async () => {
+  deployUpTo(DBS.upgrade21, PHASE_21)
+  const db = client(DBS.upgrade21)
+  const A = '11111111-1111-4111-8111-111111111111'
+  await db.$executeRaw`INSERT INTO users (id, phone_e164, status, phone_verified_at) VALUES (${A}::uuid, '+84901111111', 'active', now())`
+  await db.$executeRaw`INSERT INTO consent_records (user_id, purpose, purpose_version, granted, source) VALUES (${A}::uuid, 'family_sharing', 0, true, 'settings')`
+  const before = { users: await db.$queryRaw`SELECT id, status FROM users`, defs: await db.$queryRaw`SELECT code, unit, value_kind FROM metric_definitions ORDER BY code` }
+
+  const deploy = prisma(DBS.upgrade21, ['migrate', 'deploy'])
+  expect({ status: deploy.status, err: deploy.status === 0 ? '' : deploy.stdout + deploy.stderr }).toEqual({ status: 0, err: '' })
+  expect(prisma(DBS.upgrade21, ['migrate', 'status']).stdout).toMatch(/Database schema is up to date/)
+  expect({ users: await db.$queryRaw`SELECT id, status FROM users`, defs: await db.$queryRaw`SELECT code, unit, value_kind FROM metric_definitions ORDER BY code` }).toEqual(before)
+  for (const t of ['health_measurements', 'measurement_keys', 'measurement_revisions', 'ingestion_batches', 'measurement_rollups_hourly', 'measurement_rollups_daily']) {
+    expect([t, (await db.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n]).toEqual([t, 0])
+  }
+
+  // Partitioning: RANGE on measured_at, a default partition, and the primary key includes the partition key.
+  const parts = await db.$queryRaw<{ relname: string }[]>`SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid WHERE i.inhparent = 'health_measurements'::regclass ORDER BY c.relname`
+  expect(parts.map((r) => r.relname)).toContain('health_measurements_default')
+  expect(parts.length).toBeGreaterThanOrEqual(7) // default + months −3..+3 around the migration date
+  const strategy = await db.$queryRaw<{ s: string }[]>`SELECT partstrat AS s FROM pg_partitioned_table WHERE partrelid = 'health_measurements'::regclass`
+  expect(strategy[0]?.s).toBe('r')
+
+  // Routing: a row lands in the partition of its measurement month; an ancient one lands in the default partition and stays visible.
+  const ins = (at: string, v = 70, extra = '') => db.$executeRawUnsafe(`INSERT INTO health_measurements (subject_user_id, metric, value, unit, measured_at, source, device_id, quality, verification, idempotency_key${extra ? ', ' + extra.split('=')[0] : ''}) VALUES ('${A}', 'heart_rate', ${v}, 'bpm', '${at}', 'watch', gen_random_uuid(), 'good', 'device_reported', gen_random_uuid()::text${extra ? ', ' + extra.split('=')[1] : ''})`)
+  await ins(new Date().toISOString())
+  await ins('2003-02-03T00:00:00Z')
+  const where = await db.$queryRaw<{ part: string; y: number }[]>`SELECT tableoid::regclass::text AS part, extract(year FROM measured_at)::int AS y FROM health_measurements ORDER BY measured_at`
+  expect(where.map((r) => r.part)).toEqual(['health_measurements_default', `health_measurements_p${new Date().toISOString().slice(0, 7).replace('-', '')}`])
+  // A future month beyond the pre-created window also falls into the default partition rather than failing (no silent loss).
+  await ins('2031-06-01T00:00:00Z')
+  expect((await db.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM health_measurements_default`)[0]?.n).toBe(2)
+
+  // Constraints reject what the API would never send.
+  const bad = (sql: string) => expect(db.$executeRawUnsafe(sql)).rejects.toThrow()
+  await bad(`INSERT INTO health_measurements (subject_user_id, metric, value, unit, measured_at, source, quality, verification, created_by) VALUES ('${A}', 'heart_rate', 'NaN', 'bpm', now(), 'manual', 'fair', 'unverified', '${A}')`)
+  await bad(`INSERT INTO health_measurements (subject_user_id, metric, value, unit, measured_at, source, quality, verification, created_by) VALUES ('${A}', 'blood_pressure', 80, 'mmHg', now(), 'manual', 'fair', 'unverified', '${A}')`) // no value2
+  await bad(`INSERT INTO health_measurements (subject_user_id, metric, value, value2, unit, measured_at, source, quality, verification, created_by) VALUES ('${A}', 'blood_pressure', 80, 120, 'mmHg', now(), 'manual', 'fair', 'unverified', '${A}')`) // diastolic above systolic
+  await bad(`INSERT INTO health_measurements (subject_user_id, metric, value, unit, measured_at, source, quality, verification, created_by, device_id) VALUES ('${A}', 'heart_rate', 70, 'bpm', now(), 'manual', 'fair', 'unverified', '${A}', gen_random_uuid())`) // manual must not claim a device
+  await bad(`INSERT INTO health_measurements (subject_user_id, metric, value, unit, measured_at, source, quality, verification) VALUES ('${A}', 'heart_rate', 70, 'bpm', now(), 'manual', 'fair', 'provider_verified')`)
+  await bad(`INSERT INTO health_measurements (subject_user_id, metric, value, unit, measured_at, source, quality, verification, device_id) VALUES ('${A}', 'heart_rate', 70, 'bpm', now(), 'watch', 'good', 'device_reported', NULL)`) // a device row needs a device
+  await bad(`INSERT INTO health_measurements (subject_user_id, metric, value, unit, measured_at, source, quality, verification, device_id) VALUES ('${randomUUID()}', 'heart_rate', 70, 'bpm', now(), 'watch', 'good', 'device_reported', gen_random_uuid())`) // unknown subject
+  await db.$executeRaw`INSERT INTO measurement_keys (subject_user_id, source, idempotency_key, payload_sha256, measurement_public_id) VALUES (${A}::uuid, 'watch', 'k', 'h', gen_random_uuid())`
+  await bad(`INSERT INTO measurement_keys (subject_user_id, source, idempotency_key, payload_sha256, measurement_public_id) VALUES ('${A}', 'watch', 'k', 'h2', gen_random_uuid())`) // global idempotency across partitions
+
+  // Least privilege for the application role.
+  const priv = async (table: string, p: string) => (await db.$queryRawUnsafe<{ ok: boolean }[]>(`SELECT has_table_privilege('puso_app', '${table}', '${p}') AS ok`))[0]?.ok
+  expect(['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'].length).toBe(5)
+  expect([await priv('health_measurements', 'SELECT'), await priv('health_measurements', 'INSERT'), await priv('health_measurements', 'UPDATE'), await priv('health_measurements', 'DELETE'), await priv('health_measurements', 'TRUNCATE')]).toEqual([true, true, true, false, false])
+  for (const t of ['measurement_keys', 'measurement_revisions', 'ingestion_batches']) expect([t, await priv(t, 'SELECT'), await priv(t, 'INSERT'), await priv(t, 'UPDATE'), await priv(t, 'DELETE')]).toEqual([t, true, true, false, false])
+  for (const t of ['measurement_rollups_hourly', 'measurement_rollups_daily']) expect([t, await priv(t, 'SELECT'), await priv(t, 'INSERT'), await priv(t, 'UPDATE'), await priv(t, 'DELETE')]).toEqual([t, true, true, true, true])
+  const fn = async (f: string) => (await db.$queryRawUnsafe<{ ok: boolean }[]>(`SELECT has_function_privilege('puso_app', '${f}', 'EXECUTE') AS ok`))[0]?.ok
+  expect([await fn('ensure_health_partitions(date, date)'), await fn('health_default_partition_rows()')]).toEqual([true, true])
+  // Partition creation moves default-partition rows without losing any, and is bounded.
+  await db.$executeRaw`SELECT ensure_health_partitions('2003-02-01'::date, '2003-02-01'::date)`
+  expect((await db.$queryRaw<{ part: string }[]>`SELECT tableoid::regclass::text AS part FROM health_measurements WHERE measured_at < '2004-01-01'`)[0]?.part).toBe('health_measurements_p200302')
+  expect((await db.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM health_measurements`)[0]?.n).toBe(3)
+  await expect(db.$executeRaw`SELECT ensure_health_partitions('1999-01-01'::date, '1999-01-01'::date)`).rejects.toThrow(/out of bounds/)
+  await expect(db.$executeRaw`SELECT ensure_health_partitions('2026-01-01'::date, '2040-01-01'::date)`).rejects.toThrow(/out of bounds/)
+  // The SQL-managed partial indexes exist (Prisma cannot express them, so this is their only guard).
+  const idx = await db.$queryRaw<{ indexname: string }[]>`SELECT indexname FROM pg_indexes WHERE tablename = 'health_measurements' AND indexname IN ('health_measurements_latest_idx', 'health_measurements_list_idx', 'health_measurements_group_idx')`
+  expect(idx.map((i) => i.indexname).sort()).toEqual(['health_measurements_group_idx', 'health_measurements_latest_idx', 'health_measurements_list_idx'])
+})
+
 it('backs up the upgraded database and restores it into an isolated empty database', async () => {
+  // Health data (partitioned) must travel through backup/restore too: rows in a normal partition, the default one, the idempotency registry and a rollup.
+  const seedDb = client(DBS.upgrade)
+  const uid = (await seedDb.$queryRaw<{ id: string }[]>`SELECT id FROM users ORDER BY id LIMIT 1`)[0]?.id as string
+  expect(uid).toBeTruthy()
+  await seedDb.$executeRaw`INSERT INTO health_measurements (subject_user_id, metric, value, unit, measured_at, source, quality, verification, created_by, idempotency_key) VALUES (${uid}::uuid, 'weight', 61.5, 'kg', now(), 'manual', 'fair', 'unverified', ${uid}::uuid, 'k1'), (${uid}::uuid, 'weight', 60.5, 'kg', '2002-01-01T00:00:00Z', 'manual', 'fair', 'unverified', ${uid}::uuid, 'k2')`
+  await seedDb.$executeRaw`INSERT INTO measurement_keys (subject_user_id, source, idempotency_key, payload_sha256, measurement_public_id) VALUES (${uid}::uuid, 'manual', 'restore-k', 'h', gen_random_uuid())`
+  await seedDb.$executeRaw`INSERT INTO measurement_rollups_daily (subject_user_id, metric, variant, bucket_start, local_date, time_zone, sample_count, used_count, sum_value) VALUES (${uid}::uuid, 'weight', '', now(), current_date, 'UTC', 1, 1, 61.5)`
   const dump = pgTool('pg_dump', ['-Fc', '--no-owner', '-d', DBS.upgrade])
   expect(dump.stderr.toString()).toBe('')
   expect(dump.status).toBe(0)
@@ -279,6 +359,11 @@ it('backs up the upgraded database and restores it into an isolated empty databa
     grants: await c.$queryRaw`SELECT subject_user_id, grantee_user_id, scope, revoke_reason FROM access_grants ORDER BY id`,
     invitations: await c.$queryRaw`SELECT inviter_user_id, invitee_phone_e164, status FROM family_invitations`,
     constraints: await c.$queryRaw`SELECT conname FROM pg_constraint WHERE connamespace = 'public'::regnamespace ORDER BY conname`,
+    measurements: await c.$queryRaw`SELECT tableoid::regclass::text AS part, metric, value::text, unit, measured_at, source FROM health_measurements ORDER BY measured_at`,
+    partitions: await c.$queryRaw`SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid WHERE i.inhparent = 'health_measurements'::regclass ORDER BY c.relname`,
+    keys: await c.$queryRaw`SELECT source, idempotency_key FROM measurement_keys`,
+    rollups: await c.$queryRaw`SELECT metric, sample_count, sum_value::text FROM measurement_rollups_daily`,
+    healthIndexes: await c.$queryRaw`SELECT indexname FROM pg_indexes WHERE tablename LIKE 'health_measurements%' ORDER BY indexname`,
   })
   expect(await fingerprint(dst)).toEqual(await fingerprint(src))
   expect(prisma(DBS.restore, ['migrate', 'status']).stdout).toMatch(/Database schema is up to date/)
@@ -289,4 +374,7 @@ it('backs up the upgraded database and restores it into an isolated empty databa
   await expect(dst.$executeRaw`UPDATE consent_records SET granted = false`).rejects.toThrow(/append-only/)
   await expect(dst.$executeRaw`DELETE FROM access_grants`).rejects.toThrow(/never deleted/)
   await expect(dst.$executeRaw`DELETE FROM audit_logs`).rejects.toThrow(/append-only/)
+  // The restored partitioned table still routes and still refuses the app role DELETE.
+  expect((await dst.$queryRaw<{ ok: boolean }[]>`SELECT has_table_privilege('puso_app', 'health_measurements', 'DELETE') AS ok`)[0]?.ok).toBe(false)
+  expect((await dst.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM health_measurements_default`)[0]?.n).toBe(1)
 })

@@ -1116,6 +1116,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/vitals/{metric}/series:
     get:
       tags:
@@ -1165,6 +1172,13 @@ paths:
           - hour
           - day
           default: auto
+      - name: variant
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[a-z_]{1,16}$
+        description: Phương pháp HRV (rmssd|sdnn) hoặc bối cảnh đường huyết. Bắt buộc khi khoảng thời gian chứa nhiều hơn một.
       responses:
         '200':
           description: OK
@@ -1195,7 +1209,8 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/baselines:
     get:
       tags:
@@ -1242,6 +1257,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/measurements:
     get:
       tags:
@@ -1329,6 +1351,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     post:
       tags:
       - health-data
@@ -1377,7 +1406,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /measurements/{measurementId}:
     patch:
       tags:
@@ -1438,6 +1480,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+      x-implemented: true
     delete:
       tags:
       - health-data
@@ -1481,6 +1524,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /ingest/batches:
     post:
       tags:
@@ -1515,7 +1565,7 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '413':
           description: PAYLOAD_TOO_LARGE
           content:
@@ -1523,17 +1573,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '422':
-          description: VALIDATION_FAILED
+          description: VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '429':
           description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfterIfRateLimited'
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+      x-implemented: true
   /devices:
     get:
       tags:
@@ -6940,6 +6994,7 @@ components:
     Measurement:
       type: object
       additionalProperties: false
+      description: Provenance (`source`, `verification`, `deviceId`) do server suy ra từ kênh nhập, không bao giờ do client khai.
       properties:
         id:
           type: string
@@ -6948,16 +7003,20 @@ components:
           type: string
           format: uuid
         metric:
-          $ref: '#/components/schemas/MetricCode'
-        measuredAt:
+          $ref: "#/components/schemas/MetricCode"
+        measuredAt: &a8
           type: string
           format: date-time
-        value:
+        measuredUntil:
+          anyOf:
+          - *a8
+          - type: "null"
+        value: &a9
           type: number
         value2:
           anyOf:
-          - type: number
-          - type: 'null'
+          - *a9
+          - type: "null"
         unit:
           type: string
         source:
@@ -6972,7 +7031,7 @@ components:
           anyOf:
           - type: string
             format: uuid
-          - type: 'null'
+          - type: "null"
         quality:
           type: string
           enum:
@@ -6986,17 +7045,33 @@ components:
           - unverified
           - device_reported
           - provider_verified
+        context:
+          anyOf:
+          - type: string
+          - type: "null"
+        method:
+          anyOf:
+          - type: string
+          - type: "null"
+        pulse:
+          anyOf:
+          - *a9
+          - type: "null"
+        readingGroupId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
         note:
           anyOf:
           - type: string
-          - type: 'null'
+          - type: "null"
         editable:
           type: boolean
         updatedAt:
           anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
+          - *a8
+          - type: "null"
       required:
       - id
       - memberId
@@ -7006,6 +7081,8 @@ components:
       - unit
       - source
       - quality
+      - verification
+      - editable
     MeasurementPage:
       type: object
       additionalProperties: false
@@ -7021,17 +7098,42 @@ components:
       - page
     ManualMeasurementCreate:
       type: object
-      additionalProperties: false
       properties:
         metric:
-          $ref: '#/components/schemas/MetricCode'
+          type: string
+          enum:
+          - heart_rate
+          - hrv
+          - blood_pressure
+          - spo2
+          - sleep_duration
+          - sleep_deep
+          - steps
+          - active_minutes
+          - temperature
+          - stress_index
+          - weight
+          - glucose
         measuredAt:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         value:
           type: number
         value2:
           type: number
+        pulse:
+          type: number
+        context:
+          type: string
+          enum:
+          - fasting
+          - post_meal
+          - random
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 16
         note:
           type: string
           maxLength: 200
@@ -7039,56 +7141,95 @@ components:
       - metric
       - measuredAt
       - value
+      additionalProperties: false
     ManualMeasurementPatch:
       type: object
-      additionalProperties: false
       properties:
         measuredAt:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         value:
           type: number
         value2:
           type: number
+        pulse:
+          type: number
+        context:
+          type: string
+          enum:
+          - fasting
+          - post_meal
+          - random
         note:
           anyOf:
           - type: string
             maxLength: 200
-          - type: 'null'
+          - type: "null"
         reason:
           type: string
           maxLength: 200
+      additionalProperties: false
     LatestVital:
       type: object
       additionalProperties: false
       properties:
         metric:
-          $ref: '#/components/schemas/MetricCode'
-        measuredAt:
+          $ref: "#/components/schemas/MetricCode"
+        variant:
+          anyOf:
+          - type: string
+          - type: "null"
+        measuredAt: &a3
           type: string
           format: date-time
-        value:
+        measuredUntil:
+          anyOf:
+          - *a3
+          - type: "null"
+        value: &a4
           type: number
         value2:
           anyOf:
-          - type: number
-          - type: 'null'
+          - *a4
+          - type: "null"
         unit:
           type: string
         source:
           type: string
+          enum:
+          - watch
+          - cuff
+          - manual
+          - verified_record
+          - import
+        quality:
+          type: string
+          enum:
+          - good
+          - fair
+          - poor
+          - unknown
+        verification:
+          type: string
+          enum:
+          - unverified
+          - device_reported
+          - provider_verified
         stale:
           type: boolean
         baseline:
           anyOf:
-          - $ref: '#/components/schemas/BaselineValue'
-          - type: 'null'
+          - $ref: "#/components/schemas/BaselineValue"
+          - type: "null"
       required:
       - metric
       - measuredAt
       - value
       - unit
       - source
+      - quality
+      - verification
       - stale
     LatestVitals:
       type: object
@@ -7100,40 +7241,61 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/LatestVital'
+            $ref: "#/components/schemas/LatestVital"
         lastSyncAt:
           anyOf:
           - type: string
             format: date-time
-          - type: 'null'
+          - type: "null"
       required:
       - memberId
       - items
     SeriesPoint:
       type: object
       additionalProperties: false
+      description: "Bucket rỗng có `count: 0` và thống kê null (không nội suy, không điền 0)."
       properties:
         t:
           type: string
           format: date-time
         avg:
           anyOf:
-          - type: number
-          - type: 'null'
+          - &a5
+            type: number
+          - type: "null"
         min:
           anyOf:
-          - type: number
-          - type: 'null'
+          - *a5
+          - type: "null"
         max:
           anyOf:
-          - type: number
-          - type: 'null'
+          - *a5
+          - type: "null"
         avg2:
           anyOf:
-          - type: number
-          - type: 'null'
+          - *a5
+          - type: "null"
+        sum:
+          anyOf:
+          - *a5
+          - type: "null"
+        last:
+          anyOf:
+          - *a5
+          - type: "null"
         count:
           type: integer
+        manualCount:
+          type: integer
+        poorCount:
+          type: integer
+        quality:
+          type: string
+          enum:
+          - good
+          - fair
+          - poor
+          - unknown
       required:
       - t
       - count
@@ -7145,25 +7307,29 @@ components:
           type: string
           format: uuid
         metric:
-          $ref: '#/components/schemas/MetricCode'
+          $ref: "#/components/schemas/MetricCode"
+        variant:
+          anyOf:
+          - type: string
+          - type: "null"
         resolution:
           type: string
           enum:
           - raw
           - hour
           - day
-        from:
+        from: &a6
           type: string
           format: date-time
-        to:
-          type: string
-          format: date-time
+        to: *a6
         unit:
+          type: string
+        timeZone:
           type: string
         points:
           type: array
           items:
-            $ref: '#/components/schemas/SeriesPoint'
+            $ref: "#/components/schemas/SeriesPoint"
         coverage:
           type: number
           minimum: 0
@@ -7179,19 +7345,20 @@ components:
     BaselineValue:
       type: object
       additionalProperties: false
+      description: Thống kê trên dữ liệu của chính người dùng (trung vị `median_28d_v0`). KHÔNG phải khoảng bình thường và không phải ngưỡng lâm sàng; `low`/`high` luôn null.
       properties:
         method:
           type: string
-        center:
+        center: &a2
           type: number
+        center2:
+          anyOf:
+          - *a2
+          - type: "null"
         low:
-          anyOf:
-          - type: number
-          - type: 'null'
+          type: "null"
         high:
-          anyOf:
-          - type: number
-          - type: 'null'
+          type: "null"
         sampleDays:
           type: integer
         computedAt:
@@ -7216,12 +7383,53 @@ components:
             additionalProperties: false
             properties:
               metric:
-                $ref: '#/components/schemas/MetricCode'
+                $ref: "#/components/schemas/MetricCode"
+              variant:
+                anyOf:
+                - type: string
+                - type: "null"
+              status:
+                type: string
+                enum:
+                - sufficient
+                - insufficient_data
+                - not_available
+              reason:
+                anyOf:
+                - type: string
+                  enum:
+                  - min_days_not_configured
+                - type: "null"
               baseline:
-                $ref: '#/components/schemas/BaselineValue'
+                anyOf:
+                - $ref: "#/components/schemas/BaselineValue"
+                - type: "null"
+              sampleDays:
+                type: integer
+              sampleCount:
+                type: integer
+              minDays:
+                anyOf:
+                - type: integer
+                - type: "null"
+              provisional:
+                type: boolean
+              method:
+                type: string
+              windowStart: &a7
+                type: string
+                format: date-time
+              windowEnd: *a7
             required:
             - metric
+            - status
             - baseline
+            - sampleDays
+            - sampleCount
+            - provisional
+            - method
+            - windowStart
+            - windowEnd
       required:
       - memberId
       - items
@@ -7256,30 +7464,92 @@ components:
       - value
     IngestBatch:
       type: object
-      additionalProperties: false
       properties:
         batchId:
           type: string
           format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
         deviceId:
           type: string
           format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
         firmwareVersion:
           type: string
+          maxLength: 64
         collectedFrom:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         collectedTo:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         records:
+          minItems: 1
           type: array
           items:
-            $ref: '#/components/schemas/IngestRecord'
+            type: object
+            properties:
+              clientRecordId:
+                type: string
+                minLength: 1
+                maxLength: 64
+                pattern: ^[A-Za-z0-9._:-]+$
+              metric:
+                type: string
+                enum:
+                - heart_rate
+                - hrv
+                - blood_pressure
+                - spo2
+                - sleep_duration
+                - sleep_deep
+                - steps
+                - active_minutes
+                - temperature
+                - stress_index
+                - weight
+                - glucose
+              measuredAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+              measuredUntil:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+              value:
+                type: number
+              value2:
+                type: number
+              quality:
+                type: string
+                enum:
+                - good
+                - fair
+                - poor
+                - unknown
+              method:
+                type: string
+                enum:
+                - rmssd
+                - sdnn
+              source:
+                type: string
+                enum:
+                - watch
+                - cuff
+            required:
+            - clientRecordId
+            - metric
+            - measuredAt
+            - value
+            additionalProperties: false
       required:
       - batchId
       - deviceId
       - records
+      additionalProperties: false
     IngestResult:
       type: object
       additionalProperties: false
@@ -7301,6 +7571,19 @@ components:
                 type: string
               code:
                 type: string
+                enum:
+                - OUT_OF_TECHNICAL_RANGE
+                - INVALID_VALUE
+                - UNSUPPORTED_UNIT
+                - SOURCE_NOT_ALLOWED
+                - MANUAL_NOT_ALLOWED
+                - TIMESTAMP_IN_FUTURE
+                - TIMESTAMP_TOO_OLD
+                - INTERVAL_REQUIRED
+                - INTERVAL_INVALID
+                - VARIANT_REQUIRED
+                - VARIANT_NOT_ALLOWED
+                - IDEMPOTENCY_CONFLICT
             required:
             - clientRecordId
             - code

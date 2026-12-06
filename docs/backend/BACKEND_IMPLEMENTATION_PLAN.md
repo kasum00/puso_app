@@ -87,6 +87,7 @@
 - **Tiêu chí chấp nhận:** màn 04–06e, 71 có đủ dữ liệu qua API (kiểm bằng contract test).
 - **Rủi ro:** hiệu năng rollup → đo sớm; ngưỡng TimescaleDB (BD-04).
 - **DoD:** DoD chung.
+- **Kết quả (Phase 22, cục bộ):** `PHASE_22_REPORT.md`; BD-44…BD-49; 8 operation. Khác kế hoạch: `/ingest/batches` chạy **chỉ ở chế độ fixture** vì chưa có danh tính thiết bị (BD-45); idempotency toàn cục bằng bảng `measurement_keys` (BD-44); baseline tính lúc đọc, mặc định `not_available` (BD-48); **mục tiêu "p95 series 90 ngày < 200 ms trên 50 triệu dòng" chưa được kiểm chứng** — chỉ đo trên ≈ 0,7 triệu dòng tổng hợp (series ngày 60 ngày p95 ≈ 13 ms); không tuyên bố scale (Phase 30).
 
 ## Phase 23 — Devices & Ingestion thật
 - **Mục tiêu:** ghép đôi, gán, trạng thái, firmware info.

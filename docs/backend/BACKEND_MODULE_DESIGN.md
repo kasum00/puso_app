@@ -344,3 +344,12 @@ Mỗi mục: **Trách nhiệm • Entities • Dependencies • Public interface
 - **Public:** `AccessPolicy` (`authorize`, `decide`, `effectiveAccess`, `auditRead`), `RESOURCES`/`SCOPES`. Phụ thuộc: `ConsentModule` (đồng thuận), `CoreModule` (audit, Redis, `ConsentWithdrawalHooks`). `consent` không import `access`: nó gọi hook (`common/consent`).
 - **PEP:** `health-profile` (`MemberReadsController` → `HealthProfileService.readMember`). Không có `@RequireScope`/`AccessQuery`/serializer redaction như thiết kế — PEP gọi `authorize` trực tiếp; `effectiveAccess` thay cho `visibleSubjects`. `family` được gộp vào module `access` (cùng giao dịch/khóa với grant).
 - Không triển khai: `care-tasks`, nudge.
+
+## Phase 22 — module `health-data` (đã triển khai)
+
+`backend/src/modules/health-data`: `metrics.ts` (danh mục, `MetricCatalog` đọc `metric_definitions`), `validation.ts` (`validateRecord` — kiểm tra kỹ thuật thuần), `schemas.ts` (zod strict, đồng bộ vào OpenAPI), `measurements.service.ts` (nhập tay, sửa, xóa mềm, danh sách, `RollupWriter`), `ingest.service.ts` (lô), `reads.service.ts` (latest, series, baseline), `rollup.ts` (`recomputeRollups`, `rebuildRollups`), `health-data.controller.ts` (3 controller: `members/:memberId`, `measurements`, `ingest`).
+
+- **Phụ thuộc:** `AccessPolicy` (mọi thao tác), `AuditService`, `ConsentService` (`device_data`), `OutboxService`, `RateLimiter`, `Clock`. Không phụ thuộc `devices`/`alerts` (chưa có).
+- **Quy tắc kiến trúc (có test cấu trúc):** controller không chạm DB; mọi service gọi `policy.authorize` **trước** đọc/ghi dữ liệu; không `$queryRawUnsafe`; không `DELETE` cứng trên số đo; không lấy chủ thể từ body/query/header.
+- **Worker:** handler `health.measurements.changed` → `rebuildRollups` (idempotent, ≤ 120 ngày); job `health-partitions` (hằng ngày) tạo trước partition tháng tới.
+- **Cấu hình:** `HEALTH_INGEST_FIXTURE_MODE` (mặc định `false`, từ chối ở staging/production), `HEALTH_BASELINE_MIN_DAYS` (chưa đặt).

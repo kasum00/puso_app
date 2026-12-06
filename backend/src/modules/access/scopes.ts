@@ -24,10 +24,20 @@ export type PolicyAction = 'read' | 'write'
 
 /**
  * What each protected resource needs. A resource that is not listed here is DENIED (default deny):
- * Phase 22+ modules register theirs when they ship an endpoint.
+ * later modules register theirs when they ship an endpoint.
+ *
+ * `granteeWrite` says whether a relative holding a `read_write` grant may WRITE this resource. It is
+ * `false` everywhere: no operation on another member's data is written yet (BD-11 is open), so a
+ * `read_write` grant is stored and evaluated but authorizes no write. A resource may only flip this
+ * to `true` together with an implemented, tested write path.
  */
 export const RESOURCES = {
-  health_profile: { scope: 'vitals', category: 'health_profile' },
-  medical_history: { scope: 'records', category: 'medical_history' },
-} as const satisfies Record<string, { scope: Scope; category: string }>
+  health_profile: { scope: 'vitals', category: 'health_profile', granteeWrite: false },
+  medical_history: { scope: 'records', category: 'medical_history', granteeWrite: false },
+  // Phase 22. The `vitals` scope covers measurements only: it never opens medical history or records.
+  measurement: { scope: 'vitals', category: 'measurement', granteeWrite: false },
+  vitals_latest: { scope: 'vitals', category: 'latest_values', granteeWrite: false },
+  vital_series: { scope: 'vitals', category: 'time_series', granteeWrite: false },
+  baseline: { scope: 'vitals', category: 'personal_baseline', granteeWrite: false },
+} as const satisfies Record<string, { scope: Scope; category: string; granteeWrite: boolean }>
 export type ResourceType = keyof typeof RESOURCES

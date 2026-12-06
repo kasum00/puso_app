@@ -9,9 +9,10 @@ import { PrismaService } from './infra/prisma/prisma.service'
 import { createRedis } from './infra/redis/redis'
 import { createSmsWorker } from './infra/sms/sms-queue'
 import { LogSmsSender, type SmsSender } from './infra/sms/sms-sender'
-import { JOB_AUDIT_PARTITIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, QUEUE_DOMAIN_EVENTS, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
+import { JOB_AUDIT_PARTITIONS, JOB_HEALTH_PARTITIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, QUEUE_DOMAIN_EVENTS, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
 import { EventRouter } from './worker/event-router'
-import { ensureAuditPartitions, purgeAuthSessions, purgeIdempotencyKeys, purgeOtpChallenges, purgePublishedOutbox } from './worker/maintenance'
+import { rebuildRollups } from './modules/health-data/rollup'
+import { ensureAuditPartitions, ensureHealthPartitions, healthDefaultPartitionRows, purgeAuthSessions, purgeIdempotencyKeys, purgeOtpChallenges, purgePublishedOutbox } from './worker/maintenance'
 
 /**
  * Background process (BD-01): outbox relay, domain event consumers, maintenance jobs.
@@ -27,6 +28,13 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
   const eventsQueue = new Queue<DomainEventJob>(QUEUE_DOMAIN_EVENTS, { connection, prefix, defaultJobOptions })
   const maintenanceQueue = new Queue(QUEUE_MAINTENANCE, { connection, prefix, defaultJobOptions })
 
+  // Derived data follows raw data: a value-free change event recomputes the affected buckets from the source of
+  // truth. Idempotent, so at-least-once delivery and retries cannot double count.
+  router.on('health.measurements.changed', async (job) => {
+    const { subjectId, metric, from, to } = job.data.payload as { subjectId: string; metric: string; from: string; to: string }
+    await rebuildRollups(prisma, { subjectId, metric, from: new Date(from), to: new Date(to) })
+  })
+
   const eventsWorker = new Worker<DomainEventJob>(QUEUE_DOMAIN_EVENTS, async (job) => {
     const handled = await router.dispatch(job)
     log.debug({ type: job.data.type, outboxId: job.data.outboxId, handled }, 'domain event processed')
@@ -38,6 +46,12 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
     if (job.name === JOB_PURGE_OTP) return purgeOtpChallenges(prisma)
     if (job.name === JOB_PURGE_SESSIONS) return purgeAuthSessions(prisma)
     if (job.name === JOB_AUDIT_PARTITIONS) return ensureAuditPartitions(prisma)
+    if (job.name === JOB_HEALTH_PARTITIONS) {
+      const created = await ensureHealthPartitions(prisma)
+      const stray = await healthDefaultPartitionRows(prisma) // rows in the default partition = a month had no partition when data arrived (operational signal)
+      if (stray > 0) log.warn({ stray }, 'health_measurements default partition holds rows')
+      return created
+    }
     throw new Error(`Unknown maintenance job ${job.name}`)
   }, { connection, prefix, concurrency: 1 })
 
@@ -52,6 +66,7 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
   await maintenanceQueue.upsertJobScheduler(JOB_PURGE_OUTBOX, { pattern: '15 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_OUTBOX })
   await maintenanceQueue.upsertJobScheduler(JOB_PURGE_OTP, { every: 3_600_000 }, { name: JOB_PURGE_OTP })
   await maintenanceQueue.upsertJobScheduler(JOB_PURGE_SESSIONS, { pattern: '30 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_SESSIONS })
+  await maintenanceQueue.upsertJobScheduler(JOB_HEALTH_PARTITIONS, { pattern: '10 2 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_HEALTH_PARTITIONS })
   await maintenanceQueue.upsertJobScheduler(JOB_AUDIT_PARTITIONS, { pattern: '0 2 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_AUDIT_PARTITIONS })
 
   const relay = new OutboxRelay(prisma, eventsQueue, env.OUTBOX_POLL_MS)

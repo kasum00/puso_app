@@ -3,11 +3,10 @@
 NestJS modular monolith with two processes (`api`, `worker`), PostgreSQL 16 and Redis/BullMQ.
 Design documents: [`../docs/backend/`](../docs/backend/) (start with `SYSTEM_ARCHITECTURE.md`).
 
-**Status: Phase 21 — Access control, family relationships and data sharing (local, remote CI not run). Built on Phase 20 — identity, health profile, consent and audit.** See `docs/backend/ACCESS_CONTROL.md` and `PHASE_21_REPORT.md`; the image still carries 17 unfixed HIGH/CRITICAL OS findings (production blocker). Platform layer
+**Status: Phase 22 — Health data core: partitioned measurements, manual entry, batch-ingestion interface (fixture mode only — no device connectivity), rollups, latest/series/baselines (local, remote CI not run). Built on Phase 21 — access control and family sharing.** See `docs/backend/PHASE_22_REPORT.md`, `HEALTH_DATA_ARCHITECTURE.md` §11 and `ACCESS_CONTROL.md`; the image still carries 17 unfixed HIGH/CRITICAL OS findings (production blocker). Platform layer
 (Phase 18), authentication and hardening (19/19.1), plus `PATCH /me`, health profile and self-reported medical
 history, an append-only consent ledger, `GET /me/access-log` and an account deletion *request* (records the
-request and ends access; nothing is erased yet). Only the user's own data is reachable; no `/members/*`, family
-or health-data endpoints yet. The frontend still
+request and ends access; nothing is erased yet). Phase 21 adds family sharing and `/members/{id}/*` reads; Phase 22 adds `/members/{id}/measurements|vitals|baselines` and manual entry (owner only). Device ingestion is **not** connected to any device (Phase 23). The frontend still
 runs entirely on its mock services. Phase list and status: [`../docs/backend/PHASE_REGISTRY.md`](../docs/backend/PHASE_REGISTRY.md).
 
 ## Requirements

@@ -25,7 +25,7 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 | **19.1** | **Backend Foundation and Authentication Hardening** (chèn thêm) | 🟡 | commit "Phase 19.1" (xem `git log --grep "Phase 19.1"`) | 19, audit `PHASE_16_19_AUDIT.md` |
 | 20 | Identity, Consent, Audit | 🟡 | `9c5d4f7` | 19.1 |
 | 21 | Access Control & Family | 🟡 | commit "Phase 21" (xem `git log --grep "Phase 21"`) | 20 |
-| 22 | Health Data Core | ⏳ | — | 21 |
+| 22 | Health Data Core | 🟡 | commit "Phase 22" (xem `git log --grep "Phase 22"`) | 21 |
 | 23 | Devices & Ingestion thật | ⛔ (tài liệu phần cứng, BD-14) | — | 22 + EXT |
 | 24 | Alerts, Notifications, Emergency | ⏳ (kênh SMS/push: EXT) | — | 22 (23) |
 | 25 | Medications, Records, Files | ⏳ | — | 21 |
@@ -80,8 +80,11 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 - **Chưa làm / chặn ngoài:** `care-tasks`/nudge, `provider-connections`, `resources/{kind}/{id}/owner`; thao tác ghi `read_write` (BD-11); người dùng/đọc của cơ sở y tế (Phase 26+); 17 phát hiện HIGH/CRITICAL OS của image (`PHASE_21_REPORT.md` §9 — chặn production); CI GitHub chưa chạy.
 
 ### Phase 22 — Health Data Core
-- **Phạm vi:** `health-data`: partition, nhập tay, ingest lô, rollup, latest/series/baselines.
-- **Tiêu chí chấp nhận:** màn 04–06e, 71 có dữ liệu qua API (contract test).
+- **Phạm vi (kế hoạch, giữ nguyên):** `health-data`: partition, nhập tay, ingest lô, rollup, latest/series/baselines.
+- **Tiêu chí chấp nhận (giữ nguyên):** màn 04–06e, 71 có dữ liệu qua API (contract test).
+- **Đã làm (cục bộ):** 8 operation `x-implemented` (tổng 57); migration `20261207000000_health_data` (bảng partition tháng + DEFAULT, đăng ký idempotency toàn cục, revisions, lô ingest, rollup giờ/ngày); nhập tay (tạo/đọc/sửa/xóa mềm/lịch sử); ingest lô **chỉ ở chế độ fixture** (BD-45); latest/series/rollup/baseline; `AccessPolicy` mở rộng (`granteeWrite=false`, BD-46); 10 mục mang sang từ Phase 21. Báo cáo: `PHASE_22_REPORT.md`; BD-44…BD-49; ánh xạ màn hình: `FRONTEND_API_MAPPING.md` §3.4.
+- **Đạt tiêu chí chấp nhận ở mức nào:** mỗi lời gọi `health.*` của màn 04–06e, 71 có operation đã triển khai với trao đổi 2xx và negative được kiểm chứng hợp đồng. Frontend **chưa** nối API (Phase 29).
+- **Chưa làm / chặn ngoài:** ingest từ thiết bị thật (Phase 23, BD-14); tham số lâm sàng `HEALTH_BASELINE_MIN_DAYS` (baseline mặc định `not_available`); rollup tuần/tháng; chính sách lưu giữ; thao tác ghi thay người thân (BD-11); 17 phát hiện HIGH/CRITICAL OS của image; CI GitHub chưa chạy.
 
 ### Phase 23 — Devices & Ingestion thật
 - **Phạm vi:** `devices`, pairing, assignment, status, firmware. **Chặn:** tài liệu phần cứng (DEVICE_INTEGRATION §12), BD-14.
@@ -116,11 +119,15 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 |---|---|---|
 | H-3 Module phân quyền | Phase 21 | **Đã xử lý ở Phase 21** (`AccessPolicy`, PEP đọc thành viên) |
 | 17 phát hiện HIGH/CRITICAL OS (Debian 12) trong image | Phase 31 (quyết định image nền) | Chưa có bản vá (CVE-2023-45853 `will_not_fix`); không triệt tiêu; chặn production |
-| `care-tasks`/nudge, `provider-connections`, `resources/owner`, thao tác ghi thay người thân | Sau khi BD-11 được quyết / Phase 22+ | Không giả lập; chưa có quyền ghi được duyệt |
+| `care-tasks`/nudge, `provider-connections`, `resources/owner`, thao tác ghi thay người thân | Sau khi BD-11 được quyết / Phase 24+ (care-tasks), 26+ (provider) | Không giả lập; chưa có quyền ghi được duyệt; Phase 22 chủ động chặn mọi ghi của người được cấp quyền (BD-46) |
 | Xác minh CI trên GitHub (H-1) | Khi được phép push | Không push khi chưa có ủy quyền |
 | Nhà cung cấp SMS thật | Khi có hợp đồng | BD-26; không tích hợp nhà cung cấp trả phí |
 | 20 cảnh báo moderate trong devDependencies (jest → glob/minimatch) | Phase 30 hoặc khi Jest phát hành bản vá | Chỉ ở công cụ test, không có trong image runtime |
 | Xóa dữ liệu thật sau 30 ngày, hủy yêu cầu xóa, xử lý bản sao lưu | Chờ quyết định pháp lý (câu hỏi mở 10); không sớm hơn Phase 31 | Phase 20 chỉ ghi nhận yêu cầu và ngắt truy cập (BD-33) |
 | Văn bản đồng thuận được duyệt | Khi có tài liệu pháp lý (L1) | Hiện version 0 = bản nháp, chặn khi cấp ở staging/production |
-| `CONSENT_LOCKED`, `preferredProviderId`, `weight` onboarding | Phase 23 / 26 / 22 | Cần devices, directory, health-data |
+| `CONSENT_LOCKED`, `preferredProviderId`, `weight` onboarding | Phase 23 / 26 / 29 | Cần devices, directory; `weight` số đo đã có (Phase 22) nhưng onboarding vẫn là thuộc tính hồ sơ — nối ở Phase 29 |
+| `FamilyMember.status`/`device` | Phase 23 (device), chưa có bộ phân loại cho status | Không bịa phân loại: giữ `null` |
+| Ingest thật, danh tính thiết bị, `deviceClockOffsetMs`, `DEVICE_NOT_ASSIGNED_AT_TIME` | Phase 23 | Chặn bởi tài liệu phần cứng (BD-14); Phase 22 chỉ có chế độ fixture |
+| Tham số lâm sàng của baseline (`HEALTH_BASELINE_MIN_DAYS`), ngưỡng `stale_after_hours` được duyệt | Khi clinical owner / sản phẩm quyết | Mặc định `not_available`; ngưỡng tạm thời (BD-48/49) |
+| Chính sách lưu giữ/xóa số đo, rollup tuần/tháng | Phase 31 / 29 | Không bịa thời hạn lưu giữ |
 | Thông báo cho người dùng khi phát hiện tái sử dụng refresh token (M-4) | Phase 24 | Cần module notifications; hiện có audit |

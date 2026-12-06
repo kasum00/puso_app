@@ -12,6 +12,7 @@ export const JOB_PURGE_OUTBOX = 'purge-published-outbox'
 export const JOB_PURGE_OTP = 'purge-otp-challenges'
 export const JOB_PURGE_SESSIONS = 'purge-auth-sessions'
 export const JOB_AUDIT_PARTITIONS = 'ensure-audit-partitions'
+export const JOB_HEALTH_PARTITIONS = 'ensure-health-partitions'
 
 export interface DomainEventJob {
   outboxId: string

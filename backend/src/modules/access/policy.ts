@@ -120,7 +120,7 @@ export class AccessPolicy {
   async decide(req: PolicyRequest, tx: Tx = this.prisma): Promise<Decision> {
     const deny = (reason: DenyReason, disclose: Disclosure, scope: Scope | null = null, hasRelationship = false): Decision => ({ effect: 'deny', reason, disclose, scope, hasRelationship })
     if (req.action !== 'read' && req.action !== 'write') return deny('unknown_action', 'not_found')
-    const res = (RESOURCES as Record<string, { scope: Scope } | undefined>)[req.resourceType]
+    const res = (RESOURCES as Record<string, { scope: Scope; granteeWrite: boolean } | undefined>)[req.resourceType]
     if (!res) return deny('unknown_resource', 'not_found')
     const scope = res.scope
     if (!isScope(scope)) return deny('unknown_scope', 'not_found')
@@ -131,6 +131,8 @@ export class AccessPolicy {
     const [access] = await this.effectiveAccess(req.actorId, req.subjectId, tx)
     if (!access) return deny('no_relationship', 'not_found', scope)
     if (!access.scopes.includes(scope)) return deny('no_grant', 'permission_denied', scope, true)
+    // A read_write grant never authorizes a write the resource does not explicitly support (BD-46).
+    if (req.action === 'write' && !res.granteeWrite) return deny('insufficient_level', 'permission_denied', scope, true)
     if (req.action === 'write' && access.level !== 'read_write') {
       // The level is per grant row; re-check this scope's own level before refusing.
       const rows = await tx.accessGrant.findMany({

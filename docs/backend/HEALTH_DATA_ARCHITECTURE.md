@@ -165,3 +165,55 @@ AI/risk/alerts **không** được dùng dữ liệu không rõ chất lượng 
 - Lô ≤ 500 bản ghi hoặc ≤ 1 MB; gửi tuần tự theo thời gian; tối đa 30 ngày dữ liệu tồn đọng (giới hạn chấp nhận của server).
 - Server trả kết quả từng bản ghi; app chỉ xóa bản ghi `accepted`/`duplicate`.
 - Bản web hiện tại không có hàng đợi offline cho dữ liệu sức khỏe (và không nên lưu dữ liệu sức khỏe lâu trong web storage — SECURITY_REVIEW S3). Offline mode DOCX XLVIII thuộc app native.
+
+## 11. Triển khai Phase 22 (thực tế, đã kiểm thử) và sai khác so với thiết kế trên
+
+Các mục 1–10 là **thiết kế Phase 16**; mục này ghi những gì **đã làm** (migration `20261207000000_health_data`, module `backend/src/modules/health-data`). Khi hai nơi khác nhau, mục này đúng. Báo cáo đầy đủ: [`PHASE_22_REPORT.md`](PHASE_22_REPORT.md); quyết định: BD-44…BD-49.
+
+### 11.1 Từ vựng chỉ số (theo loại giá trị)
+
+| Loại | Chỉ số | Cách lưu | Rollup ngày | Ghi chú |
+|---|---|---|---|---|
+| Vô hướng tức thời (`instant`) | `heart_rate`, `hrv`, `spo2`, `temperature`, `stress_index`, `weight`, `glucose` | `value` | min/max/avg/sum/last | HRV có biến thể phương pháp; glucose có biến thể bối cảnh |
+| Có cấu trúc (hai thành phần) | `blood_pressure` | `value`=tâm thu, `value2`=tâm trương (CHECK: có `value2` ⇔ huyết áp; tâm thu > tâm trương) | cả hai thành phần | nhịp tim đi kèm là dòng `heart_rate` riêng cùng `reading_group_id` |
+| Khoảng (phiên) | `sleep_duration`, `sleep_deep` | `measured_at`=bắt đầu, `measured_until`=kết thúc | tổng, gán cho **ngày kết thúc** | chỉ độ phân giải ngày |
+| Cộng dồn theo khoảng | `steps`, `active_minutes` | `measured_at`/`measured_until` | tổng, gán cho thời điểm bắt đầu | chỉ từ thiết bị |
+| Thuộc tính hồ sơ | chiều cao, nhóm máu, mục tiêu | **không** thuộc `health-data` (Phase 20 `health_profiles`) | — | `weight` onboarding ≠ số đo cân nặng |
+| Thống kê dẫn xuất | rollup giờ/ngày, baseline | tính từ số đo thô | — | không phải dữ liệu gốc, tính lại được |
+| Hồ sơ lâm sàng | tiền sử, hồ sơ bệnh án | `medical_history_items` (Phase 20), `records` (Phase 25) | — | scope `records` ≠ `vitals` |
+
+Nhập tay được phép: `blood_pressure, heart_rate, spo2, weight, temperature, glucose, sleep_duration` (đúng `ManualMetric` của frontend). **Không** nhập tay: `hrv`, `stress_index`, `steps`, `active_minutes`, `sleep_deep`. `weight` và `glucose` chỉ nhập tay (chưa có thiết bị). Giới hạn kỹ thuật, đơn vị và số thập phân lấy từ `metric_definitions` (xem §1; đã đối chiếu 12 dòng thực tế). Không có chỉ số thiếu trong danh mục bị "bịa": ECG, lipid… vẫn là [FUTURE].
+
+### 11.2 Sai khác so với thiết kế
+
+| Thiết kế (mục) | Thực tế | Lý do |
+|---|---|---|
+| §2: `UNIQUE (subject, source, key, measured_at)` | `measurement_keys` PK `(subject, source, key)` toàn cục + băm payload | PK/UNIQUE của bảng partition phải chứa khóa partition; khóa toàn cục an toàn hơn cho client gửi lại với `measured_at` đã đổi (BD-44) |
+| §3: phản hồi ingest `202` | `200 {batchId, accepted, duplicates, rejected[{clientRecordId, code}]}` | Kết quả được lưu và trả lại nguyên văn khi gửi lại (idempotent); lỗi theo `clientRecordId`, không theo chỉ số mảng |
+| §3: quyền theo assignment thiết bị | `403 DEVICE_NOT_ASSIGNED` mặc định; chế độ fixture chỉ cho kiểm thử (BD-45) | Chưa có `devices` (Phase 23) |
+| §4: `deviceClockOffsetMs`, `DEVICE_NOT_ASSIGNED_AT_TIME` | **Chưa làm** | Cần danh tính thiết bị (Phase 23) |
+| §4: trả `202`/gom nhiều `source` | Cùng thời điểm khác nguồn → lưu cả hai | đúng thiết kế |
+| §6: `series?range=1d…` | `series?from&to&resolution=auto|raw|hour|day&variant` | Cho phép khoảng tùy ý; giới hạn: raw ≤ 2 ngày/2.000 điểm, giờ ≤ 31 ngày, ngày ≤ 400 ngày. Frontend ánh xạ `1d→hour, 7d→hour(hoặc day), 30d/90d→day` (FRONTEND_API_MAPPING §3.4) |
+| §6: `freshness` | `stale` (boolean, theo `stale_after_hours`) + `lastSyncAt` từ lô ingest | tham số sản phẩm tạm thời (BD-49) |
+| §7: bảng `personal_baselines`, tính hằng đêm | Tính lúc đọc, không bảng; mặc định `not_available` | BD-48 |
+| §5: rollup tuần/tháng lúc truy vấn | **Chưa có** (chỉ giờ/ngày) | không có màn hình cần; thêm ở Phase 29 nếu cần |
+| §2: `quality` từ thiết bị | Ingest nhận `quality` tùy chọn của bản ghi (mặc định `unknown`: dùng được trong rollup nhưng **không** vào baseline); nhập tay luôn `fair` | thiết bị thật chưa có mã chất lượng [EXT] |
+
+### 11.3 Nguồn gốc (provenance) và chất lượng
+
+- `source` + `verification` do **kênh** quyết định: `POST /members/{id}/measurements` → `manual` + `unverified` (CHECK: manual không có `device_id`, không có `provider_verified`); `POST /ingest/batches` → `watch|cuff` + `device_reported` (CHECK: cần `device_id`). `verified_record` chỉ dành cho Phase 25 (CHECK: `provider_verified ⇔ verified_record`). Client không gửi được các trường này (schema strict).
+- Chất lượng ảnh hưởng: **latest** không lọc (số đo mới nhất vẫn trả, kèm `quality`); **series thô** trả `quality` từng điểm; **rollup** đếm `poor_count` và loại `poor` khỏi min/max/avg/sum/last; **baseline** chỉ dùng `good`/`fair`. Không suy diễn lâm sàng từ cờ chất lượng.
+
+### 11.4 Sửa và xóa số nhập tay
+
+- `PATCH /measurements/{id}`: chỉ chủ dữ liệu, chỉ `source='manual'` (dòng thiết bị/dòng nhịp tim đi kèm → `409 NOT_EDITABLE`); không đổi `metric`, `source`, `verification`; mỗi lần sửa ghi `measurement_revisions` (giá trị cũ, lý do, người sửa); rollup được tính lại cho cả bucket cũ và mới.
+- `DELETE`: xóa **mềm** (`deleted_at`), giữ bằng chứng + bản chỉnh sửa, biến mất khỏi mọi truy vấn đọc; xóa BP xóa luôn nhịp tim đi kèm. Ứng dụng không có quyền `DELETE` SQL trên bảng.
+- Đồng thời: khóa dòng `FOR UPDATE` tuần tự hóa PATCH/DELETE cùng một số đo.
+
+### 11.5 Thời gian
+
+UTC trong DB; đầu vào bắt buộc có offset; `measured_at` ≠ `ingested_at`; tương lai tối đa +5 phút; lùi tối đa 90 ngày (nhập tay) / 30 ngày (ingest); bucket ngày theo múi giờ hiện tại của người dùng, **múi giờ được lưu theo dòng rollup** (đổi múi giờ sau này không viết lại lịch sử; bucket cũ giữ múi giờ cũ cho tới khi được tính lại). Ngày DST 23/25 giờ được kiểm thử. Đến muộn/không đúng thứ tự: latest theo `measured_at`, rollup tính lại đúng bucket.
+
+### 11.6 Dữ liệu thiếu
+
+Không có dữ liệu → không có phần tử trong `latest`; series trả bucket `count=0`, thống kê `null`, kèm `coverage`; không nội suy, không số 0; baseline `insufficient_data`/`not_available` tường minh.

@@ -34,6 +34,21 @@ export async function purgeAuthSessions(prisma: PrismaService, now = new Date())
 }
 
 /** Pre-creates audit_logs partitions for the next 3 months (BD-22; function is SECURITY DEFINER). */
+/**
+ * Pre-creates health_measurements partitions from 3 months back to 3 months ahead. Rows that already sit in the
+ * default partition for a month are moved into the new partition (never lost). Returns how many were created.
+ */
+export async function ensureHealthPartitions(prisma: PrismaService): Promise<number> {
+  const [r] = await prisma.$queryRaw<{ n: number }[]>`SELECT ensure_health_partitions((date_trunc('month', now()) - interval '3 months')::date, (date_trunc('month', now()) + interval '3 months')::date) AS n`
+  return r?.n ?? 0
+}
+
+/** Rows in the default partition mean a month had no partition when data arrived: an operational signal, not an error. */
+export async function healthDefaultPartitionRows(prisma: PrismaService): Promise<number> {
+  const [r] = await prisma.$queryRaw<{ n: bigint }[]>`SELECT health_default_partition_rows() AS n`
+  return Number(r?.n ?? 0)
+}
+
 export async function ensureAuditPartitions(prisma: PrismaService): Promise<void> {
   await prisma.$executeRaw`SELECT ensure_monthly_partitions('audit_logs'::regclass, 3)`
 }

@@ -385,7 +385,7 @@ describe('isolation: IDOR / BOLA, existence leakage and field-level disclosure',
       const [r, g, u] = [strip(real), strip(ghost), strip(upper)]
       expect(r).toEqual(g)
       expect(u).toEqual(g)
-      expect(JSON.stringify(real)).not.toMatch(/Nạn nhân|172|Penicillin/)
+      expect(JSON.stringify(r)).not.toMatch(/Nạn nhân|172|Penicillin/) // `instance`/`requestId` are random hex and may contain "172": compare the stripped body
     }
     // The ally's data is reachable only through the grant, with either id spelling.
     await api.get(viewer, `/members/${ally.userId.toUpperCase()}/health-profile`).expect(200)

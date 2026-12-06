@@ -93,7 +93,7 @@ Rút `family_sharing`/`provider_sharing` → thu hồi cùng giao dịch + quy�
 
 ## 9. Sổ đăng ký lỗ hổng (Trivy, 17 phát hiện HIGH/CRITICAL)
 
-Quét image `runtime` và `migrate` (Debian 12.15). 17 dòng Trivy ứng với **8 CVE** trên các gói bên dưới; **không có** phát hiện gói Node trong image runtime. **Không** triệt tiêu phát hiện (không `.trivyignore`); **không** tuyên bố image sạch lỗ hổng. Owner: nhóm backend PUSO (người vận hành image). Mục tiêu: quyết định image nền ở Phase 31 (Operations Readiness), trước mọi triển khai production.
+Quét image `runtime` và `migrate` (Debian 12.15). 17 dòng Trivy ứng với **7 CVE phân biệt** trên các gói bên dưới (bảng liệt kê đủ 7; câu “8 CVE” trong bản đầu là **nhầm**, đã đối chiếu lại ở Phase 22 bằng quét lại image `p21` — xem `PHASE_22_REPORT.md` §3, mục 10); **không có** phát hiện gói Node trong image runtime. **Không** triệt tiêu phát hiện (không `.trivyignore`); **không** tuyên bố image sạch lỗ hổng. Owner: nhóm backend PUSO (người vận hành image). Mục tiêu: quyết định image nền ở Phase 31 (Operations Readiness), trước mọi triển khai production.
 
 | CVE | Gói / phiên bản | Mức | Có bản vá? | Phơi nhiễm runtime | Khả năng khai thác | Giảm thiểu đã áp dụng | Rủi ro còn lại | Owner | Phase mục tiêu |
 |---|---|---|---|---|---|---|---|---|---|

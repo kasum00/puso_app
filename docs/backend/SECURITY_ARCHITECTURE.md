@@ -197,3 +197,12 @@ Tiêu chuẩn tham chiếu kỹ thuật (không tuyên bố tuân thủ): OWASP 
 
 ## Phase 21 — kiểm soát truy cập (đã triển khai)
 PDP tập trung, mặc định từ chối, PostgreSQL là nguồn sự thật, không quyền trong JWT, không cache quyết định, thất bại thì từ chối (`ACCESS_CONTROL.md`; BD-39…BD-42). Đồng thuận là điều kiện cần, không phải quyền; grant không vượt đồng thuận/trạng thái tài khoản. Audit chiều đọc chéo không chứa giá trị sức khỏe, có giới hạn khuếch đại. Email chưa xác minh không là định danh (BD-37). Image: nâng cấp OS, bỏ npm/npx/corepack, bỏ setuid/setgid; **17 phát hiện HIGH/CRITICAL OS còn lại — chặn production** (`PHASE_21_REPORT.md` §9). Không tuyên bố image sạch lỗ hổng.
+
+## Phase 22 — dữ liệu sức khỏe (đã triển khai)
+
+- **Phân quyền & audit:** mọi đọc/ghi qua `AccessPolicy`; audit chỉ ghi định danh/metric/số lượng, **không** giá trị đo (có test cấu trúc); ghi từ chối bền vững kể cả khi giao dịch rollback; tần suất bị chặn (1/5 phút/(actor,subject,scope)).
+- **Nguồn gốc không tin client:** `source`, `verification`, `quality` (nhập tay), `createdBy`, `subject` do kênh/server quyết định; schema zod strict từ chối trường lạ (422). Manual không bao giờ hiển thị là thiết bị/đã xác minh (CHECK ở DB).
+- **Ingest:** không có endpoint không xác thực; không mạo danh thiết bị — chưa có danh tính thiết bị nên mặc định `403`; chế độ fixture bị `env.ts` **từ chối ở staging/production**; lô ≤ 500 bản ghi (413), rate limit 60 lô/phút/người dùng, idempotency theo lô + bản ghi, từ chối theo bản ghi **không** làm lộ giá trị.
+- **Toàn vẹn:** không `DELETE` cứng (role app không có quyền); sửa/xóa lưu `measurement_revisions`; CHECK ràng buộc NaN/BP/provenance; transaction nguyên tử cho lô; khóa tư vấn chống đua rollup.
+- **Dữ liệu dẫn xuất tin cậy được:** rollup tính lại từ số đo thô; worker idempotent; không thêm hạ tầng/cache.
+- **Chưa làm / còn lại:** chính sách lưu giữ & xóa (pháp lý); mã hóa mức cột cho dữ liệu sức khỏe (chưa quyết định); danh tính thiết bị (Phase 23); quét tải/độ bền (Phase 30).

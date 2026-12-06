@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## Unreleased — Phase 22: Health Data Core
+
+### Thêm
+- 8 operation: `POST|GET /members/{id}/measurements`, `PATCH|DELETE /measurements/{id}`, `GET /members/{id}/vitals/latest`, `GET /members/{id}/vitals/{metric}/series`, `GET /members/{id}/baselines`, `POST /ingest/batches` (tổng 57 operation `x-implemented`).
+- Migration `20261207000000_health_data`: `health_measurements` (partition tháng + DEFAULT), `measurement_keys`, `measurement_revisions`, `ingestion_batches`, `measurement_rollups_hourly|daily`; hàm `ensure_health_partitions`; cột `stale_after_hours`, `variant_kind`, `variants` cho `metric_definitions`.
+- Module `health-data`; worker: xử lý `health.measurements.changed` (tính lại rollup idempotent) + job tạo partition hằng ngày.
+- Cấu hình `HEALTH_INGEST_FIXTURE_MODE` (cấm ở staging/production), `HEALTH_BASELINE_MIN_DAYS` (chưa đặt ⇒ baseline `not_available`).
+- `docs/backend/PHASE_22_REPORT.md`, BD-44…BD-49, ánh xạ màn hình 04–06e/71 (`FRONTEND_API_MAPPING.md` §3.4).
+
+### Thay đổi
+- `AccessPolicy`: cờ `granteeWrite` (mọi tài nguyên `false`) — grant `read_write` không còn cho phép **bất kỳ** thao tác ghi nào của người được cấp quyền (BD-46). Test Phase 21 cũ khẳng định ngược lại đã được cập nhật.
+- `PHASE_21_REPORT.md` §9: sửa "8 CVE" → **7 CVE phân biệt** (17 phát hiện) sau khi quét lại image `p21`.
+- Test `access-flow` "substituting another member’s id": không còn so khớp `172` trên `requestId`/`instance` ngẫu nhiên (flake hiếm).
+
+### Chưa làm / ghi chú
+- Ingest từ thiết bị thật (Phase 23); baseline cần tham số lâm sàng; rollup tuần/tháng; chính sách lưu giữ; frontend vẫn dùng mock (Phase 29). 17 phát hiện HIGH/CRITICAL OS Debian chưa vá (chặn production). CI GitHub chưa chạy.
+
 ## Unreleased — Phase 21: Access Control, Family Relationships and Data Sharing
 
 ### Thêm

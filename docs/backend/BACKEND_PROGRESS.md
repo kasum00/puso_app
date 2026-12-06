@@ -163,3 +163,16 @@ Unit 82, integration 216 (11 suite), lint/tsc/build/prisma validate/db:status/db
 
 ### Chưa làm / giới hạn
 17 phát hiện HIGH/CRITICAL OS chưa vá (chặn production); `care-tasks`/nudge; ghi `read_write`; đọc của cơ sở y tế; CI GitHub chưa chạy; văn bản đồng thuận pháp lý; quy trình xóa tài khoản thật.
+
+## Phase 22 — Health Data Core — 🟡 Xong cục bộ, chờ review
+
+Chi tiết, ma trận truy vết, 10 kiểm tra kế thừa Phase 21, kết quả gate và đo hiệu năng: [`PHASE_22_REPORT.md`](PHASE_22_REPORT.md). Kiến trúc: [`HEALTH_DATA_ARCHITECTURE.md`](HEALTH_DATA_ARCHITECTURE.md). Quyết định: BD-44…BD-49.
+
+### Đã làm
+`health_measurements` phân vùng tháng (+ partition mặc định, job tạo partition hằng ngày), sổ idempotency toàn cục, nhập tay CRUD + lịch sử (xóa mềm), ingest lô (chỉ fixture, mặc định `DEVICE_NOT_ASSIGNED`), provenance/chất lượng, rollup giờ/ngày tính lại từ dữ liệu thô, latest/series/baselines (`median_28d_v0`, không ngưỡng chẩn đoán), tích hợp `AccessPolicy` + audit, 8 operation OpenAPI mới (tổng 57).
+
+### Đã kiểm chứng (chạy thật)
+Unit 110, integration 295 (15 suite), lint/tsc/build/prisma validate/db:status/db:immutable/db:drift xanh, frontend 142/142, `npm audit --omit=dev` 0 lỗ hổng, Gitleaks sạch, Trivy `--ignore-unfixed` 0; hiệu năng trên ~0,7 triệu dòng tổng hợp (không suy diễn lên 50 triệu).
+
+### Chưa làm / giới hạn
+`npm audit` đầy đủ còn 20 moderate (devDependencies); 7 CVE OS không có bản vá; mục tiêu p95 ở 50M dòng chưa kiểm chứng; không kết nối thiết bị thật; CI GitHub chưa chạy. Phase 23 (thiết bị) chưa bắt đầu.

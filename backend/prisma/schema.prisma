@@ -16,19 +16,25 @@ datasource db {
 
 /// Reference catalog of health metrics. Technical limits only — never clinical thresholds.
 model MetricDefinition {
-  code           String   @id
-  displayName    String   @map("display_name")
-  unit           String
-  valueKind      String   @map("value_kind")
-  hasValue2      Boolean  @default(false) @map("has_value2")
-  manualAllowed  Boolean  @map("manual_allowed")
-  allowedSources String[] @map("allowed_sources")
-  techMin        Decimal  @map("tech_min") @db.Decimal
-  techMax        Decimal  @map("tech_max") @db.Decimal
-  tech2Min       Decimal? @map("tech2_min") @db.Decimal
-  tech2Max       Decimal? @map("tech2_max") @db.Decimal
-  decimals       Int      @db.SmallInt
-  rollup         String
+  code            String                    @id
+  displayName     String                    @map("display_name")
+  unit            String
+  valueKind       String                    @map("value_kind")
+  hasValue2       Boolean                   @default(false) @map("has_value2")
+  manualAllowed   Boolean                   @map("manual_allowed")
+  allowedSources  String[]                  @map("allowed_sources")
+  techMin         Decimal                   @map("tech_min") @db.Decimal
+  techMax         Decimal                   @map("tech_max") @db.Decimal
+  tech2Min        Decimal?                  @map("tech2_min") @db.Decimal
+  tech2Max        Decimal?                  @map("tech2_max") @db.Decimal
+  decimals        Int                       @db.SmallInt
+  rollup          String
+  staleAfterHours Int                       @default(24) @map("stale_after_hours")
+  variantKind     String?                   @map("variant_kind")
+  variants        String[]                  @default([])
+  measurements    HealthMeasurement[]
+  hourly          MeasurementRollupHourly[]
+  daily           MeasurementRollupDaily[]
 
   @@map("metric_definitions")
 }
@@ -80,20 +86,20 @@ model OutboxEvent {
 // ---------------------------------------------------------------------------
 
 model User {
-  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  phoneE164            String                @unique @map("phone_e164")
+  id                   String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phoneE164            String                    @unique @map("phone_e164")
   /// Unverified contact attribute — never an identifier (BD-37); not unique.
   email                String?
   /// argon2id. Read/written only by the auth module.
-  passwordHash         String?               @map("password_hash")
-  phoneVerifiedAt      DateTime?             @map("phone_verified_at") @db.Timestamptz(6)
-  status               String                @default("pending_verification")
-  platformRole         String                @default("user") @map("platform_role")
-  timeZone             String                @default("Asia/Ho_Chi_Minh") @map("time_zone")
-  locale               String                @default("vi-VN")
-  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  deletionRequestedAt  DateTime?             @map("deletion_requested_at") @db.Timestamptz(6)
-  deletedAt            DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  passwordHash         String?                   @map("password_hash")
+  phoneVerifiedAt      DateTime?                 @map("phone_verified_at") @db.Timestamptz(6)
+  status               String                    @default("pending_verification")
+  platformRole         String                    @default("user") @map("platform_role")
+  timeZone             String                    @default("Asia/Ho_Chi_Minh") @map("time_zone")
+  locale               String                    @default("vi-VN")
+  createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletionRequestedAt  DateTime?                 @map("deletion_requested_at") @db.Timestamptz(6)
+  deletedAt            DateTime?                 @map("deleted_at") @db.Timestamptz(6)
   profile              UserProfile?
   healthProfile        HealthProfile?
   medicalHistory       MedicalHistoryItem[]
@@ -101,19 +107,27 @@ model User {
   deletionRequests     DeletionRequest[]
   otpChallenges        OtpChallenge[]
   sessions             AuthSession[]
-  careAsViewer         CareRelationship[]    @relation("CareViewer")
-  careAsSubject        CareRelationship[]    @relation("CareSubject")
-  careRemoved          CareRelationship[]    @relation("CareRemover")
-  invitesSent          FamilyInvitation[]    @relation("InviteInviter")
-  invitesAccepted      FamilyInvitation[]    @relation("InviteAcceptor")
-  grantsAsSubject      AccessGrant[]         @relation("GrantSubject")
-  grantsAsGrantee      AccessGrant[]         @relation("GrantGrantee")
-  grantsGranted        AccessGrant[]         @relation("GrantGranter")
-  grantsRevoked        AccessGrant[]         @relation("GrantRevoker")
-  requestsMade         AccessRequest[]       @relation("ReqRequester")
-  requestsReceived     AccessRequest[]       @relation("ReqSubject")
-  dataRequests         ProviderDataRequest[] @relation("PdrSubject")
-  dataRequestsAnswered ProviderDataRequest[] @relation("PdrResponder")
+  careAsViewer         CareRelationship[]        @relation("CareViewer")
+  careAsSubject        CareRelationship[]        @relation("CareSubject")
+  careRemoved          CareRelationship[]        @relation("CareRemover")
+  invitesSent          FamilyInvitation[]        @relation("InviteInviter")
+  invitesAccepted      FamilyInvitation[]        @relation("InviteAcceptor")
+  grantsAsSubject      AccessGrant[]             @relation("GrantSubject")
+  grantsAsGrantee      AccessGrant[]             @relation("GrantGrantee")
+  grantsGranted        AccessGrant[]             @relation("GrantGranter")
+  grantsRevoked        AccessGrant[]             @relation("GrantRevoker")
+  requestsMade         AccessRequest[]           @relation("ReqRequester")
+  requestsReceived     AccessRequest[]           @relation("ReqSubject")
+  dataRequests         ProviderDataRequest[]     @relation("PdrSubject")
+  dataRequestsAnswered ProviderDataRequest[]     @relation("PdrResponder")
+  measurements         HealthMeasurement[]       @relation("MeasSubject")
+  measurementsCreated  HealthMeasurement[]       @relation("MeasCreator")
+  measurementKeys      MeasurementKey[]
+  measurementRevisions MeasurementRevision[]     @relation("RevSubject")
+  measurementRevised   MeasurementRevision[]     @relation("RevChanger")
+  ingestionBatches     IngestionBatch[]
+  rollupsHourly        MeasurementRollupHourly[]
+  rollupsDaily         MeasurementRollupDaily[]
 
   @@map("users")
 }
@@ -402,4 +416,144 @@ model ProviderDataRequestItem {
 
   @@id([requestId, itemCode])
   @@map("provider_data_request_items")
+}
+
+/// Phase 22. Partitioned by month of measured_at (SQL-managed). Partial indexes and CHECKs live only in SQL.
+model HealthMeasurement {
+  id             BigInt           @default(autoincrement())
+  publicId       String           @default(dbgenerated("gen_random_uuid()")) @map("public_id") @db.Uuid
+  subjectUserId  String           @map("subject_user_id") @db.Uuid
+  metric         String
+  variant        String           @default("")
+  value          Decimal          @db.Decimal(10, 3)
+  value2         Decimal?         @db.Decimal(10, 3)
+  unit           String
+  measuredAt     DateTime         @map("measured_at") @db.Timestamptz(6)
+  measuredUntil  DateTime?        @map("measured_until") @db.Timestamptz(6)
+  ingestedAt     DateTime         @default(dbgenerated("clock_timestamp()")) @map("ingested_at") @db.Timestamptz(6)
+  source         String
+  deviceId       String?          @map("device_id") @db.Uuid
+  quality        String           @default("unknown")
+  verification   String           @default("unverified")
+  readingGroupId String?          @map("reading_group_id") @db.Uuid
+  context        String?
+  note           String?
+  idempotencyKey String           @map("idempotency_key")
+  batchId        String?          @map("batch_id") @db.Uuid
+  createdBy      String?          @map("created_by") @db.Uuid
+  updatedAt      DateTime?        @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  metadata       Json             @default("{}")
+  subject        User             @relation("MeasSubject", fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  creator        User?            @relation("MeasCreator", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  metricDef      MetricDefinition @relation(fields: [metric], references: [code], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id, measuredAt])
+  @@unique([publicId, measuredAt])
+  @@map("health_measurements")
+}
+
+/// Global idempotency registry for measurement source keys (a partitioned UNIQUE cannot be global).
+model MeasurementKey {
+  subjectUserId       String   @map("subject_user_id") @db.Uuid
+  source              String
+  idempotencyKey      String   @map("idempotency_key")
+  payloadSha256       String   @map("payload_sha256")
+  measurementPublicId String   @map("measurement_public_id") @db.Uuid
+  createdAt           DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  subject             User     @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([subjectUserId, source, idempotencyKey])
+  @@map("measurement_keys")
+}
+
+model MeasurementRevision {
+  id                  BigInt   @id @default(autoincrement())
+  measurementPublicId String   @map("measurement_public_id") @db.Uuid
+  subjectUserId       String   @map("subject_user_id") @db.Uuid
+  revisionNo          Int      @map("revision_no")
+  changeType          String   @map("change_type")
+  previous            Json
+  reason              String?
+  changedBy           String   @map("changed_by") @db.Uuid
+  changedAt           DateTime @default(dbgenerated("clock_timestamp()")) @map("changed_at") @db.Timestamptz(6)
+  subject             User     @relation("RevSubject", fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  changer             User     @relation("RevChanger", fields: [changedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([measurementPublicId, revisionNo])
+  @@map("measurement_revisions")
+}
+
+model IngestionBatch {
+  subjectUserId   String    @map("subject_user_id") @db.Uuid
+  id              String    @db.Uuid
+  deviceId        String?   @map("device_id") @db.Uuid
+  receivedAt      DateTime  @default(dbgenerated("clock_timestamp()")) @map("received_at") @db.Timestamptz(6)
+  recordCount     Int       @map("record_count")
+  acceptedCount   Int       @map("accepted_count")
+  duplicateCount  Int       @map("duplicate_count")
+  rejectedCount   Int       @map("rejected_count")
+  firstMeasuredAt DateTime? @map("first_measured_at") @db.Timestamptz(6)
+  lastMeasuredAt  DateTime? @map("last_measured_at") @db.Timestamptz(6)
+  payloadSha256   String    @map("payload_sha256")
+  result          Json
+  subject         User      @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([subjectUserId, id])
+  @@map("ingestion_batches")
+}
+
+model MeasurementRollupHourly {
+  subjectUserId String           @map("subject_user_id") @db.Uuid
+  metric        String
+  variant       String           @default("")
+  bucketStart   DateTime         @map("bucket_start") @db.Timestamptz(6)
+  sampleCount   Int              @map("sample_count")
+  usedCount     Int              @map("used_count")
+  minValue      Decimal?         @map("min_value") @db.Decimal(12, 3)
+  maxValue      Decimal?         @map("max_value") @db.Decimal(12, 3)
+  avgValue      Decimal?         @map("avg_value") @db.Decimal(12, 3)
+  sumValue      Decimal?         @map("sum_value") @db.Decimal(14, 3)
+  lastValue     Decimal?         @map("last_value") @db.Decimal(12, 3)
+  minValue2     Decimal?         @map("min_value2") @db.Decimal(12, 3)
+  maxValue2     Decimal?         @map("max_value2") @db.Decimal(12, 3)
+  avgValue2     Decimal?         @map("avg_value2") @db.Decimal(12, 3)
+  lastValue2    Decimal?         @map("last_value2") @db.Decimal(12, 3)
+  manualCount   Int              @default(0) @map("manual_count")
+  poorCount     Int              @default(0) @map("poor_count")
+  computedAt    DateTime         @default(dbgenerated("clock_timestamp()")) @map("computed_at") @db.Timestamptz(6)
+  subject       User             @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  metricDef     MetricDefinition @relation(fields: [metric], references: [code], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([subjectUserId, metric, variant, bucketStart])
+  @@map("measurement_rollups_hourly")
+}
+
+model MeasurementRollupDaily {
+  subjectUserId String           @map("subject_user_id") @db.Uuid
+  metric        String
+  variant       String           @default("")
+  bucketStart   DateTime         @map("bucket_start") @db.Timestamptz(6)
+  localDate     DateTime         @map("local_date") @db.Date
+  timeZone      String           @map("time_zone")
+  sampleCount   Int              @map("sample_count")
+  usedCount     Int              @map("used_count")
+  minValue      Decimal?         @map("min_value") @db.Decimal(12, 3)
+  maxValue      Decimal?         @map("max_value") @db.Decimal(12, 3)
+  avgValue      Decimal?         @map("avg_value") @db.Decimal(12, 3)
+  sumValue      Decimal?         @map("sum_value") @db.Decimal(14, 3)
+  lastValue     Decimal?         @map("last_value") @db.Decimal(12, 3)
+  minValue2     Decimal?         @map("min_value2") @db.Decimal(12, 3)
+  maxValue2     Decimal?         @map("max_value2") @db.Decimal(12, 3)
+  avgValue2     Decimal?         @map("avg_value2") @db.Decimal(12, 3)
+  lastValue2    Decimal?         @map("last_value2") @db.Decimal(12, 3)
+  manualCount   Int              @default(0) @map("manual_count")
+  poorCount     Int              @default(0) @map("poor_count")
+  computedAt    DateTime         @default(dbgenerated("clock_timestamp()")) @map("computed_at") @db.Timestamptz(6)
+  subject       User             @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  metricDef     MetricDefinition @relation(fields: [metric], references: [code], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([subjectUserId, metric, variant, localDate])
+  @@index([subjectUserId, metric, variant, bucketStart], map: "measurement_rollups_daily_bucket_idx")
+  @@map("measurement_rollups_daily")
 }

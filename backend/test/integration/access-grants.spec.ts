@@ -306,7 +306,8 @@ describe('grants, presets and the policy decision', () => {
     expect(await policy.decide({ actorId: other.userId, subjectId: subject.userId, action: 'read', resourceType: 'health_profile' })).toMatchObject({ effect: 'deny', reason: 'no_relationship', disclose: 'not_found' })
     expect(await policy.decide({ actorId: subject.userId, subjectId: subject.userId, action: 'read', resourceType: 'medical_history' })).toMatchObject({ effect: 'allow', basis: 'self' })
     await api.put(subject, `/me/grants/users/${viewer.userId}`, { scopes: ['vitals'], level: 'read_write' }).expect(200)
-    expect(await policy.decide({ ...base, action: 'write', resourceType: 'health_profile' })).toMatchObject({ effect: 'allow', level: 'read_write' })
+    // BD-46: a read_write grant records the level, but no resource lets a grantee write (no approved family-write flow yet).
+    expect(await policy.decide({ ...base, action: 'write', resourceType: 'health_profile' })).toMatchObject({ effect: 'deny' })
     expect((await api.get(viewer, `/members/${subject.userId}/access`).expect(200)).body.level).toBe('read_write')
   })
 

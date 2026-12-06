@@ -43,6 +43,12 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 | BD-41 | `AccessPolicy` đọc PostgreSQL mỗi lần, không cache, không quyền trong JWT; từ chối có quan hệ → 403 + audit giới hạn tần suất; người lạ → 404 không audit | Đã áp dụng (Phase 21) |
 | BD-42 | Gỡ quan hệ: một giao dịch hủy yêu cầu, thu hồi grant, đánh dấu `removed` (trạng thái cuối) | Đã áp dụng (Phase 21) |
 | BD-43 | Yêu cầu dữ liệu từ cơ sở y tế: chỉ ghi nhận/trả lời/cấp grant `provider`; không có API tạo, không có người đọc, không có trạng thái "đã giao" | Đã áp dụng (Phase 21) |
+| BD-44 | Bảng `health_measurements` partition theo tháng trên `measured_at` (có partition DEFAULT); tính duy nhất idempotency nằm ở bảng đăng ký toàn cục `measurement_keys` (PK của bảng partition buộc chứa khóa partition) | Đã áp dụng (Phase 22) |
+| BD-45 | Ingest lô là **giao diện nhập**, không phải kết nối thiết bị: không có `devices` (Phase 23) nên chỉ chạy khi `HEALTH_INGEST_FIXTURE_MODE=true` (bị từ chối ở staging/production); mặc định 403 `DEVICE_NOT_ASSIGNED`; chủ thể luôn là người gọi | Đã áp dụng (Phase 22) |
+| BD-46 | Không tài nguyên nào cho phép người được cấp quyền **ghi** (`granteeWrite=false` cho mọi tài nguyên); grant `read_write` chỉ ghi nhận mức, chưa mở thao tác ghi nào (BD-11 vẫn mở) | Đã áp dụng (Phase 22) |
+| BD-47 | Rollup là dữ liệu dẫn xuất, **tính lại từ số đo thô** (xóa + chèn) trong cùng giao dịch ghi, khóa tư vấn theo (subject, metric); chất lượng `poor` được đếm nhưng không vào thống kê | Đã áp dụng (Phase 22) |
+| BD-48 | Baseline tính **lúc đọc** (trung vị 28 ngày, chỉ `good`/`fair`), không lưu bảng; số ngày tối thiểu là tham số lâm sàng chưa được duyệt → mặc định `not_available` | Đã áp dụng (Phase 22) |
+| BD-49 | Biến thể (phương pháp HRV, bối cảnh đường huyết), đơn vị cố định, thời gian UTC + ngày địa phương, ngưỡng "cũ" (`stale_after_hours`) là tham số sản phẩm tạm thời, không lâm sàng | Đã áp dụng (Phase 22) |
 
 ---
 
@@ -243,6 +249,42 @@ Trạng thái: **Đề xuất** = chờ review kiến trúc; **Mở** = cần ng
 ## BD-43 — Yêu cầu dữ liệu từ cơ sở y tế (Phase 21)
 - `provider_data_requests` là yêu cầu *được xem* hạng mục dữ liệu trong `window_days`, **không** phải xuất, sửa hay xóa dữ liệu (đó là việc khác). Không bịa hạn pháp lý. Chỉ có liệt kê và trả lời (`approve|partial|decline`, `@Idempotent`); đồng ý tạo grant `provider` đúng scope/hạn và `metric_filter`, cần `provider_sharing`. **Không có API tạo** (seed/admin) và **không có người dùng/endpoint đọc của cơ sở y tế**, nên không có dữ liệu nào được gửi — trạng thái chỉ `pending|approved|partially_approved|declined|expired`, không có "đã giao". `provider_id` chưa có FK (Phase 26).
 - `DELETE` trên `access_grants` bị trigger chặn trực tiếp nhưng cho phép khi là hệ quả xóa người dùng (`pg_trigger_depth() > 1`, migration `20261206000200`). Lưu ý: `consent_records` chặn xóa người dùng đã có đồng thuận (Phase 20) — quy trình xóa thật vẫn là câu hỏi mở 10.
+
+## BD-44 — Partition và idempotency toàn cục (Phase 22)
+- `health_measurements` partition `RANGE (measured_at)` theo tháng, PK `(id, measured_at)`, `UNIQUE (public_id, measured_at)`. Migration tạo sẵn tháng −3…+3 và partition `DEFAULT` (không bao giờ mất dòng: dữ liệu ngoài dải rơi vào DEFAULT, worker hằng ngày tạo trước tháng tới và **cảnh báo** nếu DEFAULT có dòng; `ensure_health_partitions` chuyển dòng từ DEFAULT sang partition mới, có chặn biên 2000-01…+24 tháng).
+- Ràng buộc duy nhất trên bảng partition phải chứa khóa partition ⇒ không thể có `UNIQUE (subject, source, key)` xuyên partition. Giải pháp: bảng `measurement_keys` PK `(subject_user_id, source, idempotency_key)` (+ băm payload). Ghi khóa trước (`ON CONFLICT DO NOTHING`), dòng đo chỉ chèn khi thắng khóa → cùng khóa + cùng payload = trùng, cùng khóa + payload khác = `IDEMPOTENCY_CONFLICT`. Không trùng chỉ vì **giá trị** bằng nhau.
+- `measurement_revisions` không có FK vào bảng partition (tương thích TimescaleDB về sau); `device_id` chưa có FK tới `devices` (Phase 23).
+- Sửa `measured_at` sang tháng khác: PostgreSQL chuyển dòng giữa các partition (đã kiểm thử).
+- Role ứng dụng: `SELECT/INSERT/UPDATE` trên `health_measurements`, **không** `DELETE`/`TRUNCATE` (xóa là mềm, `deleted_at`).
+- Không dùng TimescaleDB (BD-04 giữ nguyên); không đặt thời hạn lưu giữ (chưa có quyết định pháp lý) — không có job xóa/detach partition.
+
+## BD-45 — Ingest lô chỉ ở chế độ fixture (Phase 22)
+- Chưa có thiết bị thật, chưa có `devices`/assignment (Phase 23, BD-14), nên **không ai chứng minh được mình sở hữu thiết bị**. Cho người dùng tự khai `deviceId`/`source` ở môi trường thật = giả mạo nguồn thiết bị.
+- Do đó `POST /ingest/batches`: mặc định `403 DEVICE_NOT_ASSIGNED`; chỉ khi `HEALTH_INGEST_FIXTURE_MODE=true` (mặc định `false`; `env.ts` **từ chối khởi động** ở staging/production nếu bật) thì nhận lô để kiểm thử hợp đồng/hiệu năng. Vẫn cần JWT + consent `device_data`; không có endpoint không xác thực; không có tham số chủ thể (dữ liệu luôn của người gọi).
+- Nguồn (`watch|cuff`) và `verification='device_reported'` do **kênh** quyết định, không do client: client không gửi được `verification`, `manual`, `verified_record` (schema strict, 422).
+- Ngữ nghĩa: lô ≤ 500 bản ghi (413 nếu quá), **chấp nhận theo từng bản ghi** (bản ghi sai báo trong `rejected[{clientRecordId, code}]`, không chặn bản ghi khác), toàn bộ phần chấp nhận + khóa + bản ghi lô + rollup + outbox commit **nguyên tử**; gửi lại cùng `batchId` + cùng payload → trả kết quả đã lưu; cùng `batchId` khác payload → 422 `IDEMPOTENCY_KEY_REUSED`; khóa bản ghi `deviceId:clientRecordId`.
+- Khi Phase 23 có danh tính thiết bị: thay kiểm tra fixture bằng assignment hiệu lực tại `measuredAt`; không đổi hợp đồng.
+
+## BD-46 — Không ghi dữ liệu sức khỏe thay người khác (Phase 22)
+- `RESOURCES` có cờ `granteeWrite`; mọi tài nguyên = `false`. `AccessPolicy.decide` từ chối `action='write'` của người **không phải chủ dữ liệu** trước khi xét mức grant (`insufficient_level`), nên `read_write` không mở được thao tác ghi nào chưa được duyệt (carry-over #8). Người có quan hệ nhưng bị từ chối → 403 + audit (giới hạn tần suất); người lạ → 404.
+- Mở ghi thay người thân cần quyết định BD-11 + thêm tài nguyên có `granteeWrite=true` + test; không làm ở Phase 22.
+
+## BD-47 — Ngữ nghĩa rollup (Phase 22)
+- Bucket giờ = giờ UTC; bucket ngày = **ngày địa phương** theo `users.time_zone` (`AT TIME ZONE`, an toàn DST: ngày 23/25 giờ), múi giờ lưu theo dòng. Giấc ngủ gán cho ngày **kết thúc**; `interval_sum` gán cho thời điểm bắt đầu khoảng.
+- Mỗi lần ghi/sửa/xóa: xóa rồi tạo lại các bucket bị ảnh hưởng **từ số đo thô** (không cộng dồn) ⇒ thử lại/đồng thời/đến muộn/sửa/xóa không đếm đôi. Khóa tư vấn `rollup:{subject}:{metric}` tuần tự hóa người ghi; sự kiện outbox `health.measurements.changed` (không giá trị) cho worker tính lại idempotent (≤ 120 ngày/lần).
+- Bucket không có dữ liệu **không có dòng** (series trả `count=0`, thống kê `null`; không nội suy, không số 0). `used_count` = số dòng `quality<>'poor'`; `poor_count` đếm riêng; `manual_count` để UI đánh dấu điểm nhập tay. Thống kê (`min/max/avg/sum/last`) chỉ trên dòng "dùng được".
+- Chất lượng chỉ là siêu dữ liệu kỹ thuật: không suy ra kết luận lâm sàng từ cờ chất lượng.
+
+## BD-48 — Baseline (Phase 22)
+- Theo `HEALTH_DATA_ARCHITECTURE` §7, mã `median_28d_v0`, trạng thái `provisional`: trung vị các số đo `good`/`fair` trong 28 ngày gần nhất theo (metric, biến thể); chỉ cho `heart_rate, hrv, blood_pressure, spo2, temperature, stress_index` (không cho cộng dồn/giấc ngủ/cân nặng/đường huyết — chưa có định nghĩa được duyệt).
+- **Số ngày tối thiểu** để đủ dữ liệu là quyết định của clinical owner → tham số `HEALTH_BASELINE_MIN_DAYS` **chưa đặt** ⇒ mọi baseline `status='not_available'`, `reason='min_days_not_configured'`; đặt tham số ⇒ `insufficient_data` (< số ngày) hoặc `sufficient`. `low/high` luôn `null`: baseline **không phải khoảng bình thường**, không chẩn đoán.
+- Tính lúc đọc (không bảng `personal_baselines`): đơn giản, luôn khớp dữ liệu hiện tại, không cần job đêm; đổi lại mỗi lần gọi quét ≤ 28 ngày số đo thô của người đó (đo ở §Hiệu năng của `PHASE_22_REPORT.md`: ≈ 65 ms với 40 nghìn dòng/chỉ số) — cần bảng/rollup nếu quy mô tăng (Phase 30).
+
+## BD-49 — Biến thể, đơn vị, thời gian, ngưỡng cũ (Phase 22)
+- Mỗi metric có **một** đơn vị; đơn vị lạ → 422 `UNSUPPORTED_UNIT`, không quy đổi (mg/dL không được nhận). HRV bắt buộc `method` (`rmssd|sdnn`), đường huyết giữ `context` (`fasting|post_meal|random|unspecified`); series/latest **không trộn** biến thể (nhiều biến thể trong khoảng ⇒ phải chọn `?variant=`).
+- Thời gian: lưu UTC (`timestamptz`); input phải có offset RFC 3339; `measured_at` (thời điểm đo) khác `ingested_at` (server); cho phép lệch đồng hồ tương lai 5 phút; lùi 90 ngày (nhập tay, bằng frontend) / 30 ngày (ingest).
+- `stale_after_hours` (24 h; cân nặng và đường huyết 168 h) là **tham số hiển thị** tạm thời, không phải ngưỡng lâm sàng; cần sản phẩm xác nhận.
+- Giới hạn kỹ thuật = giới hạn vật lý trong `metric_definitions` (không phải khoảng khỏe mạnh): giá trị "bất thường nhưng có thể đo được" vẫn được lưu.
 
 ## Câu hỏi mở cần chủ sản phẩm / chuyên gia trả lời
 1. BD-11 phạm vi ghi thay người thân.

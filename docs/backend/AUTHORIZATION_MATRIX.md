@@ -212,3 +212,23 @@ sequenceDiagram
 ## Phase 21 — đã triển khai (ghi chú sai khác)
 - Hàm quyết định ở trên được triển khai bởi `AccessPolicy` (`ACCESS_CONTROL.md` §3). Sai khác: **không có quan hệ active ⇒ 404 kể cả khi còn dòng grant** (grant không thay thế quan hệ); body 403 không có `reason` (BD-41); chủ thể `suspended`/`deletion_pending` ⇒ 404; người đọc không `active` ⇒ 401.
 - Đã có test ma trận cho `GET /members/{id}/health-profile|medical-history` (self / có grant / thiếu scope / không quan hệ / grant hết hạn / đã thu hồi / đồng thuận rút / tài khoản bị khóa). Các endpoint dữ liệu của Phase 22+ phải thêm dòng vào `RESOURCES` và vào ma trận test.
+
+## Phase 22 — dữ liệu sức khỏe (đã triển khai)
+
+Tất cả đều đi qua `AccessPolicy.authorize` (một giao dịch với truy vấn dữ liệu; quyết định đọc PostgreSQL mỗi lần, không cache, không quyền trong JWT).
+
+| Endpoint | resourceType | Scope | Chủ dữ liệu | Có quan hệ + grant `vitals` đúng hiệu lực + đồng thuận `family_sharing` | Có quan hệ, thiếu scope / hết hạn / thu hồi / rút đồng thuận | Người lạ / chủ thể không hoạt động | Provider |
+|---|---|---|---|---|---|---|---|
+| `GET …/vitals/latest` | `vitals_latest` | `vitals` | ✅ | ✅ (audit đọc) | 403 `PERMISSION_DENIED{memberId,scope}` + audit từ chối (1/5 phút) | 404 | ❌ chưa có đường định danh |
+| `GET …/vitals/{metric}/series` | `vital_series` | `vitals` | ✅ | ✅ | 403 | 404 | ❌ |
+| `GET …/baselines` | `baseline` | `vitals` | ✅ | ✅ | 403 | 404 | ❌ |
+| `GET …/measurements` | `measurement` | `vitals` | ✅ | ✅ | 403 | 404 | ❌ |
+| `POST …/measurements` | `measurement` (write) | `vitals` | ✅ (chỉ cho chính mình) | ❌ **403** (kể cả grant `read_write`, BD-46) | 403 | 404 | ❌ |
+| `PATCH|DELETE /measurements/{id}` | `measurement` (write) | `vitals` | ✅ chỉ dòng `manual` của mình | ❌ 403 | 403 | 404 (không phân biệt "không tồn tại") | ❌ |
+| `POST /ingest/batches` | `measurement` (write) | `vitals` | ✅ cho chính mình + consent `device_data` + chế độ fixture | không áp dụng (không có tham số chủ thể) | — | — | ❌ |
+
+- Scope `vitals` **không** mở `records`/hồ sơ; scope `records` **không** mở `vitals` (test hai chiều). `read_write` chỉ ghi nhận mức, **không** mở thao tác ghi nào (`RESOURCES[*].granteeWrite=false`; unit test).
+- Grant `provider` được lưu nhưng không được đánh giá (`effectiveAccess` bỏ qua): không có danh tính/đường chính sách cho cơ sở y tế (Phase 26+). Có test chèn trực tiếp một grant `provider` và xác nhận không mở được dữ liệu.
+- Tài khoản `suspended`/`deletion_pending` của người đọc → 401; của chủ thể → 404 (BD-41). Rút đồng thuận `family_sharing` thu hồi grant cùng giao dịch; cấp lại không làm sống lại grant (BD-40).
+- **Thu hồi khi truy vấn đang chạy:** quyết định lấy một lần ở đầu request trong cùng giao dịch READ COMMITTED; request đang chạy hoàn tất với trạng thái đó (mili-giây); mọi request bắt đầu sau commit thu hồi bị từ chối. Truy vấn đọc của health-data bị chặn bởi giới hạn khoảng/điểm nên không kéo dài.
+- **Audit:** đọc chéo → `data.{resource}.read` (không giá trị); từ chối → `data.{resource}.denied` ghi **ngoài** giao dịch của request (không mất khi giao dịch rollback; có test); ghi dữ liệu → `health.measurement.created|updated|deleted`, `health.ingest.batch` (chỉ metric/số lượng, không giá trị); người dùng xem được trong `GET /me/access-log`.

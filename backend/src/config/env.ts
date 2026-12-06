@@ -54,7 +54,18 @@ const EnvSchema = z.object({
   /** SMS delivery attempts per message (worker) and the first retry delay (exponential backoff). */
   SMS_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(3),
   SMS_RETRY_BACKOFF_MS: z.coerce.number().int().min(10).max(60_000).default(2000),
+  /**
+   * Phase 22. Real device identity is Phase 23. Until then the batch-ingest endpoint is an isolated test
+   * mechanism: it answers DEVICE_NOT_ASSIGNED unless this is true, and it can never be true in
+   * staging/production (see superRefine).
+   */
+  HEALTH_INGEST_FIXTURE_MODE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  /** Minimum distinct days with data before a personal baseline is `sufficient`. Unset = the clinical owner has not set it (BD-48): baselines report `not_available`. */
+  HEALTH_BASELINE_MIN_DAYS: z.string().regex(/^\d{1,2}$/).optional().transform((v) => (v === undefined ? undefined : Number(v))).pipe(z.number().int().min(1).max(28).optional()),
 }).superRefine((env, ctx) => {
+  if (env.HEALTH_INGEST_FIXTURE_MODE && (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production')) {
+    ctx.addIssue({ code: 'custom', path: ['HEALTH_INGEST_FIXTURE_MODE'], message: 'fixture ingestion has no device authentication and is allowed only in development/test' })
+  }
   if (env.SMS_PROVIDER === 'log' && (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production')) {
     ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'the log adapter delivers nothing and is allowed only in development/test; no real SMS provider is integrated yet' })
   }

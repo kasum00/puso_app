@@ -924,3 +924,23 @@ erDiagram
   provider_data_requests ||--o{ provider_data_request_items : "items"
   care_relationships ||..o{ access_grants : "quan hệ active là điều kiện (không FK)"
 ```
+
+## Phase 22 — quan hệ đã triển khai (health-data)
+
+```mermaid
+erDiagram
+  users ||--o{ health_measurements : "subject_user_id (CASCADE)"
+  metric_definitions ||--o{ health_measurements : "metric"
+  users ||--o{ measurement_keys : "subject_user_id"
+  users ||--o{ measurement_revisions : "subject_user_id"
+  users ||--o{ ingestion_batches : "subject_user_id"
+  users ||--o{ measurement_rollups_hourly : "subject_user_id"
+  users ||--o{ measurement_rollups_daily : "subject_user_id"
+  metric_definitions ||--o{ measurement_rollups_hourly : "metric"
+  metric_definitions ||--o{ measurement_rollups_daily : "metric"
+  health_measurements }o..o{ measurement_keys : "public_id ↔ measurement_public_id (không FK: bảng partition)"
+  health_measurements }o..o{ measurement_revisions : "public_id (không FK)"
+  health_measurements }o..o{ ingestion_batches : "batch_id (không FK)"
+```
+
+Ghi chú: nét đứt = tham chiếu logic không có FK vì `health_measurements` là bảng partition (PK chứa `measured_at`). `device_id` chưa có FK tới `devices` (Phase 23). `personal_baselines` **không** được tạo (BD-48).

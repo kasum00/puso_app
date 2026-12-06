@@ -414,3 +414,20 @@ Ký hiệu: **Auth** `public` = không cần token (có rate limit), `user` = ac
 - Thêm `DELETE /family/invitations/{id}` và `POST /access-requests/{id}/cancel`; bỏ body của `…/accept` (BD-38); `Me.emailVerified` luôn `false`; `AccessRequest.status` thêm `expired`; `DataRequest.windowDays`; `Problem.purpose` (403 `CONSENT_REQUIRED`).
 - Lỗi theo RFC 9457: 404 đồng nhất cho người lạ; 403 `PERMISSION_DENIED{memberId, scope}`; 410 cho lời mời/yêu cầu hết hạn; 409 cho chuyển trạng thái không hợp lệ/trùng; 429 có `Retry-After`. `POST /family/invitations` và `POST /data-requests/{id}/respond` dùng `Idempotency-Key`.
 - Nguồn sự thật hợp đồng: `openapi.yaml` (đồng bộ từ zod bằng `npm run openapi:sync`).
+
+## Phase 22 — ghi chú triển khai (8 operation `x-implemented`, tổng 57)
+
+| Operation | Thành công | Lỗi đặc thù |
+|---|---|---|
+| `POST /members/{memberId}/measurements` | 201 `Measurement`; **`Idempotency-Key` bắt buộc** | 422 `VALIDATION_FAILED`/`OUT_OF_TECHNICAL_RANGE` (`errors[{path,message=code}]`), 403/404 theo AccessPolicy, 422 `IDEMPOTENCY_KEY_REUSED` (cùng khóa, nội dung khác), 409 `IDEMPOTENCY_IN_PROGRESS` (cùng khóa đang xử lý) |
+| `GET /members/{memberId}/measurements` | 200 phân trang con trỏ (`limit` ≤ 100, mới nhất trước) | 422 con trỏ/khoảng sai |
+| `PATCH /measurements/{id}` | 200 | 409 `NOT_EDITABLE` (dòng thiết bị / nhịp tim đi kèm), 404 (không phải của bạn / không tồn tại — không phân biệt) |
+| `DELETE /measurements/{id}` | 204 (xóa mềm) | như trên |
+| `GET /members/{memberId}/vitals/latest[?metrics=a,b]` | 200 `{memberId, items[], lastSyncAt}` — chỉ các metric/biến thể **có dữ liệu** | 422 metric lạ |
+| `GET /members/{memberId}/vitals/{metric}/series?from&to&resolution&variant` | 200 `{points[{t,avg,min,max,avg2,sum,last,count,manualCount,poorCount,quality?}], coverage, unit, timeZone, variant, resolution}` | 422 `RANGE_TOO_LARGE`, độ phân giải không hỗ trợ (giấc ngủ chỉ `day`), biến thể mơ hồ/không hợp lệ |
+| `GET /members/{memberId}/baselines` | 200 `{items[{metric, variant, status, reason, baseline|null, sampleDays, sampleCount, minDays, provisional, method, windowStart, windowEnd}]}` | — |
+| `POST /ingest/batches` | 200 `{batchId, accepted, duplicates, rejected[{clientRecordId, code}]}` (`Retry-After` ở 429) | 403 `DEVICE_NOT_ASSIGNED` (mặc định)/`CONSENT_REQUIRED`, 413 > 500 bản ghi, 422 `IDEMPOTENCY_KEY_REUSED` (cùng `batchId` khác nội dung), 429 |
+
+Mã `code` theo bản ghi (ingest) và theo trường (nhập tay): `OUT_OF_TECHNICAL_RANGE, INVALID_VALUE, UNSUPPORTED_UNIT, SOURCE_NOT_ALLOWED, MANUAL_NOT_ALLOWED, TIMESTAMP_IN_FUTURE, TIMESTAMP_TOO_OLD, INTERVAL_REQUIRED, INTERVAL_INVALID, VARIANT_REQUIRED, VARIANT_NOT_ALLOWED, IDEMPOTENCY_CONFLICT`. Phản hồi từ chối **không chứa giá trị đo**. Chủ thể luôn lấy từ path (`me` hoặc id đã được `AccessPolicy` cho phép) — body không có `userId`/`subject`/`source`/`verification` (schema strict, 422).
+
+Trạng thái giao diện: *đang tải/trống/thiếu/cũ/bị từ chối/validation* ánh xạ ở `FRONTEND_API_MAPPING.md` §3.4.

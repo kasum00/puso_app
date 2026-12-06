@@ -368,3 +368,57 @@ Mỗi bước: bật `httpServices` cho nhóm đó, chạy lại bộ test hiệ
 - **Audit:** `GET /me/access-log` hiển thị mỗi lần người khác đọc dữ liệu của bạn (`data.<tài nguyên>.read`, kèm `scope`) và lần bị từ chối khi họ **có quan hệ**.
 - **Đọc thành viên:** `GET /members/{id}/health-profile|medical-history` (scope `vitals` / `records`). `FamilyMember.status`/`device` là `null` tới Phase 22/23 — frontend không được hiển thị số liệu giả.
 - **Chưa giải quyết (không bịa):** frontend thu **năm sinh** (02c), API lưu **ngày sinh đầy đủ** — vẫn chênh lệch, xem §3.2; Phase 21 không thêm ngày sinh giả.
+
+## 3.4 Ánh xạ dữ liệu sức khỏe — màn 04, 05, 06–06e, 71 (Phase 22, đã có API; frontend **vẫn dùng mock** tới Phase 29)
+
+> Frontend không được sửa ở Phase 22 và **không** được tuyên bố đã nối API. Bảng này là hợp đồng đã kiểm thử phía backend (`health-reads`, `health-measurements`, `health-access` spec) để Phase 29 nối vào. Màn 04–06e, 71 "có dữ liệu qua API" nghĩa là: mọi lời gọi `health.*` của các màn này có một operation OpenAPI **đã triển khai và có trao đổi 2xx + negative được kiểm chứng hợp đồng**.
+
+### Màn hình → operation
+
+| Màn | Lời gọi frontend hôm nay | Operation backend | Ghi chú dữ liệu |
+|---|---|---|---|
+| 04 Trang chủ | `health.getLatest(memberId)` | `GET /members/{id}/vitals/latest` | Ba chỉ số nổi bật lấy từ `items[]`; nếu thiếu → hiển thị "thiếu dữ liệu". (`ai.getInsight`, `family.listTasks`… ngoài phạm vi 22) |
+| 05 Sức khỏe | `getLatest`, `getSeries`, `listManual` | `…/vitals/latest`, `…/vitals/{metric}/series`, `…/measurements` | `baselines` tùy chọn |
+| 06 Huyết áp | `getLatest`, `getSeries('bloodPressure')`, `listManual('bloodPressure')` | `latest`, `series` (`avg`=tâm thu, `avg2`=tâm trương), `measurements?metric=blood_pressure` | cả hai thành phần ở mọi bucket |
+| 06a Nhịp tim | như trên với `heartRate` | `metric=heart_rate` | |
+| 06b HRV | `hrv` (chỉ thiết bị) | `metric=hrv` | **phải chọn `?variant=rmssd|sdnn`** nếu cả hai có trong khoảng (422 nếu không); không nhập tay |
+| 06c SpO₂ | `spo2` | `metric=spo2` | |
+| 06d Giấc ngủ | `sleep` | `metric=sleep_duration` (tổng/đêm), `sleep_deep` | chỉ `resolution=day`; ngày = ngày thức dậy |
+| 06e Vận động | `activity` | `metric=steps` (và `active_minutes`) | chỉ từ thiết bị; tổng theo ngày/giờ |
+| 71 Nhập tay | `addManual/updateManual/deleteManual/listManual` | `POST /members/{id}/measurements` (`Idempotency-Key`), `PATCH|DELETE /measurements/{id}`, `GET …/measurements` | chỉ cho chính mình; người thân (kể cả `read_write`) → 403 (BD-46, xem C3) |
+| `ScreenGate` (mọi màn) | `access.*` | `GET /members/{id}/access` (Phase 21) | quyết định hiển thị cổng quyền |
+
+### Ánh xạ tên và dạng dữ liệu
+
+| Frontend | API | Lưu ý |
+|---|---|---|
+| `MetricKey` `heartRate,bloodPressure,sleep,activity,stress` | `heart_rate, blood_pressure, sleep_duration, steps, stress_index` | bảng chuyển nằm ở lớp service khi nối (Phase 29) |
+| `ManualMetric` (7 giá trị) | `blood_pressure, heart_rate, spo2, weight, temperature, glucose, sleep_duration` | khớp danh mục "nhập tay được phép" |
+| `Range` `1d|7d|30d|90d` | `from/to` + `resolution`: `1d→hour`, `7d→hour` (hoặc `day`), `30d|90d→day` | giờ ≤ 31 ngày, ngày ≤ 400 ngày; `raw` ≤ 2 ngày |
+| `MetricPoint.label` | `t` (ISO UTC) | nhãn do client định dạng theo múi giờ người dùng (`timeZone` trong phản hồi) |
+| `MetricPoint.source='manual'` (điểm rỗng) | `manualCount > 0` | điểm gộp có cả nhập tay và thiết bị: dùng `manualCount` vs `count` |
+| `ManualMeasurement.measuredAt` `YYYY-MM-DDTHH:mm` (giờ địa phương, **không offset**) | `measuredAt` RFC 3339 **có offset** | client phải đổi theo múi giờ người dùng (API từ chối thời gian không offset) |
+| `ManualMeasurement.pulse` | `pulse` (tạo dòng `heart_rate` đi kèm cùng `readingGroupId`) | |
+| `ManualMeasurement.context` đường huyết | `context` (`fasting|post_meal|random`) | |
+| `LatestVitals` (đối tượng phẳng, `freshnessMin`) | `items[]` theo (metric, variant) + `stale` + `lastSyncAt` | `freshnessMin` = `now − measuredAt`/`lastSyncAt` tính ở client; **chỉ metric có dữ liệu mới có phần tử** |
+| Khoảng giá trị `MANUAL_METRICS` | `metric_definitions` (cùng số, đã đối chiếu) | API là hàng rào kỹ thuật; ghi chú tham khảo (`referenceNote`) vẫn ở client, **không** là phán quyết |
+| Baseline seed `119/76` | `GET …/baselines` → `status`+`baseline|null` | mặc định `not_available` (chưa có tham số lâm sàng); UI dùng trạng thái `insufficientData` |
+
+### Trạng thái giao diện → phản hồi API
+
+| Trạng thái | Phản hồi | Ghi chú |
+|---|---|---|
+| Đang tải | (client) | |
+| Trống (chưa có số đo) | `latest.items=[]`; series `coverage=0`, mọi `count=0`; `measurements.items=[]` | không bao giờ là số 0 |
+| Thiếu một phần | bucket `count=0`, thống kê `null` | UI vẽ khoảng trống |
+| Cũ (`outdatedData`) | `items[].stale=true` | ngưỡng tạm thời theo metric (BD-49) |
+| Chưa đủ dữ liệu cho baseline | `status:'insufficient_data'|'not_available'` | |
+| Chưa kết nối thiết bị | `lastSyncAt=null` + không có `items` thiết bị | `devices` là Phase 23 |
+| Bị từ chối | 403 `PERMISSION_DENIED{memberId,scope}` → màn "Không có quyền"; 404 → thành viên không còn hiển thị | |
+| Lỗi nhập liệu | 422 `errors[{path,message=code}]` (`OUT_OF_TECHNICAL_RANGE`, `TIMESTAMP_IN_FUTURE`…) | map `path` → trường form |
+| Sửa/xóa dòng thiết bị | 409 `NOT_EDITABLE` | |
+
+### Chênh lệch đã biết (không tự bịa)
+
+- **Năm sinh vs ngày sinh đầy đủ (02c / hồ sơ):** frontend nhập **năm** sinh, API `PATCH /me` nhận **ngày** sinh đầy đủ. **Chưa giải quyết**; không bịa ngày sinh. Cần quyết định sản phẩm (đổi form hoặc lưu `birth_year`). Phase 22 không đổi.
+- `LatestVitals` phẳng ≠ `items[]` (bảng trên); `Range` ≠ `from/to` — lớp service ở Phase 29 chuyển đổi, không đổi hợp đồng backend.

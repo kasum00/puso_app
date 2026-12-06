@@ -22,6 +22,7 @@ import { HealthController } from './modules/health/health.controller'
 import { UsersModule } from './modules/users'
 import { AuditReadModule } from './modules/audit'
 import { ConsentModule } from './modules/consent'
+import { HealthDataModule } from './modules/health-data'
 import { HealthProfileModule } from './modules/health-profile'
 import { AccessModule } from './modules/access'
 
@@ -68,7 +69,7 @@ export class AppModule {
   static forRoot(env: Env, extra: AppExtras = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule, HealthProfileModule, ConsentModule, AuditReadModule, AccessModule],
+      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule, HealthProfileModule, ConsentModule, AuditReadModule, AccessModule, HealthDataModule],
       controllers: [HealthController, ...(extra.controllers ?? [])],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },

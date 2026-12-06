@@ -108,3 +108,18 @@
 | Chiếm lời mời bằng cách đăng ký số | Phải là chủ số **đã xác thực**; TTL 7 ngày | Số điện thoại tái cấp trong 7 ngày (BD-38) |
 | Chiếm email chưa xác minh | Email không còn là định danh (BD-37) | Chưa có xác minh email |
 | Lỗ hổng OS trong image | Nâng cấp, gỡ công cụ, uid 1000, bỏ setuid | 17 phát hiện chưa vá (chặn production) |
+
+## Phase 22 — mối đe dọa đã xử lý / còn lại (health-data)
+
+| Mối đe dọa | Biện pháp | Còn lại |
+|---|---|---|
+| IDOR/BOLA qua `{memberId}`, `{measurementId}` | `authorize` trước mọi đọc/ghi; id số đo của người khác → 404 không phân biệt; truy vấn ràng buộc chủ thể đã được phép | — |
+| Ghi dữ liệu thay người khác (kể cả grant `read_write`) | `granteeWrite=false`, test 403 + không thay đổi dòng nào | Mở ghi thay người thân cần BD-11 |
+| Giả mạo nguồn thiết bị / "đã xác minh" | Nguồn do kênh quyết định, schema strict, CHECK DB; ingest tắt mặc định, cấm ở staging/production | Danh tính thiết bị thật: Phase 23 |
+| Phát lại/gửi trùng/đua | `Idempotency-Key`, `measurement_keys` toàn cục, `ingestion_batches`, khóa tư vấn, test đồng thời | — |
+| Làm sai số liệu tổng hợp (đếm đôi, mất dữ liệu đến muộn) | Rollup tính lại từ số đo thô; so sánh với phép tính độc lập | — |
+| Giá trị độc (NaN/Infinity/đơn vị lạ/BP phi lý/thời gian tương lai) | `validateRecord` + CHECK DB; từ chối không lưu | — |
+| Khuếch đại/DoS qua truy vấn lớn | Giới hạn khoảng/độ phân giải/điểm, lô 500, rate limit, `LIMIT` | Tải thật: Phase 30 |
+| Rò rỉ giá trị qua audit/log/lỗi | Audit và phản hồi từ chối không chứa giá trị (test) | Log hạ tầng chưa kiểm toán đầy đủ |
+| Mất dữ liệu do thiếu partition | Partition DEFAULT + job hằng ngày + hàm chuyển dòng | Cần cảnh báo vận hành khi DEFAULT có dòng (Phase 31) |
+| Lưu giữ vô thời hạn dữ liệu sức khỏe | — | **Chưa có chính sách lưu giữ/xóa (pháp lý, câu hỏi mở 10)** |
