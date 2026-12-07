@@ -117,3 +117,19 @@ Phase 25 **chưa bắt đầu**; chờ review.
 ## 15. Dọn dẹp
 
 Đã xóa mọi tệp `.scratch_*`; `PUSO_PHASE_22_REVIEW.zip` không được commit; không push.
+
+---
+
+## Phụ lục rà soát Phase 25 (thêm sau; nội dung báo cáo ở trên giữ nguyên như lúc viết)
+
+> Phụ lục này **không sửa** các nhận định lịch sử ở trên; nó ghi lại kết quả rà soát lại của Phase 25.
+
+**BD-57 — 10 quyết định MVP đã được chủ dự án duyệt, đối chiếu từng điểm với code và test** (bảng đầy đủ: `BACKEND_DECISIONS.md`, phụ lục BD-57): #1, #3, #9 đúng như báo cáo; #2, #4, #5, #10 đúng ở code nhưng **thiếu test riêng — đã thêm** (`emergency-sos.spec`, khối BD-57); **#6, #7, #8 sai khác so với quyết định đã duyệt và đã sửa**: cửa sổ đọc 24 giờ là hằng số ⇒ `EMERGENCY_READ_WINDOW_HOURS`; hạn lưu giữ 180/30 ngày là hằng số và job xóa **bật vô điều kiện** ⇒ cấu hình được và **tắt mặc định** (`PURGE_NOTIFICATIONS_ENABLED`, `PURGE_EMERGENCY_LOCATIONS_ENABLED`). Báo cáo gốc ở §trên mô tả hai job xóa như đang chạy; từ Phase 25 chúng không chạy cho tới khi operator bật có chủ đích.
+
+**Mang sang:**
+- Test thứ tự ưu tiên hàng đợi: bổ sung phép kiểm **tất định** (relay chạy tay, hàng đợi ghi lại) — thứ tự xuất bản là khẳng định chính xác, không phụ thuộc đồng hồ; bài đo độ trễ cũ giữ nguyên chỉ như phép đo.
+- Sửa lỗi timestamp tất định của Phase 24 được giữ nguyên.
+- **Lỗi OTP nhạy tải: không chắc chắn.** Từng thấy một test OTP thất bại khi máy tải nặng; chưa tái hiện và chưa xác định nguyên nhân gốc. Các lần chạy xanh sau đó **không** chứng minh đã sửa. Không thêm retry hay nới dung sai.
+- `migrations.spec` afterAll `DROP DATABASE … FORCE` từng báo permission denied một lần (thoáng qua, chưa giải thích; chạy lại xanh).
+- Hiệu năng/độ tin cậy: chuyển Phase 30. Cảnh báo vận hành hàng đợi chậm: chuyển Phase 31.
+- Giới hạn SOS giữ nguyên: không SMS/push thật, `dispatchStatus` hằng `not_supported`, không điều phối cấp cứu.

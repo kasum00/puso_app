@@ -95,3 +95,34 @@ it('the stats endpoint serves counts and ages only (no payload, no identifier) o
   expect(Object.keys(JSON.parse(text)).sort()).toEqual(['at', 'outbox', 'queues'])
   expect(text).not.toMatch(/payload|userId|subjectId|eventId/)
 })
+
+/**
+ * DETERMINISTIC counterpart of the timing test above (Phase 25 review of Phase 24): no clock, no worker race. The relay is driven
+ * by hand with recording queues, so the order in which rows are published is an exact assertion, not a measured latency.
+ */
+it('relay order is exact: an emergency row inserted after a backlog is published in the FIRST pass, ahead of every ordinary row, and the rest keep insertion order', async () => {
+  await worker.relay.stop() // the worker's own relay must not compete for these rows
+  try {
+    await migrator.$executeRaw`DELETE FROM outbox_events WHERE published_at IS NULL`
+    const ids: Record<string, string> = {}
+    await prisma.$transaction(async (tx) => { for (let i = 0; i < 12; i++) await outbox.add(tx, 'test.order.event', { n: i }) })
+    await prisma.$transaction(async (tx) => { await outbox.add(tx, 'emergency.synthetic.probe', { n: 99 }) })
+    await prisma.$transaction(async (tx) => { await outbox.add(tx, 'emergency.synthetic.second', { n: 100 }) })
+    const calls: { queue: 'ordinary' | 'emergency'; type: string; n: number; jobId: string }[] = []
+    const recorder = (queue: 'ordinary' | 'emergency') => ({ add: async (type: string, data: { payload: { n: number } }, opts: { jobId: string }) => { calls.push({ queue, type, n: data.payload.n, jobId: opts.jobId }); return undefined } }) as never
+    const { OutboxRelay } = await import('../../src/common/outbox/outbox.relay')
+    const relay = new OutboxRelay(prisma, recorder('ordinary'), 1000, 5, recorder('emergency'))
+    expect(await relay.drainOnce()).toBe(5)
+    // pass 1 (batch of 5): both emergency rows first (insertion order), then the three OLDEST ordinary rows
+    expect(calls.map((c) => `${c.queue}:${c.n}`)).toEqual(['emergency:99', 'emergency:100', 'ordinary:0', 'ordinary:1', 'ordinary:2'])
+    expect(await relay.drainOnce()).toBe(5)
+    expect(calls.slice(5).map((c) => c.n)).toEqual([3, 4, 5, 6, 7]) // ordinary rows keep their insertion order
+    expect(await relay.drainOnce()).toBe(4)
+    expect(calls.slice(10).map((c) => c.n)).toEqual([8, 9, 10, 11])
+    expect(await relay.drainOnce()).toBe(0) // nothing is published twice
+    expect(new Set(calls.map((c) => c.jobId)).size).toBe(calls.length) // one stable job id per row: a re-publication would be de-duplicated by the queue
+    void ids
+  } finally {
+    worker.relay.start()
+  }
+})

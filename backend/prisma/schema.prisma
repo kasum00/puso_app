@@ -139,6 +139,10 @@ model User {
   emergencyTimelineTarget EmergencyTimelineEntry[]  @relation("EmTlTarget")
   emergencyRecipients     EmergencyRecipient[]
   emergencyContacts       EmergencyContact[]        @relation("EmContactOwner")
+  medications             Medication[]
+  doseEvents              DoseEvent[]
+  fileObjects             FileObject[]
+  healthRecords           HealthRecord[]
   emergencyContactOf      EmergencyContact[]        @relation("EmContactLinked")
 
   @@map("users")
@@ -763,4 +767,144 @@ model EmergencyContact {
 
   @@unique([userId, priority], map: "emergency_contacts_priority_uq")
   @@map("emergency_contacts")
+}
+
+// ===== Phase 25: medications, records, files (migration 20261209000000_medications_records_files) =====
+// CHECKs (state/prefix/clean-needs-scan), the partial index and the append-only grants live in the SQL migration only.
+model Medication {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectUserId   String               @map("subject_user_id") @db.Uuid
+  name            String
+  doseText        String?              @map("dose_text")
+  instructions    String?
+  source          String               @default("user_entered")
+  active          Boolean              @default(true)
+  startedOn       DateTime?            @map("started_on") @db.Date
+  endedOn         DateTime?            @map("ended_on") @db.Date
+  discontinuedAt  DateTime?            @map("discontinued_at") @db.Timestamptz(6)
+  timeZone        String               @map("time_zone")
+  revision        Int                  @default(1)
+  createdBy       String               @map("created_by") @db.Uuid
+  createdAt       DateTime             @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime             @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  subject         User                 @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  schedules       MedicationSchedule[]
+  doseEvents      DoseEvent[]
+  revisions       MedicationRevision[]
+
+  @@index([subjectUserId, createdAt(sort: Desc), id(sort: Desc)], map: "medications_subject_idx")
+  @@map("medications")
+}
+
+model MedicationSchedule {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  medicationId   String      @map("medication_id") @db.Uuid
+  timeOfDay      DateTime    @map("time_of_day") @db.Time(0)
+  daysOfWeek     Int[]       @default([1, 2, 3, 4, 5, 6, 7]) @map("days_of_week") @db.SmallInt
+  effectiveFrom  DateTime    @map("effective_from") @db.Timestamptz(6)
+  effectiveUntil DateTime?   @map("effective_until") @db.Timestamptz(6)
+  createdAt      DateTime    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  medication     Medication  @relation(fields: [medicationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  doseEvents     DoseEvent[]
+
+  @@index([medicationId, effectiveFrom], map: "medication_schedules_med_idx")
+  @@map("medication_schedules")
+}
+
+model DoseEvent {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  medicationId  String              @map("medication_id") @db.Uuid
+  scheduleId    String?             @map("schedule_id") @db.Uuid
+  subjectUserId String              @map("subject_user_id") @db.Uuid
+  scheduledFor  DateTime            @map("scheduled_for") @db.Timestamptz(6)
+  localDate     DateTime            @map("local_date") @db.Date
+  status        String              @default("scheduled")
+  recordedAt    DateTime?           @map("recorded_at") @db.Timestamptz(6)
+  recordedBy    String?             @map("recorded_by") @db.Uuid
+  takenAt       DateTime?           @map("taken_at") @db.Timestamptz(6)
+  remindedAt    DateTime?           @map("reminded_at") @db.Timestamptz(6)
+  revision      Int                 @default(1)
+  createdAt     DateTime            @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  medication    Medication          @relation(fields: [medicationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  schedule      MedicationSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  subject       User                @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  history       DoseEventRevision[]
+
+  @@unique([medicationId, scheduledFor], map: "dose_events_occurrence_uq")
+  @@index([subjectUserId, scheduledFor(sort: Desc)], map: "dose_events_subject_idx")
+  @@map("dose_events")
+}
+
+model DoseEventRevision {
+  id          BigInt    @id @default(autoincrement())
+  doseEventId String    @map("dose_event_id") @db.Uuid
+  at          DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  fromStatus  String    @map("from_status")
+  toStatus    String    @map("to_status")
+  actorKind   String    @map("actor_kind")
+  actorUserId String?   @map("actor_user_id") @db.Uuid
+  takenAt     DateTime? @map("taken_at") @db.Timestamptz(6)
+  doseEvent   DoseEvent @relation(fields: [doseEventId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([doseEventId, id], map: "dose_event_revisions_event_idx")
+  @@map("dose_event_revisions")
+}
+
+model MedicationRevision {
+  id            BigInt     @id @default(autoincrement())
+  medicationId  String     @map("medication_id") @db.Uuid
+  revision      Int
+  at            DateTime   @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  actorUserId   String     @map("actor_user_id") @db.Uuid
+  changedFields String[]   @map("changed_fields")
+  medication    Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([medicationId, revision])
+  @@map("medication_revisions")
+}
+
+model FileObject {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId     String        @map("owner_user_id") @db.Uuid
+  storageKey      String        @unique @map("storage_key")
+  originalName    String        @map("original_name")
+  declaredMime    String        @map("declared_mime")
+  detectedMime    String?       @map("detected_mime")
+  sizeBytes       BigInt        @map("size_bytes")
+  sha256          String?
+  scanStatus      String        @default("pending_upload") @map("scan_status")
+  scanAttempts    Int           @default(0) @map("scan_attempts")
+  scanStartedAt   DateTime?     @map("scan_started_at") @db.Timestamptz(6)
+  scannedAt       DateTime?     @map("scanned_at") @db.Timestamptz(6)
+  scanDetail      String?       @map("scan_detail")
+  uploadExpiresAt DateTime      @map("upload_expires_at") @db.Timestamptz(6)
+  completeBy      DateTime      @map("complete_by") @db.Timestamptz(6)
+  completedAt     DateTime?     @map("completed_at") @db.Timestamptz(6)
+  createdAt       DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  owner           User          @relation(fields: [ownerUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  record          HealthRecord?
+
+  @@index([ownerUserId, createdAt(sort: Desc)], map: "file_objects_owner_idx")
+  @@map("file_objects")
+}
+
+model HealthRecord {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectUserId String      @map("subject_user_id") @db.Uuid
+  kind          String
+  origin        String
+  verification  String      @default("unverified")
+  title         String
+  recordedAt    DateTime    @map("recorded_at") @db.Timestamptz(6)
+  providerName  String?     @map("provider_name")
+  summary       String?
+  fileId        String?     @unique @map("file_id") @db.Uuid
+  uploadedBy    String?     @map("uploaded_by") @db.Uuid
+  createdAt     DateTime    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  deletedAt     DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  subject       User        @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  file          FileObject? @relation(fields: [fileId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("health_records")
 }

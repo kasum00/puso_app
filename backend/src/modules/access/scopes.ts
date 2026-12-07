@@ -43,5 +43,12 @@ export const RESOURCES = {
   alert: { scope: 'alerts', category: 'alert', granteeWrite: false },
   sos_event: { scope: 'sos', category: 'emergency_event', granteeWrite: false },
   medical_card: { scope: 'sos', category: 'medical_card', granteeWrite: false },
+  // Phase 25. A read grant lets a relative READ; nobody but the subject writes (BD-46 / BD-58): not even with `read_write`, because no
+  // approved operation lets a relative record a dose, add a medication or upload a document for someone else.
+  medication: { scope: 'meds', category: 'medication', granteeWrite: false },
+  dose_event: { scope: 'meds', category: 'dose_event', granteeWrite: false },
+  medication_adherence: { scope: 'meds', category: 'adherence', granteeWrite: false },
+  health_record: { scope: 'records', category: 'health_record', granteeWrite: false },
+  record_file: { scope: 'records', category: 'record_file', granteeWrite: false },
 } as const satisfies Record<string, { scope: Scope; category: string; granteeWrite: boolean }>
 export type ResourceType = keyof typeof RESOURCES

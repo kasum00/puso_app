@@ -40,6 +40,7 @@ export const ERROR_CODES = {
   LIMIT_REACHED: { status: 409, title: 'Đã đạt giới hạn' },
   RATE_LIMITED: { status: 429, title: 'Quá nhiều yêu cầu' },
   AI_UNAVAILABLE: { status: 503, title: 'AI tạm thời không khả dụng' },
+  STORAGE_UNAVAILABLE: { status: 503, title: 'Kho tệp tạm thời không khả dụng' },
   INTERNAL: { status: 500, title: 'Lỗi hệ thống' },
 } as const satisfies Record<string, { status: number; title: string }>
 

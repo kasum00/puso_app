@@ -120,6 +120,7 @@
 - **Tiêu chí chấp nhận:** màn 66–68, 18–18b chạy với API.
 - **Rủi ro:** ClamAV tốn RAM (~1 GB) → cân nhắc dịch vụ quét managed ở prod.
 - **DoD:** DoD chung.
+- **Kết quả (Phase 25, cục bộ có giới hạn):** `PHASE_25_REPORT.md`; BD-58…BD-63; 11 operation (tổng 89); migration `20261209000000_medications_records_files`. Khác kế hoạch: gỡ metadata chỉ cho ảnh (PDF giữ nguyên, tải dạng attachment); `missed` chỉ do hệ thống và nghĩa là "không xác nhận"; chỉ lịch hằng ngày; không sửa/xóa hồ sơ (hợp đồng gốc không có); ClamAV cục bộ (không dịch vụ quét managed); chỉ chủ ghi. Tiêu chí "màn 66–68, 18–18b chạy với API": **chưa đạt ở frontend** (không nối API trong Phase 25; Phase 29) — chỉ đạt ở mức hợp đồng backend.
 
 ## Phase 26 — Directory, Appointments, Reports, Programs
 - **Phạm vi:** `care-directory`, `appointments`, `reports`, `programs`; provider data requests (dữ liệu do PUSO nhập ở MVP).

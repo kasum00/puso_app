@@ -55,7 +55,8 @@ export class NotificationsService {
           ${cur ? Prisma.sql`AND (n.created_at, n.id) < (${new Date(cur.sort)}, ${cur.id}::uuid)` : Prisma.empty}
         ORDER BY n.created_at DESC, n.id DESC LIMIT ${q.limit + 1}`
       const names = await this.names(tx, rows.map((r) => r.about_subject_id))
-      return toPage(rows.map((r) => this.view(r, names)), q.limit, (v) => ({ sort: v.createdAt, id: v.id }))
+      const meds = await this.medicationNames(tx, userId, rows)
+      return toPage(rows.map((r) => this.view(r, names, meds)), q.limit, (v) => ({ sort: v.createdAt, id: v.id }))
     })
   }
 
@@ -66,9 +67,18 @@ export class NotificationsService {
     return new Map(profiles.map((p) => [p.userId, p.fullName]))
   }
 
-  private view(r: Row, names: Map<string, string>): NotificationView {
+  /** Names of the recipient's OWN medications mentioned by reminder notifications (never anyone else's). */
+  private async medicationNames(tx: Tx, userId: string, rows: Row[]): Promise<Map<string, string>> {
+    const ids = [...new Set(rows.filter((r) => r.template_code === 'medication.reminder').map((r) => String((r.params as Record<string, unknown> | null)?.medicationId ?? '')).filter((x) => /^[0-9a-f-]{36}$/.test(x)))]
+    if (!ids.length) return new Map()
+    const found = await tx.$queryRaw<{ id: string; name: string }[]>`SELECT id::text, name FROM medications WHERE subject_user_id = ${userId}::uuid AND id = ANY(${ids}::uuid[])`
+    return new Map(found.map((m) => [m.id, m.name]))
+  }
+
+  private view(r: Row, names: Map<string, string>, meds: Map<string, string> = new Map()): NotificationView {
     const t = TEMPLATES[r.template_code]
-    const text = t ? t.render((r.params ?? {}) as Record<string, unknown>, { subjectName: r.about_subject_id ? names.get(r.about_subject_id) ?? null : null }) : { title: 'Thông báo', body: '' }
+    const medId = String((r.params as Record<string, unknown> | null)?.medicationId ?? '')
+    const text = t ? t.render((r.params ?? {}) as Record<string, unknown>, { subjectName: r.about_subject_id ? names.get(r.about_subject_id) ?? null : null, medicationName: meds.get(medId) ?? null }) : { title: 'Thông báo', body: '' }
     return { id: r.id, type: r.template_code, title: text.title, body: text.body, link: r.link_path, memberId: r.about_subject_id, priority: apiPriority(r.priority), read: r.read_at !== null, createdAt: r.created_at.toISOString() }
   }
 

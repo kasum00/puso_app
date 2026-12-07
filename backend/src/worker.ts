@@ -9,7 +9,7 @@ import { PrismaService } from './infra/prisma/prisma.service'
 import { createRedis } from './infra/redis/redis'
 import { createSmsWorker } from './infra/sms/sms-queue'
 import { LogSmsSender, type SmsSender } from './infra/sms/sms-sender'
-import { JOB_AUDIT_PARTITIONS, JOB_HEALTH_PARTITIONS, JOB_NOTIFICATION_RETRY, JOB_PURGE_EMERGENCY_LOCATIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_NOTIFICATIONS, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, JOB_QUEUE_STATS, QUEUE_DOMAIN_EVENTS, QUEUE_EMERGENCY, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
+import { JOB_AUDIT_PARTITIONS, JOB_HEALTH_PARTITIONS, JOB_NOTIFICATION_RETRY, JOB_PURGE_EMERGENCY_LOCATIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_NOTIFICATIONS, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, JOB_QUEUE_STATS, JOB_MEDICATION_GENERATE, JOB_MEDICATION_MISSED, JOB_MEDICATION_REMINDERS, JOB_FILE_RECOVER, JOB_FILE_ABANDONED, QUEUE_DOMAIN_EVENTS, QUEUE_EMERGENCY, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
 import { EventRouter } from './worker/event-router'
 import { rebuildRollups } from './modules/health-data/rollup'
 import { AuditService } from './common/audit/audit.service'
@@ -20,6 +20,10 @@ import { onAlertCreated, onMeasurementsChanged, PRODUCTION_EVALUATORS, type Rule
 import { onEmergencyActivated, onEmergencyEnded } from './modules/emergency'
 import { defaultChannelAdapters, onSessionReuseDetected, retryFailedDeliveries, type ChannelAdapter } from './modules/notifications'
 import { collectQueueStats } from './worker/queue-monitor'
+import { generateAllDoses, markMissedDoses, sendDoseReminders, type MedicationJobDeps } from './modules/medications'
+import { purgeAbandonedUploads, recoverStuckScans, scanFile, type ScanDeps } from './modules/records'
+import { OutboxService } from './common/outbox/outbox.service'
+import { createObjectStore, createScanner, type ObjectStore, type Scanner } from './infra/storage'
 import { ensureAuditPartitions, purgeEmergencyLocations, purgeNotifications, ensureHealthPartitions, healthDefaultPartitionRows, purgeAuthSessions, purgeIdempotencyKeys, purgeOtpChallenges, purgePublishedOutbox } from './worker/maintenance'
 
 /**
@@ -31,6 +35,9 @@ export interface WorkerOptions {
   adapters?: readonly ChannelAdapter[]
   /** Alert rule evaluators. Production registers none (no approved clinical rule exists); tests may inject synthetic ones. */
   evaluators?: readonly RuleEvaluator[]
+  /** Object store / antivirus. Default: built from the environment (null when not configured, which keeps files in quarantine). Tests inject failing ones. */
+  store?: ObjectStore | null
+  scanner?: Scanner | null
 }
 
 export async function startWorker(env: Env, router = new EventRouter(), smsSender: SmsSender = new LogSmsSender(env.NODE_ENV), opts: WorkerOptions = {}) {
@@ -49,6 +56,12 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
   const audit = new AuditService(prisma)
   const policy = new AccessPolicy(prisma, clock, audit, new RateLimiter(connection))
   const deps = { prisma, policy, audit, evaluators: opts.evaluators ?? PRODUCTION_EVALUATORS, adapters, now: () => clock.now() }
+  const scanDeps: ScanDeps = {
+    prisma, audit, store: opts.store !== undefined ? opts.store : createObjectStore(env), scanner: opts.scanner !== undefined ? opts.scanner : createScanner(env), now: () => clock.now(),
+    maxAttempts: env.FILE_SCAN_MAX_ATTEMPTS, leaseSeconds: env.FILE_SCAN_LEASE_SECONDS, abandonedHours: env.FILE_ABANDONED_UPLOAD_HOURS,
+  }
+  const medDeps: MedicationJobDeps = { prisma, audit, adapters, now: () => clock.now(), generateDays: env.MEDICATION_GENERATE_DAYS, missedAfterMinutes: env.MEDICATION_MISSED_AFTER_MINUTES, reminders: env.MEDICATION_REMINDERS }
+  const outbox = new OutboxService()
 
   // Derived data follows raw data: a value-free change event recomputes the affected buckets from the source of
   // truth. Idempotent, so at-least-once delivery and retries cannot double count.
@@ -62,6 +75,12 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
   router.on('emergency.event.activated', (job) => onEmergencyActivated(deps, job))
   router.on('emergency.event.ended', (job) => onEmergencyEnded(deps, job))
   router.on('security.session.reuse_detected', (job) => onSessionReuseDetected(deps, job))
+  // A file is scanned only after a record adopted it; the scan is idempotent (atomic claim), so a duplicate job does nothing.
+  router.on('files.file.uploaded', async (job) => {
+    const outcome = await scanFile(scanDeps, String((job.data.payload as { fileId?: unknown }).fileId))
+    // Scanner/storage trouble: fail the job so BullMQ retries it with backoff (the row is back in pending_scan, never clean).
+    if (outcome === 'retry') throw new Error('file scan postponed: scanner or storage unavailable')
+  })
 
   const eventsWorker = new Worker<DomainEventJob>(QUEUE_DOMAIN_EVENTS, async (job) => {
     const handled = await router.dispatch(job)
@@ -78,9 +97,15 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
     if (job.name === JOB_PURGE_OUTBOX) return purgePublishedOutbox(prisma)
     if (job.name === JOB_PURGE_OTP) return purgeOtpChallenges(prisma)
     if (job.name === JOB_PURGE_SESSIONS) return purgeAuthSessions(prisma)
-    if (job.name === JOB_PURGE_NOTIFICATIONS) return purgeNotifications(prisma)
-    if (job.name === JOB_PURGE_EMERGENCY_LOCATIONS) return purgeEmergencyLocations(prisma)
+    // Irreversible deletions of notifications and SOS coordinates are OFF until retention requirements are approved (BD-57 #7/#8): the job runs and does nothing.
+    if (job.name === JOB_PURGE_NOTIFICATIONS) return env.PURGE_NOTIFICATIONS_ENABLED ? purgeNotifications(prisma, clock.now(), env.NOTIFICATION_RETENTION_DAYS) : 0
+    if (job.name === JOB_PURGE_EMERGENCY_LOCATIONS) return env.PURGE_EMERGENCY_LOCATIONS_ENABLED ? purgeEmergencyLocations(prisma, clock.now(), env.EMERGENCY_LOCATION_RETENTION_DAYS) : 0
     if (job.name === JOB_NOTIFICATION_RETRY) return prisma.$transaction((tx) => retryFailedDeliveries(tx, adapters))
+    if (job.name === JOB_MEDICATION_GENERATE) return generateAllDoses(medDeps)
+    if (job.name === JOB_MEDICATION_MISSED) return markMissedDoses(prisma, env.MEDICATION_MISSED_AFTER_MINUTES, clock.now())
+    if (job.name === JOB_MEDICATION_REMINDERS) return sendDoseReminders(medDeps)
+    if (job.name === JOB_FILE_RECOVER) return (await recoverStuckScans(scanDeps, outbox)).requeued.length
+    if (job.name === JOB_FILE_ABANDONED) return purgeAbandonedUploads(scanDeps)
     if (job.name === JOB_QUEUE_STATS) {
       const stats = await collectQueueStats(prisma, [eventsQueue, emergencyQueue])
       log.info({ stats }, 'queue stats')
@@ -112,6 +137,11 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
   await maintenanceQueue.upsertJobScheduler(JOB_PURGE_EMERGENCY_LOCATIONS, { pattern: '50 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_EMERGENCY_LOCATIONS })
   await maintenanceQueue.upsertJobScheduler(JOB_NOTIFICATION_RETRY, { every: 60_000 }, { name: JOB_NOTIFICATION_RETRY })
   await maintenanceQueue.upsertJobScheduler(JOB_QUEUE_STATS, { every: 60_000 }, { name: JOB_QUEUE_STATS })
+  await maintenanceQueue.upsertJobScheduler(JOB_MEDICATION_GENERATE, { every: 600_000 }, { name: JOB_MEDICATION_GENERATE })
+  await maintenanceQueue.upsertJobScheduler(JOB_MEDICATION_MISSED, { every: 60_000 }, { name: JOB_MEDICATION_MISSED })
+  await maintenanceQueue.upsertJobScheduler(JOB_MEDICATION_REMINDERS, { every: 60_000 }, { name: JOB_MEDICATION_REMINDERS })
+  await maintenanceQueue.upsertJobScheduler(JOB_FILE_RECOVER, { every: 60_000 }, { name: JOB_FILE_RECOVER })
+  await maintenanceQueue.upsertJobScheduler(JOB_FILE_ABANDONED, { every: 3_600_000 }, { name: JOB_FILE_ABANDONED })
   await maintenanceQueue.upsertJobScheduler(JOB_AUDIT_PARTITIONS, { pattern: '0 2 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_AUDIT_PARTITIONS })
 
   const relay = new OutboxRelay(prisma, eventsQueue, env.OUTBOX_POLL_MS, 100, emergencyQueue)
@@ -140,7 +170,7 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
     await prisma.$disconnect()
     await connection.quit().catch(() => undefined)
   }
-  return { stop, relay, eventsQueue, emergencyQueue, eventsWorker, emergencyWorker, smsWorker, deps }
+  return { stop, relay, eventsQueue, emergencyQueue, eventsWorker, emergencyWorker, smsWorker, deps, scanDeps, medDeps }
 }
 
 if (require.main === module) {

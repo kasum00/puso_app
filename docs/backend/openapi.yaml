@@ -4832,6 +4832,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     post:
       tags:
       - medications
@@ -4875,12 +4882,34 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '422':
-          description: VALIDATION_FAILED
+        "404":
+          description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: LIMIT_REACHED | IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        '422':
+          description: VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /medications/{medicationId}:
     patch:
       tags:
@@ -4929,6 +4958,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "409":
+          description: INVALID_STATE_TRANSITION
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/dose-events:
     get:
       tags:
@@ -4987,6 +5029,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /dose-events/{doseEventId}:
     patch:
       tags:
@@ -5023,6 +5078,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
@@ -5034,7 +5095,14 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/medication-adherence:
     get:
       tags:
@@ -5087,6 +5155,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/records:
     get:
       tags:
@@ -5151,6 +5232,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     post:
       tags:
       - records
@@ -5188,18 +5276,46 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         '409':
-          description: FILE_NOT_UPLOADED
+          description: FILE_NOT_UPLOADED | CONFLICT | IDEMPOTENCY_IN_PROGRESS
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
-          description: VALIDATION_FAILED
+          description: VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: STORAGE_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /records/{recordId}:
     get:
       tags:
@@ -5233,12 +5349,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/records/uploads:
     post:
       tags:
@@ -5276,6 +5405,18 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         '413':
           description: PAYLOAD_TOO_LARGE
           content:
@@ -5288,12 +5429,28 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-        '429':
-          description: RATE_LIMITED
+        "422":
+          description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        '429':
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: STORAGE_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /records/{recordId}/file:
     get:
       tags:
@@ -5327,6 +5484,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
@@ -5338,13 +5501,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '410':
           description: FILE_BLOCKED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: STORAGE_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /reports/personal:
     get:
       tags:
@@ -9840,7 +10016,6 @@ components:
       - items
     MedicationCreate:
       type: object
-      additionalProperties: false
       properties:
         name:
           type: string
@@ -9848,48 +10023,57 @@ components:
           maxLength: 120
         dose:
           type: string
+          minLength: 1
           maxLength: 60
         instructions:
           type: string
+          minLength: 1
           maxLength: 300
         times:
+          maxItems: 12
           type: array
           items:
             type: string
-            pattern: ^\d{2}:\d{2}$
+            pattern: ^([01]\d|2[0-3]):[0-5]\d$
         startDate:
           type: string
-          format: date
+          pattern: ^\d{4}-\d{2}-\d{2}$
         endDate:
           type: string
-          format: date
+          pattern: ^\d{4}-\d{2}-\d{2}$
       required:
       - name
       - times
+      additionalProperties: false
     MedicationPatch:
       type: object
-      additionalProperties: false
       properties:
         name:
           type: string
+          minLength: 1
           maxLength: 120
         dose:
           type: string
+          minLength: 1
           maxLength: 60
         instructions:
           type: string
+          minLength: 1
           maxLength: 300
         times:
+          maxItems: 12
           type: array
           items:
             type: string
+            pattern: ^([01]\d|2[0-3]):[0-5]\d$
         endDate:
           anyOf:
           - type: string
-            format: date
-          - type: 'null'
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          - type: "null"
         active:
           type: boolean
+      additionalProperties: false
     DoseEvent:
       type: object
       additionalProperties: false
@@ -9939,7 +10123,6 @@ components:
       - items
     DoseEventPatch:
       type: object
-      additionalProperties: false
       properties:
         status:
           type: string
@@ -9950,8 +10133,10 @@ components:
         takenAt:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
       required:
       - status
+      additionalProperties: false
     Adherence:
       type: object
       additionalProperties: false
@@ -9992,12 +10177,33 @@ components:
             - date
             - taken
             - scheduled
+        skipped:
+          type: integer
+        unconfirmed:
+          type: integer
+        pending:
+          type: integer
+        upcoming:
+          type: integer
+        windowDays:
+          type: integer
+        timeZone:
+          type: string
+        formula:
+          type: string
       required:
       - memberId
       - from
       - to
       - taken
       - scheduled
+      - skipped
+      - unconfirmed
+      - pending
+      - upcoming
+      - windowDays
+      - timeZone
+      - formula
     HealthRecord:
       type: object
       additionalProperties: false
@@ -10089,25 +10295,26 @@ components:
       - page
     UploadRequest:
       type: object
-      additionalProperties: false
       properties:
         fileName:
           type: string
+          minLength: 1
           maxLength: 200
         mime:
           type: string
-          enum:
-          - application/pdf
-          - image/jpeg
-          - image/png
+          minLength: 1
+          maxLength: 100
+          description: One of application/pdf, image/jpeg, image/png (otherwise 415).
         size:
           type: integer
           minimum: 1
-          maximum: 15728640
+          maximum: 9007199254740991
+          description: Bytes, at most 15728640 (otherwise 413).
       required:
       - fileName
       - mime
       - size
+      additionalProperties: false
     UploadTicket:
       type: object
       additionalProperties: false
@@ -10139,11 +10346,11 @@ components:
       - expiresAt
     RecordCreate:
       type: object
-      additionalProperties: false
       properties:
         fileId:
           type: string
           format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         type:
           type: string
           enum:
@@ -10155,17 +10362,21 @@ components:
           - other
         title:
           type: string
+          minLength: 1
           maxLength: 120
         recordedAt:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         providerName:
           type: string
+          minLength: 1
           maxLength: 120
       required:
       - fileId
       - type
       - title
+      additionalProperties: false
     FileLink:
       type: object
       additionalProperties: false

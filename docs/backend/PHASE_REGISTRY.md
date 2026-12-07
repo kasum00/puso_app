@@ -99,8 +99,11 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 - **Tiêu chí chấp nhận gốc (staging, giao thực tế qua kênh ngoài): CHƯA ĐẠT.** Chỉ có bài test hai tài khoản trong ứng dụng (kịch bản A/B/C).
 - **Chưa làm / chặn ngoài:** SMS/push thật (nhà cung cấp), báo liên hệ ngoài PUSO, điều phối cấp cứu, quy tắc cảnh báo được duyệt lâm sàng, cảnh báo vận hành khi hàng đợi chậm (Phase 31), `PUT /me/push-tokens`; 17 phát hiện OS của image; CI GitHub chưa chạy.
 
-### Phase 25 — Medications, Records, Files
+### Phase 25 — Medications, Records, Files — 🟡 xong cục bộ có giới hạn, **chưa sẵn sàng production**
 - **Phạm vi:** `medications`, `records`, `files` (presigned, ClamAV).
+- **Đã làm (cục bộ):** 11 operation `x-implemented` mới (tổng 89); migration `20261209000000_medications_records_files` (migration thứ 12; 7 bảng, không seed); thuốc + lịch hằng ngày + dose events + tuân thủ 14 ngày (`taken/(taken+missed)`, `null` khi mẫu số 0) + nhắc in-app; hồ sơ y tế `user_upload/unverified`; tải lên presigned → quarantine → ClamAV fail-closed → `clean` → tải xuống presigned 60 s; thẻ y tế có thuốc; rà soát BD-57 (3 sai khác đã sửa); BD-58…BD-63. Báo cáo: `PHASE_25_REPORT.md`. Ánh xạ màn hình 66–68, 18–18b: `FRONTEND_API_MAPPING.md`.
+- **Kiểm chứng:** unit 160, integration 445, frontend 142 (không đổi); Gitleaks sạch; `npm audit --omit=dev` 0.
+- **Chưa làm / chặn ngoài:** sửa/xóa hồ sơ và chính sách lưu giữ y tế (chờ pháp lý); lịch theo thứ/khi cần; ghi thay người thân (BD-11); nhà cung cấp S3 production (MinIO chỉ dev/test); giám sát chữ ký ClamAV và hàng đợi (Phase 31); presigned URL không thu hồi trong ≤ 60 s; 17 phát hiện HIGH/CRITICAL OS của image backend/migrate (chặn production); CI GitHub chưa chạy; frontend chưa nối API (Phase 29).
 
 ### Phase 26 — Directory, Appointments, Reports, Programs
 - **Phạm vi:** `care-directory`, `appointments`, `reports`, `programs`. **Chặn một phần:** nguồn danh bạ đã duyệt, nội dung chương trình được duyệt lâm sàng.

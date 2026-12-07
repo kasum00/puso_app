@@ -171,3 +171,9 @@ flowchart TB
 ## 11. Quy mô ban đầu (ước lượng để định cỡ, không phải cam kết)
 - 10 000 người dùng, 30 % đeo thiết bị, ~1 số đo/phút/chỉ số liên tục cho 4 chỉ số → ~17 triệu dòng/tháng: PostgreSQL partition đủ (ngưỡng xem xét TimescaleDB: HEALTH_DATA_ARCHITECTURE §8).
 - 2 instance `api` (1 vCPU/1 GB), 1–2 `worker`, PostgreSQL 2 vCPU/8 GB. Điều chỉnh theo đo đạc tải ở Phase 30.
+
+## Phase 25 — object storage và antivirus (dev/test; chưa có staging/production)
+- **docker-compose (dev/test):** thêm `minio` (image Chainguard ghim digest; `minio/minio` không còn pull được) và `clamav` (clamd, volume `clamdb`, healthcheck). Chỉ dev/test; staging/production cần dịch vụ S3-compatible do chủ dự án chọn (chưa có).
+- **Biến môi trường mới (tên, không có giá trị bí mật):** `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_BUCKET_RECORDS`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (không đặt `S3_ENDPOINT` ⇒ tính năng tệp tắt, trả 503 trung thực), `CLAMAV_HOST`, `CLAMAV_PORT`, `FILE_*` (TTL upload/tải, cửa sổ hoàn tất, thử lại quét, lease, upload bỏ dở, hạn mức upload chưa xong), `MEDICATION_*` (cửa sổ missed/xác nhận sớm/ngày sinh liều/nhắc), `EMERGENCY_READ_WINDOW_HOURS`, `NOTIFICATION_RETENTION_DAYS`, `EMERGENCY_LOCATION_RETENTION_DAYS`, `PURGE_NOTIFICATIONS_ENABLED`, `PURGE_EMERGENCY_LOCATIONS_ENABLED` (mặc định `false`).
+- **CI:** job tích hợp cần service MinIO + ClamAV (chưa thêm vào workflow; **CI GitHub chưa chạy**). Worker cần truy cập cả storage và clamd.
+- **Sao lưu:** PostgreSQL **và** bucket phải sao lưu/khôi phục cùng nhau; kiểm chứng PITR thật thuộc Phase 31. clamd cần ~1 GB RAM; chữ ký tự cập nhật qua `freshclam` ⇒ cần giám sát tuổi chữ ký.

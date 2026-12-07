@@ -108,9 +108,9 @@ Ký hiệu: ✅ cho phép • ❌403 `PERMISSION_DENIED` • ❌404 • 🔒 401
 | `GET /appointments`, `GET /appointments/{id}`, `/follow-up` | appointments | ✅ | ✅ | ✅ | lọc bỏ / ❌403 | lọc bỏ / ❌404 | ✅ của cơ sở đó | 🔒 |
 | `POST /appointments`, `PATCH`, `POST …/cancel` | appointments (write) | ✅ | ⚠️ (mock cho phép) | ✅ | ❌403 | ❌404 | — | 🔒 |
 | `GET /members/{id}/medications`, `/dose-events`, `/medication-adherence` | meds | ✅ | ✅ | ✅ | ❌403 | ❌404 | ✅ theo grant | 🔒 |
-| `POST /members/{id}/medications`, `PATCH /medications/{id}`, `PATCH /dose-events/{id}` | meds (write) | ✅ | ⚠️ (mock cho phép) | ✅ | ❌403 | ❌404 | ❌ | 🔒 |
+| `POST /members/{id}/medications`, `PATCH /medications/{id}`, `PATCH /dose-events/{id}` | meds (write) | ✅ | ❌403 (BD-46; mock cho phép) | ✅ | ❌403 | ❌404 | ❌ | 🔒 |
 | `GET /members/{id}/records`, `GET /records/{id}`, `GET /records/{id}/file` | records | ✅ | ✅ | ✅ | ❌403 | ❌404 | ✅ theo grant | 🔒 |
-| `POST /members/{id}/records/uploads`, `POST /members/{id}/records` | records (write) | ✅ | ❌403 ⚠️ | ✅ | ❌403 | ❌404 | ❌ | 🔒 |
+| `POST /members/{id}/records/uploads`, `POST /members/{id}/records` | records (write) | ✅ | ❌403 (BD-46) | ✅ | ❌403 | ❌404 | ❌ | 🔒 |
 | `GET /reports/personal` | — | ✅ | — | — | — | — | — | 🔒 |
 | `GET /reports/family` | mỗi section theo scope | ✅ (chỉ subject cho phép; ghi `excluded`) | — | — | — | — | — | 🔒 |
 | `POST /reports/{id}/shares`, `DELETE /reports/shares/{id}` | — | ✅ người tạo báo cáo | — | — | — | — | — | 🔒 |
@@ -252,3 +252,20 @@ Tài nguyên mới trong `RESOURCES` (đều `granteeWrite:false`, BD-46): `aler
 - Tài khoản `suspended`/`deletion_pending` không được thực hiện hành động nào và không phải người nhận; thu hồi grant, rút đồng thuận `family_sharing`, gỡ liên hệ có hiệu lực ở **lần đọc kế tiếp**.
 - Từ chối có quan hệ ghi nhật ký bền (giới hạn tần suất, Phase 21); đọc dữ liệu của người khác (cảnh báo, sự kiện SOS, thẻ y tế) ghi vào nhật ký truy cập của chủ; **tọa độ và ghi chú tự do không vào audit**.
 - Kiểm thử: `alerts.spec`, `emergency-sos.spec` (kịch bản A/B/C, thu hồi, đình chỉ, thay id, đọc/hủy/xác nhận trái phép), `notifications.spec`.
+
+## Phase 25 — thuốc, hồ sơ y tế, tệp (đã triển khai)
+
+| Hành động | Chủ dữ liệu | Grant đúng scope (`meds` / `records`), kể cả `read_write` | Liên hệ khẩn cấp đã liên kết, không grant | Có quan hệ nhưng thiếu scope / grant đã thu hồi / hết hạn / đồng thuận rút | Người lạ, id không tồn tại |
+|---|---|---|---|---|---|
+| Đọc thuốc, liều, tuân thủ (`meds`) | ✅ | ✅ (đọc; ghi nhật ký truy cập) | ❌ 403 | 403 `{scope:'meds'}` | 404 |
+| Tạo/sửa/ngừng thuốc; ghi/hiệu chỉnh liều | ✅ (tài khoản `active`) | ❌ 403 (BD-46) | ❌ | ❌ 403 | 404 |
+| Đọc danh sách/chi tiết hồ sơ (`records`) | ✅ | ✅ | ❌ 403 | 403 `{scope:'records'}` | 404 |
+| Xin URL tải tệp (`GET /records/{id}/file`) | ✅ khi `clean` | ✅ khi `clean` (mỗi lần xin đều kiểm lại quyền) | ❌ | 403 | 404 (cùng phản hồi với id không tồn tại) |
+| Xin URL tải lên; tạo hồ sơ từ tệp | ✅ | ❌ 403 (BD-46) | ❌ | ❌ 403 | 404 |
+| Thuốc đang dùng trong thẻ y tế | ✅ | ✅ nếu có **`meds`** (chỉ `sos` ⇒ `[]` + `redacted:['meds']`) | ❌ (không đọc được thẻ) | — | 404 |
+
+- Quyết định theo `AccessPolicy` (đọc PostgreSQL mỗi lần, mặc định từ chối). Với route theo id, server **nạp chủ sở hữu của hàng trước**, rồi `authorize`: người lạ nhận cùng 404 như id không tồn tại (không dò được tồn tại).
+- Id **tệp** của người khác (`fileId` trong `POST /records`) ≡ không tồn tại (404): không "nhận nuôi" tệp của người khác. Một tệp chỉ gắn được vào **một** hồ sơ (đồng thời: 1×201 + n×409).
+- Thu hồi grant/rút đồng thuận/đình chỉ có hiệu lực **ngay** cho lần xin URL sau; **URL đã cấp vẫn dùng được tới khi hết hạn (≤ 60 s)** — rủi ro còn lại ghi trong BD-59 và THREAT_MODEL.
+- Nhật ký truy cập: đọc chéo người dùng, từ chối (bền), `file.upload.initiated`, `record.created`, `file.scan.completed`, `record.file.download_authorized`, `medication.created/updated`, `dose.recorded` — **không** chứa tên thuốc, liều, tiêu đề, tên tệp, khóa đối tượng hay URL.
+- Kiểm thử: `medications.spec`, `records.spec`, `files-worker.spec` (kịch bản chủ / người đọc / không grant / sai scope / người lạ, thu hồi, rút đồng thuận, đình chỉ, thay id, cô lập tệp).

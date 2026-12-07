@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## Unreleased — Phase 25: Medications, Records and Files (triển khai cục bộ có giới hạn, chưa sẵn sàng production)
+
+### Thêm
+- 11 operation `x-implemented` (tổng 89): medications 3, dose-events 2, adherence 1, records 5.
+- Migration `20261209000000_medications_records_files` (7 bảng, không seed): thuốc, lịch hằng ngày, dose events + revisions, `file_objects` (máy trạng thái quét), `health_records`.
+- Hạ tầng tệp: client S3 SigV4 + MinIO (dev/test), ClamAV `clamd` cục bộ, hàng đợi quét fail-closed, presigned PUT/GET, cách ly `quarantine/` → `clean/`.
+- Tuân thủ thuốc 14 ngày (`taken/(taken+missed)`, `null` khi mẫu số 0), nhắc uống in-app, thẻ y tế có thuốc đang dùng.
+- `docs/backend/PHASE_25_REPORT.md`, BD-58…BD-63, phụ lục rà soát BD-57 và `PHASE_24_REPORT.md`.
+
+### Thay đổi
+- Cửa sổ đọc sau SOS cấu hình được (`EMERGENCY_READ_WINDOW_HOURS`); hạn lưu giữ thông báo/vị trí cấu hình được và job xóa **tắt mặc định** (`PURGE_NOTIFICATIONS_ENABLED`, `PURGE_EMERGENCY_LOCATIONS_ENABLED`).
+- Image ClamAV ghim digest mới (digest cũ có 3 CVE HIGH có bản vá).
+
+### Giới hạn trung thực
+- Không sửa/xóa hồ sơ; chỉ lịch hằng ngày; chỉ chủ ghi; presigned URL không thu hồi trong ≤ 60 s; chưa có S3 production; 17 phát hiện HIGH/CRITICAL OS của image backend/migrate chưa vá; CI GitHub chưa chạy; frontend không đổi và chưa nối API.
+
 ## Unreleased — Phase 24: Alerts, Notifications and Emergency (triển khai cục bộ có giới hạn, chưa sẵn sàng production)
 
 ### Thêm

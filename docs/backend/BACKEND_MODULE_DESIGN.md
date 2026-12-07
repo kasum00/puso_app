@@ -353,3 +353,10 @@ Mỗi mục: **Trách nhiệm • Entities • Dependencies • Public interface
 - **Quy tắc kiến trúc (có test cấu trúc):** controller không chạm DB; mọi service gọi `policy.authorize` **trước** đọc/ghi dữ liệu; không `$queryRawUnsafe`; không `DELETE` cứng trên số đo; không lấy chủ thể từ body/query/header.
 - **Worker:** handler `health.measurements.changed` → `rebuildRollups` (idempotent, ≤ 120 ngày); job `health-partitions` (hằng ngày) tạo trước partition tháng tới.
 - **Cấu hình:** `HEALTH_INGEST_FIXTURE_MODE` (mặc định `false`, từ chối ở staging/production), `HEALTH_BASELINE_MIN_DAYS` (chưa đặt).
+
+## Phase 25 — module `medications`, `records`, hạ tầng `infra/storage` (đã triển khai)
+- **`medications`** (`src/modules/medications`): service thuốc (tạo/sửa/ngừng, lịch hằng ngày), `dose-events` (sinh 7 ngày tới, xác nhận, quét `missed` mỗi 60 s, nhắc), `adherence` (công thức BD-61). Phụ thuộc: `access` (`AccessPolicy`, scope `meds`), `audit`, `notifications` (nhắc trong ứng dụng), `Clock` dùng chung. Không phụ thuộc `records`.
+- **`records`** (`src/modules/records`): hồ sơ + `files.service` (xin presigned PUT, hoàn tất qua tạo hồ sơ, xin URL tải) + `scan` (worker: AV → magic bytes → gỡ metadata ảnh → `clean/`). Scope `records`. Chỉ chủ ghi (BD-46).
+- **`infra/storage`**: cổng `ObjectStore` (S3-compatible, SigV4 tự viết) và `ClamdScanner` (INSTREAM). Hạ tầng thuần: không biết nghiệp vụ; mọi khóa do server sinh.
+- **Worker:** hàng đợi `files` (quét), job định kỳ: sinh liều (10 phút), `missed` + nhắc (60 s), phục hồi quét kẹt, dọn upload bỏ dở. Mọi job idempotent.
+- **Ngoài phạm vi (không tạo module):** đơn thuốc/danh mục/tương tác, OCR/AI đọc hồ sơ, tích hợp bệnh viện, sửa/xóa hồ sơ (BD-62).

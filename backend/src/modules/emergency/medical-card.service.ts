@@ -26,7 +26,7 @@ export interface MedicalCardView {
  *
  * Not public: the owner reads it, and so does someone holding an active `sos` grant. Conditions and allergies are medical history,
  * so they additionally need the `records` scope; without it they are returned empty and `records` is listed in `redacted`.
- * Medications are `[]` until the medication module exists (Phase 25); the preferred provider is `null` until the directory does
+ * Active medications need the `meds` scope for anyone but the owner (otherwise `[]` and `meds` is listed in `redacted`); the preferred provider is `null` until the directory does
  * (Phase 26). Reading someone else's card is written to their access log.
  */
 @Injectable()
@@ -51,6 +51,13 @@ export class MedicalCardService {
         allergies = items.filter((i) => i.category === 'allergy').map((i) => i.label)
       } else redacted.push('records')
 
+      // Active medications only, name + the dose text exactly as the person entered it. Someone else needs the `meds` scope (an `sos` grant alone is not enough).
+      let medications: MedicalCardView['medications'] = []
+      const medsOk = (await this.policy.decide({ actorId: actor, subjectId: subject, action: 'read', resourceType: 'medication', resourceId: subject }, tx)).effect === 'allow'
+      if (medsOk) {
+        medications = (await tx.$queryRaw<{ name: string; dose_text: string | null }[]>`SELECT name, dose_text FROM medications WHERE subject_user_id = ${subject}::uuid AND active ORDER BY created_at, id`).map((m) => ({ name: m.name, dose: m.dose_text }))
+      } else redacted.push('meds')
+
       const contacts = await tx.emergencyContact.findMany({ where: { userId: subject }, orderBy: { priority: 'asc' } })
       await this.policy.auditRead(req, decision, ctx, tx)
       return {
@@ -58,7 +65,7 @@ export class MedicalCardService {
         fullName: profile.fullName,
         birthDate: profile.birthDate ? profile.birthDate.toISOString().slice(0, 10) : null,
         bloodType: hp?.bloodType && hp.bloodType !== 'unknown' ? hp.bloodType : null,
-        conditions, allergies, medications: [],
+        conditions, allergies, medications,
         emergencyContacts: contacts.map((c) => ({ id: c.id, name: c.name, phone: c.phoneE164, relation: c.relationLabel || null, priority: c.priority, linkedUserId: c.contactUserId })),
         preferredProvider: null,
         medicalHistoryDeclaration: (hp?.medicalHistoryStatus as MedicalCardView['medicalHistoryDeclaration'] | null | undefined) ?? 'not_provided',

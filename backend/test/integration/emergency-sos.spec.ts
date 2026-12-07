@@ -461,7 +461,7 @@ describe('emergency contacts (own list only)', () => {
 })
 
 describe('medical card', () => {
-  it('shows only what the person entered, as self-reported; medications and provider stay empty until their modules exist', async () => {
+  it('shows only what the person entered, as self-reported; active medications appear only for those with the meds scope; the provider stays empty until its module exists', async () => {
     const A = await signUp('Bà An')
     const empty = (await api.get(A, '/members/me/medical-card').expect(200)).body
     expect(empty).toMatchObject({ memberId: A.userId, fullName: 'Bà An', birthDate: null, bloodType: null, conditions: [], allergies: [], medications: [], preferredProvider: null, medicalHistoryDeclaration: 'not_provided', redacted: [] })
@@ -482,12 +482,75 @@ describe('medical card', () => {
     await shared(A, sosOnly, ['sos'])
     await shared(A, both, ['sos', 'records'])
     const a = (await api.get(sosOnly, `/members/${A.userId}/medical-card`).expect(200)).body
-    expect(a).toMatchObject({ conditions: [], redacted: ['records'] })
-    expect((await api.get(both, `/members/${A.userId}/medical-card`).expect(200)).body).toMatchObject({ conditions: ['Tiểu đường'], redacted: [] })
+    expect(a).toMatchObject({ conditions: [], medications: [], redacted: ['records', 'meds'] })
+    expect((await api.get(both, `/members/${A.userId}/medical-card`).expect(200)).body).toMatchObject({ conditions: ['Tiểu đường'], redacted: ['meds'] })
     expect((await api.get(relOnly, `/members/${A.userId}/medical-card`)).status).toBe(403)
     expect((await api.get(stranger, `/members/${A.userId}/medical-card`)).status).toBe(404)
     expect((await api.get(stranger, `/members/${randomUUID()}/medical-card`)).status).toBe(404)
     const logged = await migrator.auditLog.findMany({ where: { subjectUserId: A.userId, actorUserId: sosOnly.userId, resourceType: 'medical_card' } })
     expect(logged.length).toBeGreaterThan(0) // reading someone else's card is written to the subject's access log
+  })
+})
+
+/**
+ * Phase 25 review of the Phase 24 MVP decisions (BD-57 #1–#10), verified against the implementation rather than assumed.
+ * Items already proven elsewhere in this file are not repeated: acknowledge exists and is contract-verified (#1), the 3 s default
+ * countdown that the owner can cancel (#3), only the owner ends an SOS (#9).
+ */
+describe('BD-57 verification', () => {
+  it('#2 a linked emergency contact WITHOUT a grant can be told about an SOS but cannot read the medical card', async () => {
+    const { A, D } = await cast()
+    const id = (await create(A).expect(201)).body.id as string
+    await activate(A, id).expect(200)
+    await waitInbox(D, 1)
+    expect((await api.get(D, `/emergency/events/${id}`).expect(200)).body.id).toBe(id) // limited event access as a contact
+    expect((await api.get(D, `/members/${A.userId}/medical-card`)).status).toBe(403)
+    expect((await api.get(D, `/members/${A.userId}/medications`)).status).toBe(403) // nor medications through any other route
+  })
+
+  it('#5/#10 an acknowledgement records receipt only: the SOS stays active and nothing says help was sent', async () => {
+    const { A, B } = await cast()
+    const id = (await create(A).expect(201)).body.id as string
+    await activate(A, id).expect(200)
+    await waitInbox(B, 1)
+    await api.post(B, `/emergency/events/${id}/acknowledge`).expect(200)
+    const after = (await api.get(A, `/emergency/events/${id}`).expect(200)).body
+    expect(after.status).toBe('active') // not resolved, not ended
+    expect(after.dispatchStatus).toBe('not_supported')
+    expect(await openEvents(A.userId)).toBe(1)
+    expect(JSON.stringify(after)).not.toMatch(/rescue|dispatched|cứu hộ đã|đã gọi/i)
+    await api.post(A, `/emergency/events/${id}/resolve`, { outcome: 'safe' }).expect(200) // only the owner ends it
+  })
+
+  it('#4 nothing cancels or activates a forgotten countdown by itself', async () => {
+    const { A } = await cast()
+    const id = (await create(A, {}).expect(201)).body.id as string
+    await migrator.$executeRaw`UPDATE emergency_events SET started_at = now() - interval '2 days', countdown_ends_at = now() - interval '2 days' WHERE id = ${id}::uuid`
+    await sleep(1200) // several relay and worker cycles
+    const cur = (await api.get(A, '/emergency/events/current').expect(200)).body
+    expect(cur).toMatchObject({ id, status: 'countdown' })
+  })
+
+  it('#6 the post-SOS read window is configuration (default 24 h), re-checked against the grant on every read', async () => {
+    const { ENV } = await import('../../src/config/env')
+    const { A, B } = await cast()
+    const id = (await create(A).expect(201)).body.id as string
+    await activate(A, id).expect(200)
+    await api.post(A, `/emergency/events/${id}/cancel`).expect(200)
+    await migrator.$executeRaw`UPDATE emergency_events SET cancelled_at = now() - interval '2 hours' WHERE id = ${id}::uuid`
+    const env = app.get<{ EMERGENCY_READ_WINDOW_HOURS: number }>(ENV)
+    expect(env.EMERGENCY_READ_WINDOW_HOURS).toBe(24)
+    expect((await api.get(B, `/emergency/events/${id}`)).status).toBe(200) // 2 h after the end: inside the default window
+    env.EMERGENCY_READ_WINDOW_HOURS = 1
+    try { expect((await api.get(B, `/emergency/events/${id}`)).status).toBe(404) } finally { env.EMERGENCY_READ_WINDOW_HOURS = 24 } // outside a 1 h window
+    await revoke(A, B)
+    expect((await api.get(B, `/emergency/events/${id}`)).status).toBe(404) // inside the window but the grant is gone: current authorization wins
+  })
+
+  it('#7/#8 retention values are provisional configuration and the irreversible purges are OFF by default', async () => {
+    const e = loadEnv()
+    expect([e.NOTIFICATION_RETENTION_DAYS, e.EMERGENCY_LOCATION_RETENTION_DAYS, e.EMERGENCY_READ_WINDOW_HOURS]).toEqual([180, 30, 24])
+    expect([e.PURGE_NOTIFICATIONS_ENABLED, e.PURGE_EMERGENCY_LOCATIONS_ENABLED]).toEqual([false, false])
+    expect(loadEnv({ ...process.env, PURGE_NOTIFICATIONS_ENABLED: 'true', NOTIFICATION_RETENTION_DAYS: '365' }).NOTIFICATION_RETENTION_DAYS).toBe(365) // switching on is explicit, and the period is configurable
   })
 })

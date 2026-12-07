@@ -195,4 +195,17 @@ Chi tiết, ma trận truy vết, kết quả gate và bằng chứng hai tài k
 21 operation (tổng 78); migration `20261208000000_alerts_notifications_emergency`; registry quy tắc rỗng (không cảnh báo lâm sàng tự động); hộp thư thông báo thật phía máy chủ; adapter SMS/push trung thực (`not_supported`); SOS (đếm ngược → kích hoạt → kết thúc/hủy, `dispatchStatus` hằng `not_supported`); liên hệ khẩn cấp; thẻ y tế tự khai; vị trí theo đồng thuận; hàng đợi khẩn cấp ưu tiên + chỉ số giám sát; thông báo tái sử dụng refresh token (M-4).
 
 ### Chưa làm / giới hạn
-Không SMS/push thật, không báo liên hệ ngoài PUSO, không điều phối cấp cứu; tiêu chí staging gốc chưa đạt; không cảnh báo thiết bị (Phase 23 hoãn); quy tắc lâm sàng chưa duyệt; chưa có cảnh báo vận hành hàng đợi; 17 phát hiện OS; CI GitHub chưa chạy. Phase 25 chưa bắt đầu.
+Không SMS/push thật, không báo liên hệ ngoài PUSO, không điều phối cấp cứu; tiêu chí staging gốc chưa đạt; không cảnh báo thiết bị (Phase 23 hoãn); quy tắc lâm sàng chưa duyệt; chưa có cảnh báo vận hành hàng đợi; 17 phát hiện OS; CI GitHub chưa chạy. Phase 25 xem bên dưới.
+
+## Phase 25 — Thuốc, hồ sơ y tế, tệp — 🟡 Xong cục bộ có giới hạn, **chưa sẵn sàng production**
+
+Chi tiết, ma trận truy vết, kết quả gate, đo hiệu năng: [`PHASE_25_REPORT.md`](PHASE_25_REPORT.md). Quyết định: BD-57 (phụ lục), BD-58…BD-63.
+
+### Đã làm
+11 operation (tổng 89); migration `20261209000000_medications_records_files` (thứ 12); thuốc/lịch hằng ngày/dose events/tuân thủ 14 ngày/nhắc in-app; hồ sơ y tế `user_upload/unverified`; tải lên presigned → quarantine → ClamAV fail-closed → clean → tải xuống presigned 60 s; thẻ y tế có thuốc; rà soát BD-57 (cửa sổ đọc cấu hình được; xóa dữ liệu tắt mặc định).
+
+### Đã kiểm chứng (chạy thật)
+Unit 160, integration 445 (23 suite), frontend 142/142, lint/tsc/build/prisma validate/db:status/db:immutable/db:drift xanh, `npm audit --omit=dev` 0, Gitleaks sạch, Trivy `--ignore-unfixed` 0 (backend, migrate, minio, clamav digest mới); hiệu năng đo trên máy dev, không cam kết dịch vụ.
+
+### Chưa làm / giới hạn
+`npm audit` đầy đủ 20 moderate (devDependencies); 17 phát hiện HIGH/CRITICAL OS của image backend/migrate khi không `--ignore-unfixed` (chặn production); không sửa/xóa hồ sơ; presigned URL không thu hồi ≤ 60 s; ClamAV chưa giám sát chữ ký; chưa có nhà cung cấp S3 production; lỗi OTP nhạy tải chưa xác định nguyên nhân (không chắc chắn); CI GitHub chưa chạy; frontend chưa nối API. Phase 26 chưa bắt đầu.

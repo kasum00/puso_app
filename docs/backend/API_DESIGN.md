@@ -164,6 +164,7 @@ MVP dùng polling có điều kiện (SOS đang hoạt động 5 s; chuông thô
 | `LIMIT_REACHED` | 409 | Vượt giới hạn số lượng (vd. thành viên) |
 | `RATE_LIMITED` | 429 | Vượt giới hạn tần suất; header `Retry-After` |
 | `AI_UNAVAILABLE` | 503 | LLM/AI service không khả dụng |
+| `STORAGE_UNAVAILABLE` | 503 | Kho tệp (S3-compatible) không khả dụng hoặc chưa cấu hình (Phase 25) |
 | `INTERNAL` | 500 | Lỗi không mong đợi; có `requestId` |
 
 ## 6. Danh mục endpoint
@@ -440,3 +441,9 @@ Trạng thái giao diện: *đang tải/trống/thiếu/cũ/bị từ chối/val
 - **Chưa triển khai:** `PUT /me/push-tokens/{token}` (không có nhà cung cấp push; vẫn không `x-implemented`).
 - Lỗi theo RFC 9457 (`application/problem+json`): 401, 403 `PERMISSION_DENIED{memberId,scope}`/`CONSENT_REQUIRED`, 404 (id không tồn tại **và** id của người khác — cùng phản hồi), 409 `CONFLICT`/`INVALID_STATE_TRANSITION`, 422 `errors[]`. Mọi trao đổi của test tích hợp được kiểm với `openapi.yaml`; mỗi operation `x-implemented` có ít nhất một phản hồi 2xx đã xác minh.
 - Không có operation nào tuyên bố gửi SMS/push thật hay điều phối cấp cứu: `dispatchStatus` là hằng `not_supported`; `recipients[].channels[].status` có thể là `not_supported`.
+
+## Phase 25 — ghi chú triển khai (11 operation `x-implemented` mới, tổng 89)
+- medications 3 (`GET|POST /members/{id}/medications`, `PATCH /medications/{id}`), dose-events 2 (`GET /members/{id}/dose-events`, `PATCH /dose-events/{id}`), adherence 1, records 5 (`GET|POST /members/{id}/records`, `GET /records/{id}`, `POST /members/{id}/records/uploads`, `GET /records/{id}/file`).
+- Luồng 3 bước tải lên: `POST …/records/uploads` → `PUT` thẳng tới object storage (đúng `headers`, đúng số byte) → `POST …/records` `{fileId,…}` (có `Idempotency-Key`). Quét bất đồng bộ: hồ sơ mới ở `file.scanStatus = pending` cho tới khi sạch.
+- Mã lỗi mới: `FILE_NOT_UPLOADED` (409), `FILE_NOT_READY` (409), `FILE_BLOCKED` (410), `STORAGE_UNAVAILABLE` (503), `LIMIT_REACHED` (409), 413/415 cho tệp. 429 có `Retry-After`.
+- Sai khác so với thiết kế (BD-60…BD-62): không PATCH/DELETE hồ sơ; không lịch theo thứ; `missed` chỉ do hệ thống; adherence trả `rate: null` khi mẫu số 0 và `formula`.

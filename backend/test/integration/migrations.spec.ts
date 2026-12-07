@@ -19,7 +19,7 @@ jest.setTimeout(180_000)
 const ROOT = path.join(__dirname, '..', '..')
 const MIG_URL = process.env.MIGRATION_DATABASE_URL as string
 const suffix = randomUUID().slice(0, 8)
-const DBS = { empty: `puso_mig_empty_${suffix}`, upgrade: `puso_mig_upgrade_${suffix}`, upgrade191: `puso_mig_u191_${suffix}`, upgrade20: `puso_mig_u20_${suffix}`, upgrade21: `puso_mig_u21_${suffix}`, upgrade22: `puso_mig_u22_${suffix}`, restore: `puso_mig_restore_${suffix}` }
+const DBS = { empty: `puso_mig_empty_${suffix}`, upgrade: `puso_mig_upgrade_${suffix}`, upgrade191: `puso_mig_u191_${suffix}`, upgrade20: `puso_mig_u20_${suffix}`, upgrade21: `puso_mig_u21_${suffix}`, upgrade22: `puso_mig_u22_${suffix}`, upgrade24: `puso_mig_u24_${suffix}`, restore: `puso_mig_restore_${suffix}` }
 const urlFor = (db: string) => MIG_URL.replace(/\/puso_test(\?|$)/, `/${db}$1`)
 const admin = new PrismaClient({ datasourceUrl: MIG_URL })
 const clients: PrismaClient[] = []
@@ -79,8 +79,8 @@ it('applies every migration to an empty database; status clean; no drift against
   const partial = await db.$queryRaw<{ n: string }[]>`SELECT indexname AS n FROM pg_indexes WHERE schemaname = 'public' AND indexdef LIKE '% WHERE %' AND tablename NOT LIKE '%\_p%' AND tablename NOT LIKE '%\_default' ORDER BY 1`
   expect(partial.map((r) => r.n)).toEqual([
     'access_grants_active_provider_idx', 'access_grants_active_user_idx', 'access_grants_by_grantee_idx', 'access_requests_pending_idx', 'auth_sessions_revoked_idx',
-    'deletion_requests_one_pending_idx', 'emergency_contacts_linked_idx', 'emergency_events_open_idx', 'family_invitations_pending_idx', 'health_alerts_open_dedup_idx',
-    'health_measurements_group_idx', 'health_measurements_latest_idx', 'health_measurements_list_idx', 'medical_history_items_user_idx',
+    'deletion_requests_one_pending_idx', 'dose_events_open_idx', 'emergency_contacts_linked_idx', 'emergency_events_open_idx', 'family_invitations_pending_idx', 'file_objects_scan_idx', 'health_alerts_open_dedup_idx',
+    'health_measurements_group_idx', 'health_measurements_latest_idx', 'health_measurements_list_idx', 'health_records_subject_idx', 'medical_history_items_user_idx',
     'notification_deliveries_status_idx', 'notifications_dedup_idx', 'notifications_unread_idx', 'outbox_events_unpublished_idx', 'refresh_tokens_replaced_by_idx',
   ])
 })
@@ -103,6 +103,7 @@ const PHASE_19_1 = '20261204000100_auth_hardening'
 const PHASE_20 = '20261205000000_identity_consent'
 const PHASE_21 = '20261206000200_grants_cascade_erasure'
 const PHASE_22 = '20261207000000_health_data'
+const PHASE_24 = '20261208000000_alerts_notifications_emergency'
 
 it('upgrades a Phase 19 database, with data, through every later migration to the latest', async () => {
   deployUpTo(DBS.upgrade, PHASE_19)
@@ -393,6 +394,62 @@ it('upgrades a Phase 22 database to Phase 24: data untouched, no rule seeded, pa
   for (const t of ['notifications', 'emergency_events', 'emergency_contacts', 'health_alerts']) expect([t, (await db.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n]).toEqual([t, 0])
 })
 
+it('upgrades a Phase 24 database to Phase 25: data untouched, new tables empty, constraints and role privileges live', async () => {
+  deployUpTo(DBS.upgrade24, PHASE_24)
+  const db = client(DBS.upgrade24)
+  const [A, B] = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']
+  await db.$executeRaw`INSERT INTO users (id, phone_e164, status, phone_verified_at) VALUES (${A}::uuid, '+84901111111', 'active', now()), (${B}::uuid, '+84902222222', 'active', now())`
+  await db.$executeRaw`INSERT INTO notifications (recipient_user_id, category, template_code, source_key) VALUES (${A}::uuid, 'system', 'security.refresh_reuse', 'p24-1')`
+  await db.$executeRaw`INSERT INTO emergency_contacts (user_id, name, phone_e164, priority) VALUES (${A}::uuid, 'Một', '+84912345678', 1)`
+  const snapshot = async () => ({ users: await db.$queryRaw`SELECT id, status FROM users ORDER BY id`, n: await db.$queryRaw`SELECT recipient_user_id, source_key FROM notifications`, c: await db.$queryRaw`SELECT name, priority FROM emergency_contacts` })
+  const before = await snapshot()
+
+  const deploy = prisma(DBS.upgrade24, ['migrate', 'deploy'])
+  expect({ status: deploy.status, err: deploy.status === 0 ? '' : deploy.stdout + deploy.stderr }).toEqual({ status: 0, err: '' })
+  expect(prisma(DBS.upgrade24, ['migrate', 'status']).stdout).toMatch(/Database schema is up to date/)
+  expect(await snapshot()).toEqual(before)
+  for (const t of ['medications', 'medication_schedules', 'dose_events', 'dose_event_revisions', 'medication_revisions', 'file_objects', 'health_records']) {
+    expect([t, (await db.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n]).toEqual([t, 0]) // nothing is seeded: no medication, no record, no file
+  }
+  // The application role: revisions are append-only; files and records are never deleted by the application.
+  const priv = async (table: string, p: string) => (await db.$queryRawUnsafe<{ ok: boolean }[]>(`SELECT has_table_privilege('puso_app', '${table}', '${p}') AS ok`))[0]?.ok
+  const grid = async (t: string) => [t, await priv(t, 'SELECT'), await priv(t, 'INSERT'), await priv(t, 'UPDATE'), await priv(t, 'DELETE'), await priv(t, 'TRUNCATE')]
+  expect(await grid('dose_event_revisions')).toEqual(['dose_event_revisions', true, true, false, false, false])
+  expect(await grid('medication_revisions')).toEqual(['medication_revisions', true, true, false, false, false])
+  expect(await grid('file_objects')).toEqual(['file_objects', true, true, true, false, false])
+  expect(await grid('health_records')).toEqual(['health_records', true, true, true, false, false])
+  expect(await grid('medications')).toEqual(['medications', true, true, true, false, false])
+  expect(await grid('dose_events')).toEqual(['dose_events', true, true, true, true, false]) // DELETE only to regenerate future, unrecorded occurrences
+
+  const med = (name = 'Thuốc thử') => db.$queryRaw<{ id: string }[]>`INSERT INTO medications (subject_user_id, name, time_zone, created_by) VALUES (${A}::uuid, ${name}, 'Asia/Ho_Chi_Minh', ${A}::uuid) RETURNING id::text`
+  const m = (await med())[0]?.id as string
+  await expect(db.$executeRaw`INSERT INTO medications (subject_user_id, name, time_zone, started_on, ended_on, created_by) VALUES (${A}::uuid, 'x', 'UTC', '2026-02-02', '2026-02-01', ${A}::uuid)`).rejects.toThrow(/medications_dates_ck/)
+  await expect(db.$executeRaw`UPDATE medications SET active = false WHERE id = ${m}::uuid`).rejects.toThrow(/medications_discontinued_ck/) // discontinuing needs a time
+  await expect(db.$executeRaw`INSERT INTO medication_schedules (medication_id, time_of_day, days_of_week, effective_from) VALUES (${m}::uuid, '08:00', ARRAY[1,2]::smallint[], now())`).rejects.toThrow(/medication_schedules_days_ck/) // only daily exists; other patterns are not simulated
+  await db.$executeRaw`INSERT INTO medication_schedules (medication_id, time_of_day, effective_from) VALUES (${m}::uuid, '08:00', now())`
+  const sid = (await db.$queryRaw<{ id: string }[]>`SELECT id::text FROM medication_schedules LIMIT 1`)[0]?.id as string
+  const dose = (at: string, extra = '') => db.$executeRawUnsafe(`INSERT INTO dose_events (medication_id, schedule_id, subject_user_id, scheduled_for, local_date${extra ? ', ' + extra.split('=')[0] : ''}) VALUES ('${m}', '${sid}', '${A}', '${at}', '2026-12-01'${extra ? ', ' + extra.split('=')[1] : ''})`)
+  await dose('2026-12-01T01:00:00Z')
+  await expect(dose('2026-12-01T01:00:00Z')).rejects.toThrow(/already exists|unique/) // one occurrence per medication and instant: no duplicates, ever
+  await expect(db.$executeRaw`UPDATE dose_events SET status = 'taken'`).rejects.toThrow(/dose_events_recorded_ck/) // "taken" must say who and when
+  await expect(db.$executeRaw`UPDATE dose_events SET status = 'taken', recorded_by = ${A}::uuid, recorded_at = now(), taken_at = now()`).resolves.toBeDefined()
+  await expect(db.$executeRaw`UPDATE dose_events SET status = 'nope'`).rejects.toThrow()
+  await expect(db.$executeRaw`UPDATE dose_events SET status = 'skipped', taken_at = now()`).rejects.toThrow() // a skipped dose has no taken time
+
+  const file = (extra: string) => db.$executeRawUnsafe(`INSERT INTO file_objects (owner_user_id, storage_key, original_name, declared_mime, size_bytes, upload_expires_at, complete_by${extra ? ', ' + extra.split('|')[0] : ''}) VALUES ('${A}', 'quarantine/' || gen_random_uuid(), 'a.pdf', 'application/pdf', 10, now(), now()${extra ? ', ' + extra.split('|')[1] : ''})`)
+  await file('')
+  await expect(file("scan_status|'clean'")).rejects.toThrow(/file_objects_clean_ck|file_objects_prefix_ck/) // clean needs scan evidence AND a clean/ key
+  await expect(file("scan_status|'pending_scan', storage_key|'clean/x'")).rejects.toThrow() // only clean files live under clean/
+  await expect(db.$executeRaw`UPDATE file_objects SET scan_status = 'deleted'`).rejects.toThrow(/file_objects_deleted_ck/)
+  const fid = (await db.$queryRaw<{ id: string }[]>`SELECT id::text FROM file_objects LIMIT 1`)[0]?.id as string
+  await expect(db.$executeRaw`INSERT INTO health_records (subject_user_id, kind, origin, verification, title, recorded_at, file_id, uploaded_by) VALUES (${A}::uuid, 'lab', 'user_upload', 'verified', 't', now(), ${fid}::uuid, ${A}::uuid)`).rejects.toThrow(/health_records_upload_unverified_ck/) // a user upload can never claim to be verified
+  await db.$executeRaw`INSERT INTO health_records (subject_user_id, kind, origin, verification, title, recorded_at, file_id, uploaded_by) VALUES (${A}::uuid, 'lab', 'user_upload', 'unverified', 't', now(), ${fid}::uuid, ${A}::uuid)`
+  // Erasing a user removes their medications, doses, files and records through the foreign keys.
+  await db.$executeRaw`DELETE FROM users WHERE id = ${A}::uuid`
+  for (const t of ['medications', 'medication_schedules', 'dose_events', 'file_objects', 'health_records']) expect([t, (await db.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n]).toEqual([t, 0])
+  void B
+})
+
 it('backs up the upgraded database and restores it into an isolated empty database', async () => {
   // Health data (partitioned) must travel through backup/restore too: rows in a normal partition, the default one, the idempotency registry and a rollup.
   const seedDb = client(DBS.upgrade)
@@ -405,6 +462,13 @@ it('backs up the upgraded database and restores it into an isolated empty databa
   await seedDb.$executeRaw`INSERT INTO emergency_events (subject_user_id, trigger_source, state, started_at, cancelled_at) VALUES (${uid}::uuid, 'app_confirm', 'cancelled', now(), now())`
   await seedDb.$executeRaw`INSERT INTO emergency_contacts (user_id, name, phone_e164, priority) VALUES (${uid}::uuid, 'Liên hệ', '+84912345600', 1)`
   await seedDb.$executeRaw`INSERT INTO alert_rules (code, version, kind, definition, severity) VALUES ('synthetic_restore', 1, 'technical', '{"type":"x"}'::jsonb, 'monitor')`
+  // Phase 25: medications, doses, a file and a record travel through backup/restore as well (the OBJECT bytes live in object storage: see DEPLOYMENT_ARCHITECTURE).
+  const mid = (await seedDb.$queryRaw<{ id: string }[]>`INSERT INTO medications (subject_user_id, name, dose_text, time_zone, created_by) VALUES (${uid}::uuid, 'Thuốc khôi phục', '1 viên', 'Asia/Ho_Chi_Minh', ${uid}::uuid) RETURNING id::text`)[0]?.id as string
+  await seedDb.$executeRaw`INSERT INTO medication_schedules (medication_id, time_of_day, effective_from) VALUES (${mid}::uuid, '08:00', now())`
+  await seedDb.$executeRaw`INSERT INTO dose_events (medication_id, schedule_id, subject_user_id, scheduled_for, local_date) SELECT ${mid}::uuid, id, ${uid}::uuid, now(), current_date FROM medication_schedules WHERE medication_id = ${mid}::uuid`
+  await seedDb.$executeRaw`INSERT INTO medication_revisions (medication_id, revision, actor_user_id, changed_fields) VALUES (${mid}::uuid, 1, ${uid}::uuid, ARRAY['created']::text[])`
+  const fileId = (await seedDb.$queryRaw<{ id: string }[]>`INSERT INTO file_objects (owner_user_id, storage_key, original_name, declared_mime, size_bytes, upload_expires_at, complete_by) VALUES (${uid}::uuid, 'quarantine/' || gen_random_uuid(), 'r.pdf', 'application/pdf', 10, now(), now()) RETURNING id::text`)[0]?.id as string
+  await seedDb.$executeRaw`INSERT INTO health_records (subject_user_id, kind, origin, verification, title, recorded_at, file_id, uploaded_by) VALUES (${uid}::uuid, 'lab', 'user_upload', 'unverified', 'Hồ sơ khôi phục', now(), ${fileId}::uuid, ${uid}::uuid)`
   const dump = pgTool('pg_dump', ['-Fc', '--no-owner', '-d', DBS.upgrade])
   expect(dump.stderr.toString()).toBe('')
   expect(dump.status).toBe(0)
@@ -438,6 +502,12 @@ it('backs up the upgraded database and restores it into an isolated empty databa
     contacts: await c.$queryRaw`SELECT name, phone_e164, priority FROM emergency_contacts`,
     rules: await c.$queryRaw`SELECT code, version, approval_status, enabled FROM alert_rules`,
     triggers: await c.$queryRaw`SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgrelid::regclass::text IN ('alert_rules', 'health_alerts', 'emergency_events') ORDER BY tgname`,
+    medications: await c.$queryRaw`SELECT name, dose_text, active, time_zone FROM medications`,
+    schedules: await c.$queryRaw`SELECT time_of_day::text, days_of_week FROM medication_schedules`,
+    doseEvents: await c.$queryRaw`SELECT status, local_date::text FROM dose_events`,
+    medRevisions: await c.$queryRaw`SELECT revision, changed_fields FROM medication_revisions`,
+    files: await c.$queryRaw`SELECT scan_status, declared_mime, size_bytes::text FROM file_objects`,
+    records: await c.$queryRaw`SELECT kind, origin, verification, title FROM health_records`,
     healthIndexes: await c.$queryRaw`SELECT indexname FROM pg_indexes WHERE tablename LIKE 'health_measurements%' ORDER BY indexname`,
   })
   expect(await fingerprint(dst)).toEqual(await fingerprint(src))
@@ -455,4 +525,8 @@ it('backs up the upgraded database and restores it into an isolated empty databa
   // The restored partitioned table still routes and still refuses the app role DELETE.
   expect((await dst.$queryRaw<{ ok: boolean }[]>`SELECT has_table_privilege('puso_app', 'health_measurements', 'DELETE') AS ok`)[0]?.ok).toBe(false)
   expect((await dst.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM health_measurements_default`)[0]?.n).toBe(1)
+  // Phase 25 guards survive the restore too.
+  await expect(dst.$executeRaw`UPDATE file_objects SET scan_status = 'clean'`).rejects.toThrow(/violates check/)
+  expect((await dst.$queryRaw<{ ok: boolean }[]>`SELECT has_table_privilege('puso_app', 'health_records', 'DELETE') AS ok`)[0]?.ok).toBe(false)
+  expect((await dst.$queryRaw<{ ok: boolean }[]>`SELECT has_table_privilege('puso_app', 'dose_event_revisions', 'UPDATE') AS ok`)[0]?.ok).toBe(false)
 })

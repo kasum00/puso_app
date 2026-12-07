@@ -141,3 +141,16 @@
 | Tài khoản bị đình chỉ/chờ xóa vẫn kích hoạt hoặc nhận SOS | từ chối qua AccessPolicy; không nằm trong danh sách người nhận | `emergency-sos.spec` |
 
 **Còn lại (cần quyết định/nhà cung cấp):** người nhận SOS chỉ nhận được khi mở ứng dụng (không push/SMS) — rủi ro an toàn thật; liên hệ ngoài PUSO không thể báo; không điều phối cấp cứu; hộp thư phụ thuộc mạng/pin của người nhận; thời gian đếm ngược mặc định và việc không tự hủy; chưa có cảnh báo vận hành khi hàng đợi chậm (chỉ có chỉ số).
+
+## Phase 25 — mối đe dọa đã xử lý / còn lại (medications, records, files)
+| Mối đe dọa | Xử lý | Còn lại |
+|---|---|---|
+| Tệp độc hại / mã độc | ClamAV trước mọi phân tích; cách ly `quarantine/` → `clean/`; fail-closed; magic bytes; gỡ metadata ảnh; tải dạng attachment | Chữ ký cũ/không phát hiện được; PDF có nội dung chủ động; EICAR nhúng không bị phát hiện; clamd tốn RAM (~1 GB) |
+| IDOR/BOLA trên hồ sơ, tệp, thuốc, liều | `AccessPolicy` + 404 đồng nhất; truy vấn lọc chủ trong SQL; test người lạ/grant thiếu scope/thu hồi | — |
+| Lộ URL tải | TTL 60 s, không log URL, attachment | Không thu hồi được trong ≤60 s; URL chuyển tiếp dùng được (BD-59) |
+| Path traversal / thay khóa đối tượng | Khóa do server sinh + `assertSafeKey`; tên tệp làm sạch | — |
+| Thay tệp sau khi tải (TOCTOU) | HEAD kiểm kích thước; quét sau hoàn tất; hash ghi lại; `clean/` là bản sao đã quét | — |
+| Lạm dụng tải lên/DoS lưu trữ | 15 MiB, 3 loại, 20 upload chưa xong/giờ, dọn upload bỏ dở 24 giờ | Chưa có hạn mức dung lượng/người; chưa kiểm thử tải (Phase 30) |
+| Sai lệch DB ↔ bucket | Thứ tự ghi `clean/` → DB → xóa quarantine; thiếu object ⇒ 409; sao lưu cùng nhau | Rác trong bucket sau crash (không phục vụ) |
+| Tuân thủ giả (thuốc) | `missed` ≠ bằng chứng; công thức công khai; hiệu chỉnh có ghi vết; không ngưỡng tốt/xấu | Người dùng có thể xác nhận sai (tự khai); không xác minh |
+| Rò dữ liệu thuốc qua audit/thông báo | Audit không chứa tên/liều; nhắc dựng lúc đọc | — |

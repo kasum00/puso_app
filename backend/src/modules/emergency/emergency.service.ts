@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { AuditService } from '../../common/audit/audit.service'
 import { AppError, notFound } from '../../common/errors/app-error'
 import { OutboxService } from '../../common/outbox/outbox.service'
 import { Clock } from '../../common/time/clock'
+import { ENV, type Env } from '../../config/env'
 import { PrismaService, type Tx } from '../../infra/prisma/prisma.service'
 import { AccessPolicy } from '../access'
 import type { RequestContext } from '../auth'
@@ -24,6 +25,7 @@ import type { EmergencyCreateBody, EmergencyResolveBody, LocationUpdateBody } fr
  */
 export const DEFAULT_COUNTDOWN_SECONDS = 3
 /** An ended event stays readable to its recipients for this long ("vừa kết thúc", AUTHORIZATION_MATRIX §4). */
+/** Default of `EMERGENCY_READ_WINDOW_HOURS`: how long an ENDED SOS stays readable to its recipients (a configurable product proposal, BD-57 #6). */
 export const RECENTLY_ENDED_MS = 24 * 3_600_000
 const LOCATION_FUTURE_SKEW_MS = 5 * 60_000
 
@@ -56,6 +58,7 @@ export class EmergencyService {
   constructor(
     private readonly prisma: PrismaService, private readonly policy: AccessPolicy, private readonly audit: AuditService,
     private readonly clock: Clock, private readonly consent: ConsentService, private readonly outbox: OutboxService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   private async entry(tx: Tx, eventId: string, kind: Kind, p: { actor?: string | null; target?: string | null; detail?: string | null } = {}): Promise<void> {
@@ -189,7 +192,7 @@ export class EmergencyService {
     // Others see an event only after it was announced, and an ended one only for a short while.
     if (ev.state === 'countdown') return null
     const ended = ev.cancelled_at ?? ev.resolved_at
-    if (ended && this.clock.now().getTime() - ended.getTime() > RECENTLY_ENDED_MS) return null
+    if (ended && this.clock.now().getTime() - ended.getTime() > this.env.EMERGENCY_READ_WINDOW_HOURS * 3_600_000) return null
     const d = await this.policy.decide({ actorId: actor, subjectId: ev.subject_id, action: 'read', resourceType: 'sos_event', resourceId: ev.id }, tx)
     if (d.effect === 'allow') {
       await this.policy.auditRead({ actorId: actor, subjectId: ev.subject_id, action: 'read', resourceType: 'sos_event', resourceId: ev.id }, d, ctx, tx)

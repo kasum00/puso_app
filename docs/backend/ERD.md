@@ -969,3 +969,18 @@ erDiagram
 - `notifications.about_subject_id` + `about_scope` là **ràng buộc quyền lúc đọc**, không phải khóa ngoại tới grant: người nhận thấy thông báo khi hiện tại còn `(subject, scope)` trong `effectiveAccess` hoặc còn là liên hệ đã liên kết.
 - `emergency_recipients` là ảnh chụp lúc kích hoạt (ai được báo); quyền đọc sự kiện không đọc từ bảng này mà tính lại bằng `AccessPolicy` / `isLinkedContact`.
 - `alert_rules` không có khóa ngoại từ người dùng: nó là dữ liệu cấu hình do operator quản lý; `health_alerts.rule_id` trỏ đúng **version** đã sinh cảnh báo.
+
+## Phase 25 — quan hệ đã triển khai (medications, records, files)
+```mermaid
+erDiagram
+  users ||--o{ medications : "subject_user_id"
+  medications ||--o{ medication_schedules : "giờ hằng ngày"
+  medications ||--o{ dose_events : "UNIQUE(medication_id, scheduled_for)"
+  medication_schedules ||--o{ dose_events : "schedule_id (SET NULL)"
+  dose_events ||--o{ dose_event_revisions : "chỉ-thêm"
+  medications ||--o{ medication_revisions : "chỉ-thêm"
+  users ||--o{ file_objects : "owner_user_id"
+  users ||--o{ health_records : "subject_user_id"
+  file_objects ||--o| health_records : "file_id UNIQUE"
+```
+Không có quan hệ hồ sơ↔thuốc, thuốc↔thiết bị hay thuốc↔danh mục (không có danh mục). `dose_events.subject_user_id` phi chuẩn hóa có chủ đích.

@@ -476,4 +476,49 @@ Mỗi bước: bật `httpServices` cho nhóm đó, chạy lại bộ test hiệ
 ### Chênh lệch đã biết (không tự bịa)
 - Màn 13/13c hiện có `sex` và `contact` đơn; thẻ API không có `sex` và trả danh sách liên hệ — cần quyết định sản phẩm (thêm vào hợp đồng hay đổi màn). Phase 24 không đổi.
 - `trigger: 'device'` (SOS từ PUSO Watch) ⇒ 422 cho tới khi Phase 23 mở lại.
-- Frontend `Notification.category` có `appointment|device|medication` — các nhóm này sẽ có khi Phase 25–26/23 xong; hiện chỉ `alert`, `emergency`, `system`.
+- Frontend `Notification.category` có `appointment|device|medication` — nhóm `medication` có từ Phase 25 (nhắc uống in-app); `appointment` (Phase 26) và `device` (Phase 23, hoãn) chưa có.
+
+
+---
+
+## Phase 25 — Thuốc, hồ sơ y tế và tệp (màn 66–68, 18, 18a, 18b)
+
+> **Sẵn sàng hợp đồng ≠ đã kết nối giao diện.** 11 thao tác bên dưới đã được triển khai và kiểm chứng ở backend; **frontend vẫn dùng dịch vụ mô phỏng** (`mockServices`) và không bị sửa trong Phase 25. Tích hợp thật là Phase 29. Các cột "khác biệt" là việc adapter/giao diện phải xử lý khi đó — không phải việc đã làm.
+
+### Thao tác đã triển khai
+`GET|POST /members/{memberId}/medications` • `PATCH /medications/{id}` • `GET /members/{memberId}/dose-events` • `PATCH /dose-events/{id}` • `GET /members/{memberId}/medication-adherence` • `GET|POST /members/{memberId}/records` • `GET /records/{id}` • `POST /members/{memberId}/records/uploads` • `GET /records/{id}/file`.
+
+### Ánh xạ theo màn hình
+
+| Màn | Hành vi giao diện | Gọi API | Ghi chú / khác biệt phải xử lý khi tích hợp |
+|---|---|---|---|
+| **66** Trung tâm thuốc | Danh sách thuốc, liều hôm nay, tỷ lệ tuân thủ, đánh dấu đã uống | `medication.list` → `GET …/medications?active=true`; `medication.logs` → `GET …/dose-events?date=` (mặc định hôm nay theo múi giờ người dùng); `medication.setDose` → `PATCH /dose-events/{id}` `{status:'taken'|'skipped'|'scheduled', takenAt?}`; `medication.adherence` → `GET …/medication-adherence` | Frontend `DoseStatus = pending|taken|missed` ↔ API `scheduled|taken|skipped|missed` (**`pending` ↔ `scheduled`; UI chưa có "bỏ qua"**). Giao diện **không được** đặt `missed` (409/422). Đánh dấu "chưa uống" = `scheduled` chỉ được khi còn trong cửa sổ xác nhận (409 sau đó). Liều chưa tới hạn > 60 phút ⇒ 409 `INVALID_STATE_TRANSITION` (UI nên làm mờ nút). Người nhà (grant `meds`) **chỉ xem**: nút ghi phải ẩn, nếu không sẽ nhận 403 |
+| **67** Thêm thuốc | Tên, liều, **một** giờ nhắc, "Thời điểm dùng" (Trước/Sau ăn), "Áp dụng cho" thành viên | `medication.add` → `POST …/medications` (header `Idempotency-Key`) `{name, dose?, instructions?, times:[HH:MM…], startDate?, endDate?}` | `slot` → `times:[slot]` (API cho tới 12 mốc/ngày — UI chỉ một); `mealNote` → `instructions`; **`purpose` không có trường API** (bị bỏ/ghi vào `instructions` nếu sản phẩm muốn); `dose` là **một chuỗi tự do** (không tách hàm lượng/đơn vị). **"Áp dụng cho thành viên khác" không dùng được:** API chỉ cho chủ tạo (BD-46/BD-60) ⇒ 403/404 — cần quyết định sản phẩm (BD-11) hoặc ẩn lựa chọn. Lịch chỉ hằng ngày |
+| **68** Lịch sử uống | Lịch sử liều + tỷ lệ | `GET …/dose-events?from=&to=` (tối đa 92 ngày) + `…/medication-adherence` | Khung mặc định 14 ngày lịch địa phương. `MedicationAdherence {takenDoses,totalDoses}` ↔ `taken` và **`scheduled` (= taken + missed, KHÔNG phải tổng mọi liều)**; UI không được hiển thị "x/y liều" như thể y là mọi liều đã hẹn. `rate` có thể `null` (chưa đủ dữ liệu) — hiển thị "Chưa có dữ liệu", **không** "0%". Hiển thị `skipped`, `unconfirmed`, `pending`, `upcoming` để giải thích con số; `formula` là câu chữ chuẩn. Không có ngưỡng "tốt/kém" |
+| **18** Hồ sơ y tế | Danh sách hồ sơ + lọc loại | `record.list` → `GET …/records?type=&cursor=&limit=` (mới nhất trước, phân trang con trỏ) | `kind` ↔ `type` (API thêm `other`); `provider` ↔ `providerName` (nullable); `dateLabel` ← `recordedAt` (client định dạng); `summary` nullable. Thành viên khác cần `records`; thiếu ⇒ 403 `PERMISSION_DENIED{memberId,scope:'records'}`; không liên quan ⇒ 404 |
+| **18a** Chi tiết hồ sơ | Chi tiết + mở tệp | `record.get` → `GET /records/{id}`; mở tệp → `GET /records/{id}/file` | `file.scanStatus` ∈ `pending|clean|infected|failed`. **Giao diện cần 4 trạng thái mà mock chưa có:** *đang kiểm tra* (409 `FILE_NOT_READY` khi xin URL — cho phép "thử lại sau"), *đã chặn* (410 `FILE_BLOCKED` cho `infected`/`failed` — nói thẳng "tệp bị chặn", không tải), *sẵn sàng* (200 → `{url,expiresAt}`; mở ngay, URL sống **60 s**, ép tải xuống), *kho tệp lỗi* (503 `STORAGE_UNAVAILABLE`). Không cache URL. `origin` luôn `user_upload` + `verification: unverified` ⇒ hiển thị "do bạn tải lên, chưa xác minh" |
+| **18b** Tải lên | Chọn loại, đặt tên, **chọn tệp**, "Hồ sơ của" | 3 bước: `POST …/records/uploads` `{fileName,mime,size}` → `PUT {uploadUrl}` thẳng tới object storage với **đúng** `headers` và đúng số byte → `POST …/records` `{fileId,type,title,recordedAt?,providerName?}` (`Idempotency-Key`) | Mock hiện chỉ nhận `title` (không có tệp, thông báo "mô phỏng"). Khi tích hợp: bộ chọn tệp thật, thanh tiến độ cho bước PUT (chỉ client đo được), 413 (>15 MiB)/415 (không phải PDF/JPEG/PNG)/422/429 (`Retry-After`) với thông báo riêng, và sau tạo hồ sơ hiển thị "đang kiểm tra" (scan bất đồng bộ, vài giây). PUT thất bại/hết hạn (300 s) ⇒ xin vé mới. "Hồ sơ của thành viên khác" **không** dùng được (chỉ chủ ghi — BD-46/62) |
+| **13/13c** Thẻ y tế | Thuốc đang dùng | `GET /members/{id}/medical-card` | `medications: [{name,dose}]` chỉ thuốc đang dùng; người khác cần `meds` (thiếu ⇒ `[]` + `redacted:['meds']`; UI phải phân biệt "không có thuốc" với "bạn không được xem") |
+
+### Trạng thái giao diện → phản hồi API (Phase 25)
+
+| Trạng thái | Phản hồi | Ghi chú |
+|---|---|---|
+| Danh sách thuốc / liều / hồ sơ trống | `items: []` (hồ sơ: `page.nextCursor: null`) | bình thường |
+| Chưa có đủ dữ liệu tuân thủ | `rate: null`, `scheduled: 0` | không phải lỗi, không phải 0% |
+| Bị từ chối | 403 `PERMISSION_DENIED{memberId,scope}` / 404 (cùng phản hồi cho id không tồn tại và của người khác) | |
+| Dữ liệu không hợp lệ | 422 `errors[{path,message}]` (giờ không `HH:MM`, trùng giờ, ngày không có thật, `endDate < startDate`, trường lạ) | |
+| Thao tác liều sai | 409 `INVALID_STATE_TRANSITION` (chưa tới hạn; trả về `scheduled` quá hạn; thuốc đã ngừng đổi lịch) | |
+| Giới hạn | 409 `LIMIT_REACHED` (50 thuốc đang dùng); 429 `RATE_LIMITED` (+`Retry-After`) khi quá 20 upload chưa hoàn tất/giờ | |
+| Tệp chưa tải lên / sai kích thước / hết hạn hoàn tất | 409 `FILE_NOT_UPLOADED` | xin vé mới |
+| Tệp đã dùng cho hồ sơ khác | 409 `CONFLICT` | |
+| Tệp đang kiểm tra | 409 `FILE_NOT_READY` (khi xin URL) | |
+| Tệp bị chặn | 410 `FILE_BLOCKED` | không có URL |
+| Kho tệp/antivirus không sẵn sàng | 503 `STORAGE_UNAVAILABLE` (khi upload/hoàn tất/tải); quét chậm ⇒ hồ sơ ở `pending` | UI nói thẳng, không giả vờ thành công |
+| URL tải/tải lên hết hạn | do object storage trả (403) ⇒ xin lại URL mới | |
+
+### Chênh lệch đã biết (không tự bịa)
+- Frontend cho thêm thuốc/tài liệu **cho thành viên khác** (màn 67, 18b); backend chỉ cho chủ (BD-46, BD-60, BD-62). Cần quyết định sản phẩm (BD-11) — Phase 25 không mở rộng.
+- Không có thao tác **sửa/xóa hồ sơ** hoặc **gỡ tệp** trong hợp đồng gốc (BD-62): giao diện không nên hiển thị nút xóa/sửa hồ sơ.
+- Không có lịch theo thứ trong tuần/mỗi N ngày/khi cần (BD-60); `purpose` của thuốc không có trường.
+- Thông báo nhắc uống thuộc nhóm `medication` (in-app) — frontend `Notification.category` đã có giá trị này.

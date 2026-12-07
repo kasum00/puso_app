@@ -62,7 +62,44 @@ const EnvSchema = z.object({
   HEALTH_INGEST_FIXTURE_MODE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   /** Minimum distinct days with data before a personal baseline is `sufficient`. Unset = the clinical owner has not set it (BD-48): baselines report `not_available`. */
   HEALTH_BASELINE_MIN_DAYS: z.string().regex(/^\d{1,2}$/).optional().transform((v) => (v === undefined ? undefined : Number(v))).pipe(z.number().int().min(1).max(28).optional()),
+  // --- Phase 25: object storage, antivirus, medications ---
+  // Unset S3_ENDPOINT = the files feature is OFF and answers 503 STORAGE_UNAVAILABLE (truthful), nothing is simulated.
+  S3_ENDPOINT: z.string().url().optional(),
+  /** Host used inside presigned URLs when the browser reaches the store differently from the server. */
+  S3_PUBLIC_ENDPOINT: z.string().url().optional(),
+  S3_REGION: z.string().min(1).max(32).default('us-east-1'),
+  S3_BUCKET_RECORDS: z.string().regex(/^[a-z0-9][a-z0-9.-]{2,62}$/).default('puso-records'),
+  S3_ACCESS_KEY_ID: z.string().min(3).optional(),
+  S3_SECRET_ACCESS_KEY: z.string().min(8).optional(),
+  CLAMAV_HOST: z.string().min(1).optional(),
+  CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+  FILE_UPLOAD_URL_TTL_SECONDS: z.coerce.number().int().min(30).max(900).default(300),
+  FILE_DOWNLOAD_URL_TTL_SECONDS: z.coerce.number().int().min(10).max(300).default(60),
+  /** How long after initiating an upload a record may still adopt it. */
+  FILE_COMPLETE_WINDOW_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
+  FILE_SCAN_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+  /** A file stuck in `scanning` longer than this is returned to `pending_scan` (worker crash recovery). */
+  FILE_SCAN_LEASE_SECONDS: z.coerce.number().int().min(10).max(3600).default(300),
+  /** Temporary uploads never adopted by a record are cleaned up after this long (NOT a medical-record retention period). */
+  FILE_ABANDONED_UPLOAD_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+  FILE_PENDING_UPLOADS_PER_HOUR: z.coerce.number().int().min(1).max(200).default(20),
+  /** Product parameters pending owner confirmation (DATABASE_DESIGN §3.11): a dose is marked `missed` this long after it was due. */
+  MEDICATION_MISSED_AFTER_MINUTES: z.coerce.number().int().min(10).max(1440).default(120),
+  /** A dose may be confirmed this long BEFORE it is due. */
+  MEDICATION_EARLY_CONFIRM_MINUTES: z.coerce.number().int().min(0).max(720).default(60),
+  MEDICATION_GENERATE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+  MEDICATION_REMINDERS: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+  // BD-57 (Phase 25 review of Phase 24): product proposals, NOT approved policy. The read window is configuration; the two retention periods only
+  // take effect when the matching PURGE_*_ENABLED switch is turned on, which nobody does until legal/retention requirements are approved.
+  EMERGENCY_READ_WINDOW_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+  NOTIFICATION_RETENTION_DAYS: z.coerce.number().int().min(30).max(3650).default(180),
+  EMERGENCY_LOCATION_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  PURGE_NOTIFICATIONS_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  PURGE_EMERGENCY_LOCATIONS_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
 }).superRefine((env, ctx) => {
+  if (env.S3_ENDPOINT && (!env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY)) {
+    ctx.addIssue({ code: 'custom', path: ['S3_ACCESS_KEY_ID'], message: 'S3_ENDPOINT requires S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY' })
+  }
   if (env.HEALTH_INGEST_FIXTURE_MODE && (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production')) {
     ctx.addIssue({ code: 'custom', path: ['HEALTH_INGEST_FIXTURE_MODE'], message: 'fixture ingestion has no device authentication and is allowed only in development/test' })
   }
