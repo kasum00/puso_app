@@ -40,6 +40,9 @@ export interface LatestVitals {
   freshnessMin: number
   /** Chỉ có khi người dùng nhập tay (không có cảm biến tương ứng trên Watch) */
   weightKg?: number; glucose?: number
+  /** Máy chủ: chỉ số nào thực sự có dữ liệu (các trường số còn lại khi đó vô nghĩa). Vắng mặt ở mock = có đủ. */
+  have?: Partial<Record<'hr' | 'bp' | 'spo2' | 'hrv' | 'sleep' | 'steps' | 'temp' | 'stress', boolean>>
+  stale?: boolean; lastSyncAt?: string | null
   /** Nguồn & thời điểm của từng chỉ số khi khác mặc định (ví dụ số đo nhập tay mới hơn số đo thiết bị) */
   sources?: Partial<Record<'heartRate' | 'spo2' | 'temperature' | 'sleep' | 'weight' | 'glucose', { source: 'watch' | 'cuff' | 'manual'; timeLabel: string }>>
 }

@@ -6,6 +6,8 @@ import { LinkButton } from '@/components/ui/Button'
 import { QueryBoundary } from '@/components/ui/States'
 import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
+import { apiMode } from '@/services'
+import { LivePlan } from '../LivePrevention'
 
 const routine = [
   { id: 'r1', icon: 'monitor_heart', title: 'Đo huyết áp buổi sáng', meta: 'Đã ghi nhận 128/82 mmHg lúc 07:15', done: true },
@@ -13,7 +15,7 @@ const routine = [
   { id: 'r3', icon: 'directions_walk', title: 'Đi bộ nhẹ thêm 6 phút', meta: 'Gợi ý trước 19:30', done: false },
   { id: 'r4', icon: 'bedtime', title: 'Ngủ trước 22:30', meta: 'Mục tiêu 7,5 giờ nghỉ ngơi', done: false },
 ]
-export default function HealthPlan() {
+function MockHealthPlan() {
   const q = useSvc(['program'], () => services.risk.getPrograms()); const adv = useAct(services.risk.advanceGoal, { success: 'Đã cập nhật tiến độ mục tiêu' })
   return (
     <>
@@ -35,3 +37,5 @@ export default function HealthPlan() {
     </>
   )
 }
+
+export default function HealthPlan() { return apiMode === 'http' ? <LivePlan /> : <MockHealthPlan /> }

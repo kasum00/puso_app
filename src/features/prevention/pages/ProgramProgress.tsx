@@ -7,8 +7,10 @@ import { QueryBoundary } from '@/components/ui/States'
 import { StatusPill } from '@/components/ui/Status'
 import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
+import { apiMode } from '@/services'
+import { LiveProgress } from '../LivePrevention'
 
-export default function ProgramProgress() {
+function MockProgramProgress() {
   const q = useSvc(['program'], () => services.risk.getPrograms()); const tog = useAct(services.risk.toggleProgramAction)
   return (
     <>
@@ -27,3 +29,5 @@ export default function ProgramProgress() {
     </>
   )
 }
+
+export default function ProgramProgress() { return apiMode === 'http' ? <LiveProgress /> : <MockProgramProgress /> }

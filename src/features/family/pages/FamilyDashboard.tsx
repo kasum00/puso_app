@@ -7,7 +7,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { QueryBoundary, EmptyState } from '@/components/ui/States'
 import { StatusPill } from '@/components/ui/Status'
 import { useAct, useSvc } from '@/hooks/useSvc'
-import { services } from '@/services'
+import { apiMode, services } from '@/services'
 import { fmtSync } from '@/utils/format'
 import { useAccess } from '@/hooks/useAccess'
 import type { FamilyMember } from '@/types/domain'
@@ -17,15 +17,16 @@ function SharedVitals({ m }: { m: FamilyMember }) {
   const v = useSvc(['latest', m.id], () => services.health.getLatest(m.id))
   const p = useSvc(['profile', m.id], () => services.user.getProfile(m.id))
   const bp = v.data; if (!bp) return <div className="skeleton h-16" />
-  const delta = p.data ? bp.sys - p.data.baselineBp.sys : 0
+  const live = apiMode === 'http'; const hv = bp.have ?? { hr: true, bp: true }
+  const delta = p.data && (!live || p.data.hasBaseline) && hv.bp ? bp.sys - p.data.baselineBp.sys : 0
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <div><p className="font-label text-label-sm text-secondary-text">Nhịp tim gần đây</p><p className="font-metric text-metric-md tabular-nums">{bp.hr} <span className="font-label text-label-sm text-secondary-text">bpm</span></p></div>
-        <div><p className="font-label text-label-sm text-secondary-text">Huyết áp gần đây</p><p className="font-metric text-metric-md tabular-nums">{bp.sys}/{bp.dia} <span className="font-label text-label-sm text-secondary-text">mmHg</span></p>{bp.bpSource === 'manual' && <p className="font-label text-label-sm text-secondary-text">Người dùng nhập</p>}</div>
+        <div><p className="font-label text-label-sm text-secondary-text">Nhịp tim gần đây</p><p className="font-metric text-metric-md tabular-nums">{hv.hr ? bp.hr : '—'} <span className="font-label text-label-sm text-secondary-text">{hv.hr ? 'bpm' : ''}</span></p></div>
+        <div><p className="font-label text-label-sm text-secondary-text">Huyết áp gần đây</p><p className="font-metric text-metric-md tabular-nums">{hv.bp ? `${bp.sys}/${bp.dia}` : '—'} <span className="font-label text-label-sm text-secondary-text">{hv.bp ? 'mmHg' : ''}</span></p>{bp.bpSource === 'manual' && <p className="font-label text-label-sm text-secondary-text">Người dùng nhập</p>}</div>
       </div>
       {delta >= 8 ? <div className="bg-attention-surface/60 rounded-md p-3 flex gap-2"><Icon name="trending_up" className="text-on-attention-surface text-[1.25rem] shrink-0" /><p className="font-body text-body-md text-on-attention-surface">Huyết áp gần nhất cao hơn mức nền {delta} mmHg. Nên nhắc {m.relationLabel.toLowerCase()} đo lại sau khi nghỉ ngơi.</p></div>
-        : <p className="font-body text-body-md text-secondary-text">Chưa ghi nhận thay đổi lớn so với mức nền. Điều này không đảm bảo sức khỏe hoàn toàn tốt.</p>}
+        : live ? null : <p className="font-body text-body-md text-secondary-text">Chưa ghi nhận thay đổi lớn so với mức nền. Điều này không đảm bảo sức khỏe hoàn toàn tốt.</p>}
     </>
   )
 }
@@ -42,18 +43,18 @@ function MemberCard({ m }: { m: FamilyMember }) {
     <Card className="flex flex-col gap-4" data-testid={`member-card-${m.id}`}>
       <header className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0"><Avatar name={m.fullName} src={m.avatarUrl} size={48} />
-          <div className="min-w-0"><h2 className="font-title text-title-md">{m.relationLabel} — {m.fullName}</h2>{can('device') && <p className="font-label text-label-sm text-secondary-text tabular-nums"><span className="inline-block w-2 h-2 rounded-full bg-stable mr-1" />Watch • {fmtSync(m.lastSyncMin)}</p>}</div></div>
+          <div className="min-w-0"><h2 className="font-title text-title-md">{m.relationLabel} — {m.fullName}</h2>{can('device') && apiMode !== 'http' && <p className="font-label text-label-sm text-secondary-text tabular-nums"><span className="inline-block w-2 h-2 rounded-full bg-stable mr-1" />Watch • {fmtSync(m.lastSyncMin)}</p>}</div></div>
         <StatusPill status={m.status} label={m.statusLabel} />
       </header>
       {loading ? <div className="skeleton h-16" /> : can('vitals') ? <SharedVitals m={m} /> : (
         <div role="status" className="bg-missing-surface text-on-missing-surface rounded-md p-3 flex gap-2"><Icon name="lock_person" className="text-[1.25rem] shrink-0" /><p className="font-body text-body-md">{m.relationLabel} chưa chia sẻ chỉ số sinh tồn với bạn.</p></div>
       )}
       {!loading && can('meds') && <NextMed m={m} />}
-      <footer className="grid grid-cols-3 gap-2">
+      <footer className={apiMode === 'http' ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-3 gap-2'}>
         <Button className="px-2 text-label-md whitespace-nowrap" onClick={() => nav(`/family/${m.id}`)}>Xem sức khỏe</Button>
         {m.phone ? <a href={`tel:${m.phone.replace(/\s/g, '')}`} className="inline-flex items-center justify-center gap-1 min-h-[48px] rounded-md bg-soft-mint text-on-soft-mint font-label text-label-md"><Icon name="call" className="text-[1.125rem]" />Liên hệ</a>
           : <span className="inline-flex items-center justify-center gap-1 min-h-[48px] rounded-md bg-missing-surface text-on-missing-surface font-label text-label-sm text-center px-1" title="Chưa chia sẻ số điện thoại"><Icon name="lock" className="text-[1rem]" />Ẩn SĐT</span>}
-        <Button variant="outline" className="px-2 text-label-md" onClick={() => void nudge.run(m.id)}>Nhắc đo</Button>
+        {apiMode !== 'http' && <Button variant="outline" className="px-2 text-label-md" onClick={() => void nudge.run(m.id)}>Nhắc đo</Button>}
       </footer>
     </Card>
   )

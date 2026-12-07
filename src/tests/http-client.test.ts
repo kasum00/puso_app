@@ -145,7 +145,7 @@ describe('httpServices adapters', () => {
 
   it('a connected group never falls back to the mock: unsupported operations throw NotConnectedError', async () => {
     const svc = buildHttpServices(mockServices, ['family'])
-    await expect(svc.family.invite({ name: 'a', relation: 'b', contact: 'c' })).rejects.toBeInstanceOf(NotConnectedError)
+    await expect(svc.family.sendNudge('x')).rejects.toBeInstanceOf(NotConnectedError)
     expect(svc.device).toBe(mockServices.device) // groups not requested stay on the (labelled) mock
   })
 

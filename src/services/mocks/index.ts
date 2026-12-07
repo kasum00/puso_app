@@ -110,6 +110,8 @@ function memberReport(m: MemberId): ReportSection {
 
 export const mockServices: Services = {
   auth: {
+    changePassword: async () => wait(undefined),
+    requestDeletion: async () => wait({ scheduledFor: '' }),
     getSession: async () => { const id = db().sessionUserId; return wait(id ? { user: S.USER } : null) },
     login: async (login, pw) => {
       if (!login.trim() || pw.length < 6) return fail('Thông tin đăng nhập chưa đúng. Hãy kiểm tra lại.')
@@ -141,6 +143,7 @@ export const mockServices: Services = {
       if (!can(id, 'records')) { p.conditions = []; p.allergies = [] } // bệnh nền/dị ứng thuộc hồ sơ bệnh án
       return wait(p)
     },
+    saveOnboarding: async () => wait(undefined),
     updateProfile: async (id, patch) => { if (id !== 'self') return fail('Chỉ có thể sửa hồ sơ của chính bạn.'); return wait({ ...must(S.PROFILES.find((p) => p.memberId === id), 'Không tìm thấy hồ sơ'), ...patch }) },
   },
   health: {
@@ -236,6 +239,9 @@ export const mockServices: Services = {
       patchDb((s) => ({ tasks: s.tasks.map((x) => x.id === id ? { ...x, done: !x.done } : x) })); return wait(undefined)
     },
     addTask: async (t) => { guard(t.memberId, 'summary'); patchDb((s) => ({ tasks: [{ ...t, id: uid('ct'), done: false }, ...s.tasks] })); return wait(undefined) },
+    listInvitations: async () => wait([]), respondInvitation: async () => wait(undefined), cancelInvitation: async () => wait(undefined), removeMember: async () => wait(undefined),
+    listGrants: async () => wait([]), setGrant: async () => wait(undefined), applyGrantPreset: async () => wait(undefined), revokeGrant: async () => wait(undefined),
+    listIncomingRequests: async () => wait([]), respondRequest: async () => wait(undefined),
     sendNudge: async (id) => {
       const m = knownMember(id)
       patchDb((s) => ({ notifications: [{ id: uid('n'), title: 'Đã gửi nhắc đo (mô phỏng)', body: `Nhắc ${m.relationLabel} đo huyết áp.`, timeLabel: 'Vừa xong', read: false, category: 'system' as const }, ...s.notifications] }))
@@ -334,6 +340,7 @@ export const mockServices: Services = {
         accessLog: accept ? [{ id: uid('al'), who: 'BV Đại học Y Dược TP.HCM', what: 'Được cấp quyền xem huyết áp của Bố (30 ngày)', whenLabel: 'Vừa xong' }, ...s.accessLog] : s.accessLog }))
       return wait(undefined)
     },
+    availability: async () => wait({ source: 'none' as const, slots: [] }), followUp: async () => wait({ source: 'none' as const, items: [] }),
     getAppointment: async (id) => { const a = must(db().appointments.find((x) => x.id === id), 'Không tìm thấy lịch hẹn'); guard(a.patientId, 'appointments'); return wait(a) },
   },
   medication: {
@@ -362,6 +369,7 @@ export const mockServices: Services = {
   record: {
     list: async (id) => { guard(id, 'records'); return wait(db().records.filter((r) => r.memberId === id)) },
     get: async (id) => { const r = must(db().records.find((x) => x.id === id), 'Không tìm thấy hồ sơ.'); guard(r.memberId, 'records'); return wait(r) },
+    uploadFile: async () => fail('Tải tệp chỉ có ở chế độ máy chủ.'), fileLink: async () => fail('Tải tệp chỉ có ở chế độ máy chủ.'),
     upload: async (id, title) => { if (!title.trim()) return fail('Vui lòng nhập tên tài liệu.'); guard(id, 'records'); patchDb((s) => ({ records: [{ id: uid('rec'), memberId: id, title, dateLabel: '02/12/2026', provider: 'Bạn tải lên (mô phỏng)', kind: 'upload' as const, origin: 'user_upload' as const, summary: 'Tài liệu do bạn tải lên, chưa được cơ sở y tế xác minh.' }, ...s.records] })); return wait(undefined) },
   },
   report: {
@@ -378,7 +386,7 @@ export const mockServices: Services = {
       return wait({ id: 'rep-family', scope, title: 'Báo cáo sức khỏe gia đình', periodLabel: '26/11 – 02/12/2026', generatedFrom: 'Chỉ gồm dữ liệu các thành viên đã đồng ý chia sẻ với bạn', sections: [...others, { title: 'Lưu ý', lines: ['Chỉ gồm dữ liệu các thành viên đã đồng ý chia sẻ. Báo cáo không phải chẩn đoán y khoa.'] }] })
     },
     share: async (scope, recipient, days) => { if (!recipient.trim()) return fail('Vui lòng nhập người nhận.'); patchDb((s) => ({ shares: [{ id: uid('sh'), recipient, scope: scope === 'personal' ? 'Báo cáo cá nhân' : 'Báo cáo gia đình', expiry: `${days} ngày` }, ...s.shares] })); return wait(undefined) },
-    shares: async () => wait(db().shares),
+    shares: async () => wait(db().shares), revokeShare: async () => wait(undefined),
   },
   consent: {
     list: async () => wait(db().consents),
@@ -388,6 +396,10 @@ export const mockServices: Services = {
       patchDb((s) => ({ consents: s.consents.map((x) => x.id === id ? { ...x, granted } : x) })); return wait(undefined)
     },
     accessLog: async () => wait(db().accessLog),
+  },
+  program: {
+    listPrograms: async () => wait([]), listEnrollments: async () => wait([]), enrollIn: async () => wait(undefined), setAction: async () => wait(undefined),
+    listGoals: async () => wait([]), createGoal: async () => wait(undefined), checkIn: async () => wait(undefined), setGoalStatus: async () => wait(undefined), weeklySummary: async () => wait({ weekStart: '', goals: [] }),
   },
   notification: {
     list: async () => wait(filterNotifications(db().notifications, db().permissions)),

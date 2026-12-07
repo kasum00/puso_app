@@ -2,10 +2,12 @@ import { useNavigate } from 'react-router-dom'
 import { OnboardingShell } from '../OnboardingShell'
 import { Button } from '@/components/ui/Button'
 import { ConsentControl } from '@/components/health/ConsentControl'
+import { useState } from 'react'
 import { useOnboarding } from '@/stores/onboarding'
+import { services } from '@/services'
 
 export default function InitialConsent() {
-  const nav = useNavigate(); const { consents, set } = useOnboarding()
+  const nav = useNavigate(); const { consents, set } = useOnboarding(); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
   const upd = (k: 'vitals' | 'ai' | 'sos', v: boolean) => set({ consents: { ...consents, [k]: v } })
   return (
     <OnboardingShell title="Quyền riêng tư" step={6} back="/onboarding/history" heading="Đồng thuận xử lý dữ liệu" lead="Dữ liệu sức khỏe của bạn được bảo vệ và chỉ chia sẻ khi bạn cho phép. Bạn có thể thay đổi các tùy chọn này bất cứ lúc nào.">
@@ -15,7 +17,8 @@ export default function InitialConsent() {
         <ConsentControl variant="checkbox" label="Hỗ trợ khẩn cấp SOS (mô phỏng)" description="Chia sẻ thẻ y tế với người liên hệ khẩn cấp khi kích hoạt SOS. Bản prototype không gửi yêu cầu cấp cứu thật." checked={consents.sos} onChange={(v) => upd('sos', v)} />
       </div>
       {!consents.vitals && <p role="alert" className="font-label text-label-md text-on-urgent-surface">Cần đồng ý phân tích chỉ số sinh tồn để PUSO hoạt động.</p>}
-      <Button full disabled={!consents.vitals} onClick={() => nav('/onboarding/watch')}>Đồng ý và hoàn tất hồ sơ</Button>
+      {err && <p role="alert" className="font-label text-label-md text-on-urgent-surface">{err}</p>}
+      <Button full disabled={!consents.vitals || busy} onClick={async () => { setBusy(true); setErr(''); try { await services.user.saveOnboarding(useOnboarding.getState()); nav('/onboarding/watch') } catch (e) { setErr((e as Error).message || 'Không lưu được hồ sơ. Hãy thử lại.') } finally { setBusy(false) } }}>Đồng ý và hoàn tất hồ sơ</Button>
     </OnboardingShell>
   )
 }

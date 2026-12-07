@@ -4,7 +4,6 @@ import { BottomNavigation } from '@/components/navigation/BottomNavigation'
 import { Toast } from '@/components/layout/Toast'
 import { DemoStateSelector } from '@/components/layout/DemoStateSelector'
 import { OfflineBanner } from '@/components/ui/States'
-import { mockAllowed, unconnectedGroups } from '@/services'
 import { useUi } from '@/stores/ui'
 import { SCREENS } from '@/app/router/screens'
 import { cn } from '@/utils/format'
@@ -26,7 +25,6 @@ export function AppLayout() {
   return (
     <div className={cn('min-h-screen max-w-[430px] mx-auto bg-app-background flex flex-col relative', nav ? 'pb-24' : 'pb-8')}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-card-surface focus:p-3">Bỏ qua điều hướng</a>
-      {mockAllowed && <div role="note" className="px-page-margin pt-3"><p className="bg-attention-surface text-on-attention-surface rounded-md p-3 font-label text-label-md">Bản review: các mục chưa kết nối máy chủ ({unconnectedGroups.join(', ')}) đang hiển thị dữ liệu mẫu, không phải dữ liệu của bạn.</p></div>}
       {demoState === 'offline' && <div className="px-page-margin pt-3"><OfflineBanner /></div>}
       <div id="main" className="screen-enter flex-1 flex flex-col" key={pathname}><Outlet /></div>
       {nav && <BottomNavigation />}

@@ -1,71 +1,12 @@
 import { expect, test } from '@playwright/test'
-import type { APIRequestContext, Page } from '@playwright/test'
-import { readFileSync, existsSync } from 'node:fs'
-import path from 'node:path'
-import { createRequire } from 'node:module'
 
 /**
  * REAL frontend → REAL backend journeys (playwright.real.config.ts): the app is built with VITE_API_MODE=http and talks, through the dev proxy, to a
  * running API + worker on the isolated test database. Every test creates its own synthetic users; OTPs come from the worker's dev-only log adapter.
  * No LLM, no risk model, no device, no hospital, no SMS/push provider and no emergency dispatch exist behind these journeys — and the UI must say so.
  */
-/** Isolated Redis db 14 only: the per-IP limiter is unchanged, but a whole suite from one address would exhaust its 60/min window — every test starts with a clean window. */
-async function resetRateLimits() {
-  const Redis = createRequire(path.join(process.cwd(), 'backend', 'package.json'))('ioredis') as typeof import('ioredis').default
-  const r = new Redis(`${(process.env.REDIS_URL ?? 'redis://127.0.0.1:6379').replace(/\/\d+$/, '')}/14`)
-  try { const keys = await r.keys('rl:*'); if (keys.length) await r.del(...keys) } finally { r.disconnect() }
-}
+import { auth, e164, grantConsent, grantConsentApi, newPhone, pageToken, registerViaApi, registerViaUi, resetRateLimits, settled } from './helpers'
 test.beforeEach(async () => { await resetRateLimits() })
-/** Wait until the page's rotating refresh has completed: a reload that aborts an in-flight refresh loses the rotated cookie and the next refresh is (correctly) treated as token reuse — see PHASE_29_REPORT. */
-const settled = (page: Page) => page.waitForLoadState('networkidle')
-const WORKER_LOG = path.join(process.cwd(), '.scratch_e2e', 'worker.log')
-const PASSWORD = 'Puso-E2E-pass-1'
-const H = { 'X-Requested-With': 'puso' }
-const otps = () => (existsSync(WORKER_LOG) ? [...readFileSync(WORKER_LOG, 'utf8').matchAll(/OTP \(\w+\) = (\d{6})/g)].map((m) => m[1] as string) : [])
-async function nextOtp(before: number): Promise<string> {
-  await expect.poll(() => otps().length, { timeout: 20_000, message: 'OTP never reached the worker log' }).toBeGreaterThan(before)
-  return otps().at(-1) as string
-}
-const newPhone = () => `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`
-const e164 = (p: string) => `+84${p.slice(1)}`
-
-/** Registers through the real UI (screens 02a, 02b). */
-async function registerViaUi(page: Page, name = 'Nguyễn Thử Nghiệm'): Promise<{ phone: string }> {
-  const phone = newPhone(); const before = otps().length
-  await page.goto('/register')
-  await page.getByLabel('Họ và tên').fill(name); await page.getByLabel('Số điện thoại').fill(phone); await page.getByLabel('Mật khẩu').fill(PASSWORD)
-  await page.getByRole('button', { name: 'Nhận mã xác thực OTP' }).click()
-  await expect(page).toHaveURL(/\/register\/otp$/)
-  const code = await nextOtp(before)
-  for (let i = 0; i < 6; i++) await page.getByLabel(`Chữ số ${i + 1}`).fill(code[i] as string)
-  await page.getByRole('button', { name: 'Xác nhận và tiếp tục' }).click()
-  await expect(page).toHaveURL(/\/onboarding\/role$/)
-  return { phone }
-}
-/** Creates a second user through the API only (the relative / the other tab). */
-async function registerViaApi(request: APIRequestContext, name: string): Promise<{ phone: string; token: string; userId: string }> {
-  const phone = newPhone(); const before = otps().length
-  const c = await (await request.post('/api/v1/auth/register', { headers: H, data: { fullName: name, phone: e164(phone), password: PASSWORD } })).json() as { challengeId: string }
-  const code = await nextOtp(before)
-  const t = await (await request.post('/api/v1/auth/otp/verify', { headers: H, data: { challengeId: c.challengeId, code } })).json() as { accessToken: string; user: { id: string } }
-  return { phone, token: t.accessToken, userId: t.user.id }
-}
-const auth = (token: string) => ({ ...H, Authorization: `Bearer ${token}` })
-/** The page's own access token lives in memory only: obtain one the way the app does, from the refresh cookie. */
-async function pageToken(page: Page): Promise<string> {
-  return page.evaluate(async () => ((await (await fetch('/api/v1/auth/refresh', { method: 'POST', headers: { 'X-Requested-With': 'puso' }, credentials: 'include' })).json()) as { accessToken: string }).accessToken)
-}
-async function grantConsentApi(request: APIRequestContext, token: string, purpose: string): Promise<void> {
-  const list = await (await request.get('/api/v1/me/consents', { headers: auth(token) })).json() as { items: { purpose: string; textVersion: string }[] }
-  const r = await request.put(`/api/v1/me/consents/${purpose}`, { headers: auth(token), data: { granted: true, textVersion: list.items.find((c) => c.purpose === purpose)?.textVersion ?? '0' } })
-  expect(r.status()).toBe(200)
-}
-async function grantConsent(page: Page, purpose: string): Promise<void> {
-  const token = await pageToken(page)
-  const list = await page.evaluate(async (t) => (await (await fetch('/api/v1/me/consents', { headers: { Authorization: `Bearer ${t}` } })).json()) as { items: { purpose: string; textVersion: string }[] }, token)
-  const v = list.items.find((c) => c.purpose === purpose)?.textVersion ?? '0'
-  await page.evaluate(async ([t, p, tv]) => { await fetch(`/api/v1/me/consents/${p}`, { method: 'PUT', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', 'X-Requested-With': 'puso' }, body: JSON.stringify({ granted: true, textVersion: tv }) }) }, [token, purpose, v])
-}
 
 test('đăng ký → OTP thật → vào ứng dụng; tải lại giữ phiên (cookie refresh); đăng xuất xóa phiên', async ({ page }) => {
   await registerViaUi(page); await page.goto('/home'); await expect(page).toHaveURL(/\/home$/); await settled(page)

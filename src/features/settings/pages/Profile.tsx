@@ -4,7 +4,8 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { useSvc } from '@/hooks/useSvc'
-import { services } from '@/services'
+import { apiMode, services } from '@/services'
+import { AccountSecurity } from '../AccountSecurity'
 import { USER } from '@/constants/seed'
 import { useUi } from '@/stores/ui'
 import { useChat } from '@/stores/chat'
@@ -26,6 +27,7 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
 export default function Profile() {
   const qc = useQueryClient() // đăng xuất: xóa toàn bộ dữ liệu sức khỏe đã cache để người dùng sau không thấy
   const nav = useNavigate()
+  const me = useSvc(['me'], () => services.auth.getSession())
   const devices = useSvc(['devices'], () => services.device.list())
   const consents = useSvc(['consents'], () => services.consent.list())
   const members = useSvc(['members'], () => services.family.listMembers())
@@ -37,8 +39,8 @@ export default function Profile() {
     <>
       <MainHeader title="Cá nhân" actions={<SOSPill />} />
       <main className="px-page-margin flex flex-col gap-section">
-        <div className="flex items-center gap-4"><Avatar name={USER.fullName} size={64} />
-          <div><h2 className="font-title text-title-lg">{USER.fullName}</h2><p className="font-label text-label-md text-secondary-text">{USER.age} tuổi • Gói {USER.planName}</p></div></div>
+        <div className="flex items-center gap-4"><Avatar name={apiMode === 'http' ? (me.data?.user.fullName ?? '?') : USER.fullName} size={64} />
+          {apiMode === 'http' ? <div><h2 className="font-title text-title-lg">{me.data?.user.fullName ?? '—'}</h2></div> : <div><h2 className="font-title text-title-lg">{USER.fullName}</h2><p className="font-label text-label-md text-secondary-text">{USER.age} tuổi • Gói {USER.planName}</p></div>}</div>
         <Group title="Sức khỏe & Thiết bị">
           <Item icon="person" title="Thông tin cá nhân" to="/onboarding/profile" />
           <Item icon="folder_shared" title="Hồ sơ y tế" to="/records" />
@@ -48,12 +50,13 @@ export default function Profile() {
         <Group title="Quyền riêng tư & Dịch vụ">
           <Item icon="shield" title="Quyền riêng tư" to="/settings/privacy" />
           <Item icon="share" title="Chia sẻ dữ liệu" to="/settings/privacy/sharing" sub={`Đang kiểm soát ${granted} quyền truy cập`} />
-          <Item icon="workspace_premium" title="Gói dịch vụ" to="/settings/subscription" sub={USER.planName} />
+          <Item icon="workspace_premium" title="Gói dịch vụ" to="/settings/subscription" sub={apiMode === 'http' ? undefined : USER.planName} />
         </Group>
         <Group title="Trợ năng & Hỗ trợ">
           <Item icon="accessibility_new" title="Trợ năng" to="/settings/accessibility" sub={a11y} />
           <Item icon="help" title="Trung tâm hỗ trợ" to="/help" />
         </Group>
+        {apiMode === 'http' && <AccountSecurity />}
         <Button variant="outline" icon="logout" full onClick={async () => { await services.auth.logout(); qc.clear(); useChat.getState().clear(); useUi.getState().setActiveMember('self'); nav('/welcome', { replace: true }) }}>Đăng xuất</Button>
       </main>
     </>

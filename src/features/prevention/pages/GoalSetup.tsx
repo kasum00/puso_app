@@ -8,9 +8,11 @@ import { Switch } from '@/components/ui/Controls'
 import { useAct } from '@/hooks/useSvc'
 import { services } from '@/services'
 import { cn } from '@/utils/format'
+import { apiMode } from '@/services'
+import { LiveGoalSetup } from '../LivePrevention'
 
 const groups = [{ id: 'walk', icon: 'directions_walk', label: 'Vận động', unit: 'phút', vals: [20, 30, 45] }, { id: 'bp', icon: 'monitor_heart', label: 'Huyết áp', unit: 'ngày', vals: [3, 5, 7] }, { id: 'sleep', icon: 'bedtime', label: 'Giấc ngủ', unit: 'đêm', vals: [5, 6, 7] }, { id: 'water', icon: 'water_drop', label: 'Bù nước', unit: 'ml', vals: [1500, 1800, 2000] }]
-export default function GoalSetup() {
+function MockGoalSetup() {
   const nav = useNavigate(); const add = useAct(services.risk.addGoal, { success: 'Đã lưu mục tiêu' })
   const [gid, setGid] = useState('walk'); const [idx, setIdx] = useState(1); const [remind, setRemind] = useState(true)
   const g = groups.find((x) => x.id === gid) ?? groups[0]
@@ -28,3 +30,5 @@ export default function GoalSetup() {
     </>
   )
 }
+
+export default function GoalSetup() { return apiMode === 'http' ? <LiveGoalSetup /> : <MockGoalSetup /> }

@@ -12,13 +12,13 @@ import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import { cn } from '@/utils/format'
 import {
-  DEMO_NOW, MANUAL_METRICS, MANUAL_ORDER, contextLabel, fmtManualValue, fmtMeasuredAt, isManualMetric, referenceNote, unitOf, validateManual,
+  nowLocal, MANUAL_METRICS, MANUAL_ORDER, contextLabel, fmtManualValue, fmtMeasuredAt, isManualMetric, referenceNote, unitOf, validateManual,
   type ManualInput,
 } from '@/utils/manualMetrics'
 import type { ManualMeasurement, ManualMetric } from '@/types/domain'
 
 type Form = { value: string; value2: string; pulse: string; date: string; time: string; context: '' | NonNullable<ManualMeasurement['context']>; note: string }
-const empty = (): Form => ({ value: '', value2: '', pulse: '', date: DEMO_NOW.slice(0, 10), time: DEMO_NOW.slice(11), context: '', note: '' })
+const empty = (): Form => ({ value: '', value2: '', pulse: '', date: nowLocal().slice(0, 10), time: nowLocal().slice(11), context: '', note: '' })
 const num = (s: string) => (s.trim() === '' ? undefined : Number(s.trim().replace(',', '.')))
 /** Giấc ngủ nhập theo giờ + phút cho dễ dùng, lưu dưới dạng phút. */
 const toForm = (m: ManualMeasurement): Form => ({
@@ -89,7 +89,7 @@ export default function ManualEntry() {
               <option value="">Không rõ</option>{Object.entries(contextLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </Select>)}
           <div className="grid grid-cols-2 gap-3">
-            <Input label="Ngày đo" type="date" value={f.date} max={DEMO_NOW.slice(0, 10)} onChange={set('date')} error={show('measuredAt')} />
+            <Input label="Ngày đo" type="date" value={f.date} max={nowLocal().slice(0, 10)} onChange={set('date')} error={show('measuredAt')} />
             <Input label="Giờ đo" type="time" value={f.time} onChange={set('time')} />
           </div>
           <Input label="Ghi chú — không bắt buộc" value={f.note} maxLength={200} onChange={set('note')} error={show('note')} placeholder="Ví dụ: đo sau khi ngồi nghỉ 5 phút" />

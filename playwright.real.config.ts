@@ -40,7 +40,7 @@ export default defineConfig({
     { command: `node dist/worker.js > "${workerLog}" 2>&1`, cwd: backend, env: apiEnv, url: 'http://127.0.0.1:3912/healthz', reuseExistingServer: false, timeout: 60_000 },
     {
       command: `npx tsc -p tsconfig.json && npx vite build --outDir dist-real && npx vite preview --outDir dist-real --port ${web} --strictPort --host localhost`,
-      env: { ...process.env, VITE_API_MODE: 'http', VITE_ALLOW_MOCK_GROUPS: 'true', VITE_PROXY_TARGET: `http://127.0.0.1:${API_PORT}` } as Record<string, string>,
+      env: { ...process.env, NODE_ENV: 'production', VITE_API_MODE: 'http', VITE_PROXY_TARGET: `http://127.0.0.1:${API_PORT}` } as Record<string, string>,
       url: `http://localhost:${web}`, reuseExistingServer: false, timeout: 180_000,
     },
   ],

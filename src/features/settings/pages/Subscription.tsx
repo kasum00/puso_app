@@ -5,8 +5,11 @@ import { Card, Section } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { ConfirmDialog } from '@/components/ui/Overlays'
 import { useUi } from '@/stores/ui'
+import { apiMode } from '@/services'
+import { SubHeader as LiveSubHeader } from '@/components/layout/AppHeader'
+import { EmptyState as LiveEmpty } from '@/components/ui/States'
 
-export default function Subscription() {
+function MockSubscription() {
   const toast = useUi((s) => s.showToast); const [auto, setAuto] = useState(true); const [dlg, setDlg] = useState(false)
   return (
     <>
@@ -23,4 +26,9 @@ export default function Subscription() {
       </main>
     </>
   )
+}
+
+export default function Subscription() {
+  if (apiMode !== 'http') return <MockSubscription />
+  return <><LiveSubHeader title="Quản lý gói dịch vụ" back="/profile" /><main className="px-page-margin"><LiveEmpty icon="workspace_premium" title="Chưa có thanh toán" body="Thanh toán và gói dịch vụ chưa được hỗ trợ ở phiên bản này. PUSO không thu phí." /></main></>
 }

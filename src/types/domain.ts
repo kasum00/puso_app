@@ -34,6 +34,8 @@ export interface HealthProfile {
   baselineSleepMin: number
   baselineDeepSleepMin: number
   activityGoalMin: number
+  /** Máy chủ: false khi chưa đủ dữ liệu để có mức nền cá nhân (các trường baseline* khi đó vô nghĩa). Vắng mặt ở mock = có. */
+  hasBaseline?: boolean
 }
 
 export interface FamilyMember {
@@ -55,6 +57,12 @@ export interface FamilyMember {
  * Frontend chỉ MÔ PHỎNG việc thực thi — backend phải tự kiểm tra quyền ở phía máy chủ.
  */
 export type AccessScope = 'summary' | 'vitals' | 'insights' | 'alerts' | 'meds' | 'appointments' | 'records' | 'sos' | 'device' | 'contact'
+/** Máy chủ: lời mời kết nối gia đình. */
+export interface InvitationRow { id: string; direction: 'sent' | 'received'; relationLabel: string; counterpart: string; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; expiresLabel: string }
+/** Máy chủ: quyền chủ dữ liệu đã cấp cho một người xem (người thân). */
+export interface GrantRow { id: string; granteeType: 'user' | 'provider'; granteeUserId: string; granteeName: string; scopes: AccessScope[]; level: 'read' | 'read_write'; expiryLabel: string }
+/** Máy chủ: yêu cầu truy cập gửi tới chủ dữ liệu. */
+export interface IncomingAccessRequest { id: string; requesterName: string; scopes: AccessScope[]; message: string; createdLabel: string }
 export interface AccessRequest { id: string; memberId: MemberId; scope: AccessScope; status: 'pending'; createdLabel: string }
 
 export interface DataQuality {
@@ -227,6 +235,7 @@ export interface HealthcareProvider {
 export interface DataRequest {
   id: string
   providerId: string
+  providerName?: string
   doctorId: string
   memberId: MemberId
   scopes: { id: string; label: string; granted: boolean }[]
@@ -268,8 +277,16 @@ export interface HealthRecord {
   kind: 'lab' | 'prescription' | 'imaging' | 'visit' | 'upload'
   origin: 'verified_record' | 'user_upload' | 'device'
   summary: string
+  /** Máy chủ: trạng thái quét tệp đính kèm; vắng mặt = không có tệp (mock). */
+  scanStatus?: 'pending' | 'clean' | 'infected' | 'failed'
+  verified?: boolean
 }
 
+/** Máy chủ: chương trình phòng ngừa (chỉ nội dung đã được duyệt lâm sàng mới ghi danh được). */
+export interface ProgramInfo { id: string; title: string; summary: string; weeks: number; approved: boolean }
+export interface EnrollmentInfo { id: string; programId: string; title: string; memberId: MemberId; status: 'active' | 'completed' | 'withdrawn'; currentWeek: number; progress: number; actions: { id: string; title: string; done: boolean; week: number }[] }
+/** Máy chủ: mục tiêu có tiến độ 0–1 do máy chủ tính; `target` theo `period`. */
+export interface GoalInfo { id: string; memberId: MemberId; title: string; target: number; unit: string; period: 'day' | 'week'; progress: number; status: 'active' | 'achieved' | 'archived' }
 export interface HealthGoal {
   id: string
   label: string

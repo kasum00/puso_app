@@ -8,6 +8,10 @@ import type {
   Alert, AlertState, EmergencyEvent, FamilyMember, HealthInsight, HealthStatus, Medication, MemberId, Notification, RiskAssessment, DoseStatus, AccessScope, User, Consent,
 } from '@/types/domain'
 import { ApiError, api, memberIds, refreshAccessToken, session } from './client'
+import { health, user } from './health'
+import { familyMore } from './family'
+import { appointment, program } from './care'
+import { record, report } from './records'
 
 export class NotConnectedError extends Error {
   readonly code = 'NOT_CONNECTED' as const
@@ -65,6 +69,8 @@ const auth: Services['auth'] = {
     if (!challengeId) throw new ApiError(422, 'VALIDATION_FAILED', 'Phiên xác thực đã hết. Hãy đăng ký lại.')
     challengeId = (await api.post<{ challengeId: string }>('/auth/otp/resend', { challengeId }, { anonymous: true })).challengeId
   },
+  async changePassword(currentPassword, newPassword) { await api.put('/me/password', { currentPassword, newPassword }) },
+  async requestDeletion(currentPassword) { const r = await api.post<{ scheduledFor: string }>('/me/deletion-request', { currentPassword }); return { scheduledFor: r.scheduledFor } },
   async logout() { try { await api.post('/auth/logout') } finally { session.end() } },
 }
 
@@ -104,10 +110,11 @@ const access: Services['access'] = {
   },
 }
 interface FamilyDto { memberId: string; displayName: string; relationLabel: string | null; status?: { level?: string; lastMeasuredAt?: string | null } | null; contact?: { phone?: string } | null; redacted?: AccessScope[] }
+const STATUS_LABEL: Record<string, string> = { normal: 'Chưa có cảnh báo', attention: 'Cần theo dõi', alert: 'Cần chú ý ngay', unknown: 'Chưa có dữ liệu' }
 const STATUS: Record<string, HealthStatus> = { normal: 'stable', attention: 'attention', alert: 'urgent', unknown: 'missing' }
 const memberOf = (f: FamilyDto): FamilyMember => ({
   id: memberIds.toUi(f.memberId), relationLabel: f.relationLabel ?? 'Người thân', fullName: f.displayName, age: 0,
-  status: f.redacted?.includes('summary') ? 'restricted' : STATUS[f.status?.level ?? 'unknown'] ?? 'missing', statusLabel: '',
+  status: f.redacted?.includes('summary') ? 'restricted' : STATUS[f.status?.level ?? 'unknown'] ?? 'missing', statusLabel: STATUS_LABEL[f.status?.level ?? 'unknown'] ?? '',
   lastSyncMin: f.status?.lastMeasuredAt ? Math.max(0, Math.round((Date.now() - new Date(f.status.lastMeasuredAt).getTime()) / 60_000)) : null, phone: f.contact?.phone, hidden: f.redacted,
 })
 async function listMembers(): Promise<FamilyMember[]> {
@@ -117,6 +124,7 @@ async function listMembers(): Promise<FamilyMember[]> {
   }
 }
 const family: Partial<Services['family']> = {
+  ...familyMore,
   listMembers,
   async getMember(id) { return (await listMembers()).find((m) => m.id === id) ?? Promise.reject(new ApiError(404, 'NOT_FOUND', 'Không tìm thấy người thân')) },
 }
@@ -232,7 +240,10 @@ const medication: Services['medication'] = {
 export function resetHttpState(): void { challengeId = null; conversationId = null; currentEm = null; dismissed = null; consentVersions = {}; memberIds.setSelf(null) }
 
 /** Groups served by the backend in this build. Everything else keeps the mock and is labelled so (see `unconnectedGroups`). */
-const connected = { auth, consent, access, family, risk, ai, alert, notification, emergency, medication } as unknown as Record<keyof Services, object>
+/** Devices stay deferred (Phase 23): no wearable exists behind the API, so the list is truthfully empty and every action says it is unavailable. */
+const deviceGone = () => Promise.reject(new FeatureUnavailableError('DEVICE_UNAVAILABLE', 'Kết nối thiết bị chưa khả dụng ở phiên bản này.'))
+const device: Services['device'] = { list: async () => [], connect: deviceGone, disconnect: deviceGone, startFirmwareUpdate: deviceGone, pairNew: deviceGone, calibrate: deviceGone }
+const connected = { device, auth, consent, access, family, risk, ai, alert, notification, emergency, medication, user, health, appointment, program, record, report } as unknown as Record<keyof Services, object>
 
 function strict<T extends object>(group: string, impl: T, shape: T): T {
   return new Proxy(impl, {

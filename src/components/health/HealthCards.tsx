@@ -14,7 +14,7 @@ export function VitalMetricCard({ icon, title, value, unit, note, status = 'stab
     <>
       <header className="flex items-center justify-between gap-1">
         <div className="flex items-center gap-1.5 text-secondary-text"><Icon name={icon} className="text-[1.125rem]" /><h3 className="font-label text-label-md">{title}</h3></div>
-        <Icon name={statusIcon ?? (status === 'stable' ? 'check_circle' : 'info')} filled className={cn('text-[1.125rem]', status === 'stable' ? 'text-stable' : 'text-needs-attention')} />
+        <Icon name={value === '—' ? 'info' : (statusIcon ?? (status === 'stable' ? 'check_circle' : 'info'))} filled className={cn('text-[1.125rem]', value === '—' ? 'text-secondary-text' : status === 'stable' ? 'text-stable' : 'text-needs-attention')} />
       </header>
       <div className="flex flex-wrap items-baseline gap-x-1 min-w-0"><span className="font-metric text-metric-md text-dark-ink tabular-nums">{value}</span>{unit && <span className="font-label text-label-sm text-secondary-text">{unit}</span>}</div>
       <p className={cn('font-label text-label-sm tabular-nums', status === 'stable' ? 'text-secondary-text' : statusText[status])}>{note}</p>

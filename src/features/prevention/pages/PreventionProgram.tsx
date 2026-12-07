@@ -5,9 +5,11 @@ import { QueryBoundary } from '@/components/ui/States'
 import { useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import { Icon } from '@/components/ui/Icon'
+import { apiMode } from '@/services'
+import { LivePrograms } from '../LivePrevention'
 
 const phases = [['Tuần 1–2: Thiết lập đường nền', 'Đo huyết áp sáng – tối và đồng bộ nhịp tim khi ngủ để xác định ngưỡng an toàn cá nhân.'], ['Tuần 3–8: Ổn định thói quen', 'Duy trì vận động nhẹ nhàng, nhắc uống thuốc đúng giờ và cảnh báo sớm khi huyết áp dao động.'], ['Tuần 9–12: Đánh giá cùng bác sĩ', 'Tổng hợp báo cáo 90 ngày và tái khám chuyên khoa Tim mạch để điều chỉnh kế hoạch dài hạn.']]
-export default function PreventionProgram() {
+function MockPreventionProgram() {
   const q = useSvc(['program'], () => services.risk.getPrograms())
   return (
     <>
@@ -22,3 +24,5 @@ export default function PreventionProgram() {
     </>
   )
 }
+
+export default function PreventionProgram() { return apiMode === 'http' ? <LivePrograms /> : <MockPreventionProgram /> }

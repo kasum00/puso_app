@@ -122,10 +122,11 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 - **Chưa làm:** mô hình đã thẩm định + clinical owner duyệt (`min_data_completeness`, `input_spec`, quy trình cảnh báo mức cao); mọi chặn production cũ.
 - **Chặn (phần tính toán):** mô hình đã thẩm định; khung trả `not_available`.
 
-### Phase 29 — Frontend Integration — 🟡 xong cục bộ **một phần có giới hạn**, **chưa sẵn sàng production**
-- **Phạm vi:** nối frontend với API; yêu cầu refresh single-flight (FRONTEND_API_MAPPING §5, audit M-5); thay đổi hành vi C1–C14.
-- **Đã làm (cục bộ):** `apiClient` tập trung (RFC 9457, refresh single-flight + đa tab, `SESSION_REVOKED`), `httpServices` cho 10 nhóm (auth, consent, access, family một phần, risk, ai, alert, notification, emergency, medication); trạng thái trung thực rủi ro/AI/SOS; 7 E2E frontend→backend thật; ma trận 75 màn: R 21 · P 6 · U 4 · D 33 · D23 7 · L 4 (`FRONTEND_API_MAPPING.md`, cuối tài liệu). Báo cáo: `PHASE_29_REPORT.md`; BD-79…BD-81.
-- **Chưa làm:** nối `user, health, appointment, record, report, device`, mời/phân quyền gia đình, tải tệp/quarantine, link báo cáo, lịch hẹn, chương trình/mục tiêu; mọi chặn production cũ.
+### Phase 29 — Frontend Integration — 🟡 xong cục bộ (Phase 29 + 29.1), **chưa sẵn sàng production**
+- **Phạm vi:** nối frontend với API; refresh single-flight (FRONTEND_API_MAPPING §5, audit M-5); thay đổi hành vi C1–C14.
+- **Phase 29:** `apiClient` tập trung, 10 nhóm service, trạng thái trung thực rủi ro/AI/SOS, 7 E2E thật.
+- **Phase 29.1 (hoàn thiện, `PHASE_29_1_REPORT.md`):** nối thêm `user, health, family (mời/quyền/yêu cầu), appointment, program, record, report`; ma trận 75 màn: R 21→61, P 6→2, U 4→2, D 33→0, D23 7, L 4→3; BD-80 giảm nhẹ, CHƯA giải quyết (BD-82, cần phê duyệt); Jest timeout (BD-83); 7 E2E thật mới (tổng 14); kiểm tra tràn ngang 4 khổ.
+- **Còn lại:** BD-84 (care-task, thanh toán, `/resources/.../owner`, nội dung chương trình, danh mục cơ sở), Phase 23 hoãn, và mọi chặn production cũ.
 
 ### Phase 30 — Performance & Security Testing
 - **Phạm vi:** k6, OWASP ASVS L2, pentest bên ngoài (khuyến nghị).

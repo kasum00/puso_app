@@ -3,9 +3,11 @@ import { AIInsightCard } from '@/components/health/HealthCards'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { cn } from '@/utils/format'
+import { apiMode } from '@/services'
+import { LiveWeekly } from '../LivePrevention'
 
 const days = [['T2', true], ['T3', true], ['T4', false], ['T5', true], ['T6', true], ['T7', true], ['CN', false]] as const
-export default function WeeklyProgress() {
+function MockWeeklyProgress() {
   return (
     <>
       <SubHeader title="Tiến độ tuần" subtitle="26/11 – 02/12" back="/plan" />
@@ -20,3 +22,5 @@ export default function WeeklyProgress() {
     </>
   )
 }
+
+export default function WeeklyProgress() { return apiMode === 'http' ? <LiveWeekly /> : <MockWeeklyProgress /> }

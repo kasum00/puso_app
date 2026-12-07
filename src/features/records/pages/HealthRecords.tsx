@@ -11,6 +11,7 @@ import { cn } from '@/utils/format'
 import type { HealthRecord } from '@/types/domain'
 
 export const originLabel: Record<HealthRecord['origin'], string> = { verified_record: 'Xác thực từ bệnh viện', user_upload: 'Người dùng tải lên', device: 'Dữ liệu thiết bị PUSO' }
+export const scanLabel = { pending: 'Đang quét an toàn', clean: 'Đã quét: an toàn', infected: 'Tệp bị chặn (phát hiện mã độc)', failed: 'Quét thất bại' } as const
 const tabs = [{ id: 'all', label: 'Tất cả' }, { id: 'lab', label: 'Xét nghiệm' }, { id: 'prescription', label: 'Đơn thuốc' }, { id: 'device', label: 'Thiết bị đo' }]
 export default function HealthRecords() {
   const { id } = useActiveMember(); const [tab, setTab] = useState('all'); const [text, setText] = useState('')
@@ -28,7 +29,7 @@ export default function HealthRecords() {
           <QueryBoundary q={q}>{(all) => {
             const list = all.filter((r) => tab === 'all' || (tab === 'device' ? r.origin === 'device' : r.kind === tab)).filter((r) => (r.title + r.provider).toLowerCase().includes(text.trim().toLowerCase()))
             if (!list.length) return <EmptyState icon="folder_open" title="Chưa có hồ sơ phù hợp" body="Tải lên tài liệu hoặc liên kết cơ sở y tế để hợp nhất hồ sơ." action={<LinkButton to="/records/upload" variant="soft">Tải lên tài liệu</LinkButton>} />
-            return <ul className="flex flex-col gap-3">{list.map((r) => <li key={r.id}><Link to={`/records/${r.id}`} className="bg-card-surface border border-border-subtle rounded-xl p-4 flex items-center gap-3 min-h-[80px]"><div className="flex-1 min-w-0"><span className={cn('inline-block px-2 py-0.5 rounded-full font-label text-label-sm mb-1', r.origin === 'verified_record' ? 'bg-stable-surface text-on-stable-surface' : 'bg-missing-surface text-on-missing-surface')}>{originLabel[r.origin]}</span><p className="font-label text-label-sm text-secondary-text tabular-nums">{r.dateLabel}</p><h3 className="font-title text-title-md">{r.title}</h3><p className="font-label text-label-md text-secondary-text">{r.provider}</p></div><Icon name="chevron_right" className="text-secondary-text" /></Link></li>)}</ul>
+            return <ul className="flex flex-col gap-3">{list.map((r) => <li key={r.id}><Link to={`/records/${r.id}`} className="bg-card-surface border border-border-subtle rounded-xl p-4 flex items-center gap-3 min-h-[80px]"><div className="flex-1 min-w-0"><span className={cn('inline-block px-2 py-0.5 rounded-full font-label text-label-sm mb-1', r.origin === 'verified_record' ? 'bg-stable-surface text-on-stable-surface' : 'bg-missing-surface text-on-missing-surface')}>{originLabel[r.origin]}</span><p className="font-label text-label-sm text-secondary-text tabular-nums">{r.dateLabel}</p><h3 className="font-title text-title-md">{r.title}</h3><p className="font-label text-label-md text-secondary-text">{r.provider}</p>{r.scanStatus && <p className="font-label text-label-sm text-secondary-text">{scanLabel[r.scanStatus]}</p>}</div><Icon name="chevron_right" className="text-secondary-text" /></Link></li>)}</ul>
           }}</QueryBoundary></>}
       </main>
     </>

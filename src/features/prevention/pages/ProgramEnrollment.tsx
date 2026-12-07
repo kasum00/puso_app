@@ -7,8 +7,10 @@ import { Checkbox } from '@/components/ui/Controls'
 import { Avatar } from '@/components/ui/Avatar'
 import { useAct } from '@/hooks/useSvc'
 import { services } from '@/services'
+import { apiMode } from '@/services'
+import { LiveEnroll } from '../LivePrevention'
 
-export default function ProgramEnrollment() {
+function MockProgramEnrollment() {
   const nav = useNavigate(); const enroll = useAct(services.risk.enroll, { success: 'Đã đăng ký chương trình phòng ngừa' })
   const [a, setA] = useState(false); const [b, setB] = useState(false); const [tried, setTried] = useState(false)
   const submit = async () => { setTried(true); if (!a) return; if (await enroll.attempt()) nav('/prevention/progress') }
@@ -26,3 +28,5 @@ export default function ProgramEnrollment() {
     </>
   )
 }
+
+export default function ProgramEnrollment() { return apiMode === 'http' ? <LiveEnroll /> : <MockProgramEnrollment /> }

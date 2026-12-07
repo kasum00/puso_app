@@ -7,11 +7,11 @@ import { SegmentedControl } from '@/components/ui/Controls'
 import { Section } from '@/components/ui/Card'
 import { QueryBoundary } from '@/components/ui/States'
 import { useAct, useSvc } from '@/hooks/useSvc'
-import { services } from '@/services'
+import { apiMode, services } from '@/services'
 import { cn } from '@/utils/format'
 
 const recipients = [['BS. CKII Lê Hoàng Nam', 'Bác sĩ điều trị • Tim mạch', 'stethoscope'], ['Mẹ — Trần Thị Lan', 'Người thân trong gia đình', 'group']] as const
-export default function ReportSharing() {
+function MockReportSharing() {
   const [sp] = useSearchParams(); const [scope, setScope] = useState<'personal' | 'family'>(sp.get('scope') === 'family' ? 'family' : 'personal')
   const [range, setRange] = useState('30'); const [to, setTo] = useState<string>(recipients[0][0]); const [done, setDone] = useState(false)
   const share = useAct(services.report.share, { success: 'Đã tạo liên kết chia sẻ (mô phỏng)' }); const list = useSvc(['shares'], () => services.report.shares())
@@ -38,3 +38,22 @@ export default function ReportSharing() {
     </>
   )
 }
+
+function LiveReportSharing() {
+  const [url, setUrl] = useState(''); const [days, setDays] = useState('2'); const list = useSvc(['shares'], () => services.report.shares())
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const revoke = useAct(services.report.revokeShare, { success: 'Đã thu hồi liên kết' })
+  return (
+    <>
+      <SubHeader title="Chia sẻ báo cáo" back="/reports/personal" />
+      <main className="px-page-margin flex flex-col gap-section">
+        <Section title="Thời hạn liên kết"><SegmentedControl label="Thời hạn" value={days} onChange={setDays} options={[{ id: '1', label: '1 ngày' }, { id: '2', label: '2 ngày' }, { id: '7', label: '7 ngày' }]} /></Section>
+        <div className="bg-soft-mint rounded-lg p-3 flex gap-2"><Icon name="link" className="text-primary-deep-teal" /><p className="font-label text-label-md">Liên kết chứa bản chụp báo cáo cá nhân của bạn, chỉ hiển thị một lần ngay sau khi tạo. Bạn có thể thu hồi bất cứ lúc nào. Báo cáo gia đình không chia sẻ bằng liên kết.</p></div>
+        <Button full icon="share" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { const r = await services.report.share('personal', '', Number(days)); setUrl(r?.url ? new URL(r.url, window.location.origin).href : ''); void list.refetch() } catch (e) { setErr((e as Error).message) } finally { setBusy(false) } }}>Tạo liên kết chia sẻ</Button>
+        {err && <p role="alert" className="font-label text-label-md text-on-urgent-surface">{err}</p>}
+        {url && <div role="status" className="bg-card-surface border border-border-subtle rounded-xl p-4 flex flex-col gap-2"><p className="font-label text-label-md">Sao chép liên kết ngay — sẽ không hiển thị lại:</p><input readOnly aria-label="Liên kết chia sẻ" data-testid="share-url" value={url} onFocus={(e) => e.currentTarget.select()} className="w-full min-h-[48px] px-3 rounded-md border border-border-subtle font-label text-label-md" /></div>}
+        <QueryBoundary q={list}>{(s) => s.length ? <Section title="Liên kết đã tạo"><ul className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle">{s.map((x) => <li key={x.id} className="p-4 flex justify-between items-center gap-2" data-testid="share-row"><span className="font-label text-label-md min-w-0">{x.scope} • hết hạn {x.expiry} • {x.status === 'active' ? 'đang hiệu lực' : x.status === 'revoked' ? 'đã thu hồi' : x.status} • {x.views} lượt xem</span>{x.status === 'active' && <Button variant="outline" disabled={revoke.pending} onClick={async () => { if (await revoke.attempt(x.id)) void list.refetch() }}>Thu hồi</Button>}</li>)}</ul></Section> : null}</QueryBoundary>
+      </main>
+    </>
+  )
+}
+export default function ReportSharing() { return apiMode === 'http' ? <LiveReportSharing /> : <MockReportSharing /> }

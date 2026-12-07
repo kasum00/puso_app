@@ -12,6 +12,8 @@ import type { ManualMeasurement, ManualMetric } from '@/types/domain'
 
 /** Thời điểm "hiện tại" của bản demo (cố định để dữ liệu nhất quán). */
 export const DEMO_NOW = '2026-12-02T08:40'
+/** "Bây giờ" của form nhập tay: giờ thật (múi giờ thiết bị) ở chế độ máy chủ, mốc demo cố định ở mock. */
+export const nowLocal = (): string => { if (import.meta.env.VITE_API_MODE !== 'http') return DEMO_NOW; const d = new Date(); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}` }
 export const MAX_BACKDATE_DAYS = 90
 
 export interface ManualInput { value: number; value2?: number; pulse?: number; measuredAt: string; context?: ManualMeasurement['context']; note?: string }
@@ -33,7 +35,7 @@ const decimalsOf = (n: number) => (String(n).split('.')[1] ?? '').length
 const daysBetween = (a: string, b: string) => (new Date(b).getTime() - new Date(a).getTime()) / 86_400_000
 
 /** Trả về lỗi theo trường; rỗng = hợp lệ. Dùng chung cho form (UI) và service (chống bỏ qua UI). */
-export function validateManual(metric: ManualMetric, i: ManualInput, now = DEMO_NOW): Partial<Record<'value' | 'value2' | 'pulse' | 'measuredAt' | 'note', string>> {
+export function validateManual(metric: ManualMetric, i: ManualInput, now = nowLocal()): Partial<Record<'value' | 'value2' | 'pulse' | 'measuredAt' | 'note', string>> {
   const cfg = MANUAL_METRICS[metric]; const e: Partial<Record<'value' | 'value2' | 'pulse' | 'measuredAt' | 'note', string>> = {}
   const check = (k: 'value' | 'value2' | 'pulse', v: number | undefined, r: Range, required: boolean) => {
     if (v === undefined || Number.isNaN(v)) { if (required) e[k] = `Vui lòng nhập ${r.label.toLowerCase()}`; return }
@@ -77,7 +79,7 @@ export function fmtManualValue(m: Pick<ManualMeasurement, 'metric' | 'value' | '
 }
 export const unitOf = (metric: ManualMetric) => (metric === 'sleep' ? '' : MANUAL_METRICS[metric].unit)
 /** "2026-12-02T07:15" → "02/12 • 07:15" (kèm "Hôm nay" nếu cùng ngày demo) */
-export function fmtMeasuredAt(iso: string, now = DEMO_NOW): string {
+export function fmtMeasuredAt(iso: string, now = nowLocal()): string {
   const [d, t] = iso.split('T'); const [, mo, da] = d.split('-')
   return `${d === now.slice(0, 10) ? 'Hôm nay' : `${da}/${mo}`} • ${t}`
 }

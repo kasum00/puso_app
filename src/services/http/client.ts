@@ -78,7 +78,7 @@ async function send(method: string, path: string, opts: Opts): Promise<Response>
   if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey
   const qs = opts.query ? Object.entries(opts.query).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&') : ''
   try {
-    return await fetch(`${API_BASE}${path}${qs ? `?${qs}` : ''}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body), credentials: 'include', signal: opts.signal })
+    return await fetch(`${API_BASE}${path}${qs ? `?${qs}` : ''}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body), credentials: 'include', signal: opts.signal, keepalive: opts.keepalive })
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
     throw new NetworkError()
@@ -94,7 +94,7 @@ export function refreshAccessToken(): Promise<string | null> {
   const seen = tokenVersion
   const run = async (): Promise<string | null> => {
     if (tokenVersion !== seen && accessToken) return accessToken // another tab refreshed while we waited
-    const res = await send('POST', REFRESH_PATH, { anonymous: true })
+    const res = await send('POST', REFRESH_PATH, { anonymous: true, keepalive: true })
     const body = await parse(res)
     if (res.status === 401) { endSessionLocally(true); return null }
     if (!res.ok) throw classify(problemOf(res, body))
@@ -116,6 +116,8 @@ export interface Opts {
   /** Sent as Idempotency-Key: makes a POST safe to replay after a token refresh. */
   idempotencyKey?: string
   anonymous?: boolean
+  /** Refresh only: lets the browser finish the request (and store the rotated cookie) even if the page unloads mid-flight — BD-80. */
+  keepalive?: boolean
   signal?: AbortSignal
 }
 

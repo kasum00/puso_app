@@ -6,13 +6,17 @@ import type {
   Alert, Appointment, CareTask, Consent, DataAccessLogEntry, Device, Doctor, FamilyMember, FamilyPermission, HealthGoal,
   HealthInsight, HealthProfile, HealthRecord, HealthReport, HealthcareProvider, Medication, MedicationAdherence, DoseLog,
   DataRequest, MemberId, MetricKey, MetricPoint, Notification, PreventionProgram, Range, RiskAssessment, User, DoseStatus, EmergencyEvent,
-  AccessScope, AccessRequest, ManualMeasurement, ManualMetric,
+  AccessScope, AccessRequest, ManualMeasurement, ManualMetric, InvitationRow, GrantRow, IncomingAccessRequest, ProgramInfo, EnrollmentInfo, GoalInfo,
 } from '@/types/domain'
 import type { ManualInput } from '@/utils/manualMetrics'
+import type { OnboardingInput } from '@/services/http/health'
 import type { LatestVitals } from '@/constants/seed'
 
 export interface AuthService {
   getSession(): Promise<{ user: User } | null>
+  changePassword(currentPassword: string, newPassword: string): Promise<void>
+  /** Ghi nhận yêu cầu xóa tài khoản (hoãn 30 ngày); phiên bị thu hồi. Trả về ngày dự kiến. */
+  requestDeletion(currentPassword: string): Promise<{ scheduledFor: string }>
   login(phoneOrEmail: string, password: string): Promise<{ user: User }>
   register(input: { fullName: string; phone: string; password: string; email?: string }): Promise<{ otpSent: true }>
   verifyOtp(code: string): Promise<void>
@@ -23,6 +27,8 @@ export interface AuthService {
 export interface UserService {
   getProfile(memberId: MemberId): Promise<HealthProfile>
   updateProfile(memberId: MemberId, patch: Partial<HealthProfile>): Promise<HealthProfile>
+  /** Cuối onboarding (02c–02f): lưu hồ sơ, tiền sử, cân nặng, đồng thuận và đánh dấu hoàn tất. */
+  saveOnboarding(d: OnboardingInput): Promise<void>
 }
 export interface HealthService {
   getLatest(memberId: MemberId): Promise<LatestVitals>
@@ -55,6 +61,17 @@ export interface FamilyService {
   toggleTask(id: string): Promise<void>
   addTask(t: { memberId: MemberId; title: string; assignee: string; dueLabel: string }): Promise<void>
   sendNudge(memberId: MemberId): Promise<void>
+  /** Máy chủ: lời mời kết nối, quyền đã cấp và yêu cầu truy cập gửi tới tôi (mock: rỗng). */
+  listInvitations(): Promise<InvitationRow[]>
+  respondInvitation(id: string, accept: boolean): Promise<void>
+  cancelInvitation(id: string): Promise<void>
+  removeMember(memberId: MemberId): Promise<void>
+  listGrants(): Promise<GrantRow[]>
+  setGrant(granteeUserId: string, scopes: AccessScope[]): Promise<void>
+  applyGrantPreset(granteeUserId: string, presetId: string): Promise<void>
+  revokeGrant(grantId: string): Promise<void>
+  listIncomingRequests(): Promise<IncomingAccessRequest[]>
+  respondRequest(id: string, approve: boolean): Promise<void>
 }
 /** Truy vấn quyết định truy cập. Không trả nội dung dữ liệu — chỉ trả có/không. */
 export interface AccessService {
@@ -69,6 +86,17 @@ export interface RiskService {
   toggleProgramAction(id: string): Promise<void>
   addGoal(g: Omit<HealthGoal, 'id' | 'done'>): Promise<void>
   advanceGoal(id: string): Promise<void>
+}
+export interface ProgramService {
+  listPrograms(): Promise<ProgramInfo[]>
+  listEnrollments(): Promise<EnrollmentInfo[]>
+  enrollIn(programId: string): Promise<void>
+  setAction(enrollmentId: string, actionId: string, done: boolean): Promise<void>
+  listGoals(memberId: MemberId): Promise<GoalInfo[]>
+  createGoal(g: { title: string; target: number; unit: string; period: 'day' | 'week' }): Promise<void>
+  checkIn(goalId: string, value: number): Promise<void>
+  setGoalStatus(goalId: string, status: GoalInfo['status']): Promise<void>
+  weeklySummary(memberId: MemberId): Promise<{ weekStart: string; goals: { goalId: string; title: string; progress: number }[] }>
 }
 export interface AIService {
   getInsight(memberId: MemberId): Promise<HealthInsight>
@@ -105,6 +133,9 @@ export interface AppointmentService {
   dataRequests(): Promise<DataRequest[]>
   respondDataRequest(id: string, accept: boolean, scopeIds: string[]): Promise<void>
   getAppointment(id: string): Promise<Appointment>
+  /** Lịch trống công bố bởi cơ sở. `source: 'none'` = chưa có lịch công bố (không được bịa khung giờ). */
+  availability(doctorId: string, from: string, to: string): Promise<{ source: 'partner' | 'manual_schedule' | 'none'; slots: { startsAt: string; time: string; dateISO: string }[] }>
+  followUp(appointmentId: string): Promise<{ source: 'provider' | 'user_entered' | 'none'; items: { kind: string; text: string; dueLabel: string }[] }>
 }
 export interface MedicationService {
   list(memberId: MemberId): Promise<Medication[]>
@@ -117,11 +148,16 @@ export interface RecordService {
   list(memberId: MemberId): Promise<HealthRecord[]>
   get(id: string): Promise<HealthRecord>
   upload(memberId: MemberId, title: string): Promise<void>
+  /** Máy chủ: vé tải lên → PUT thẳng tới kho tệp → tạo hồ sơ; quét mã độc chạy bất đồng bộ (`scanStatus`). */
+  uploadFile(i: { memberId: MemberId; title: string; type: HealthRecord['kind']; file: File; onProgress?: (pct: number) => void }): Promise<HealthRecord>
+  /** Liên kết tải xuống sống 60 s; 409 FILE_NOT_READY / 410 FILE_BLOCKED được báo thẳng. */
+  fileLink(recordId: string): Promise<{ url: string; expiresLabel: string }>
 }
 export interface ReportService {
   get(scope: 'personal' | 'family'): Promise<HealthReport>
-  share(scope: 'personal' | 'family', recipient: string, days: number): Promise<void>
-  shares(): Promise<{ id: string; recipient: string; scope: string; expiry: string }[]>
+  share(scope: 'personal' | 'family', recipient: string, days: number): Promise<{ url?: string } | void>
+  shares(): Promise<{ id: string; recipient: string; scope: string; expiry: string; status?: 'active' | 'revoked' | 'expired'; views?: number }[]>
+  revokeShare(id: string): Promise<void>
 }
 export interface ConsentService {
   list(): Promise<Consent[]>
@@ -138,5 +174,5 @@ export interface Services {
   auth: AuthService; access: AccessService; user: UserService; health: HealthService; device: DeviceService; family: FamilyService
   risk: RiskService; ai: AIService; alert: AlertService; emergency: EmergencyService; appointment: AppointmentService
   medication: MedicationService; record: RecordService; report: ReportService; consent: ConsentService
-  notification: NotificationService
+  notification: NotificationService; program: ProgramService
 }

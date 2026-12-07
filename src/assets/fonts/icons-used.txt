@@ -2,6 +2,7 @@ accessibility_new
 add
 add_a_photo
 add_circle
+allergy
 arrow_back
 arrow_forward
 auto_awesome
@@ -9,6 +10,7 @@ battery_alert
 battery_charging_80
 bedtime
 biotech
+blood_pressure
 bluetooth
 bluetooth_connected
 bluetooth_disabled
@@ -44,6 +46,8 @@ event_busy
 expand_less
 family_restroom
 favorite
+female
+flag
 folder_open
 folder_shared
 function
@@ -55,6 +59,7 @@ help
 history
 home
 home_health
+http
 inbox
 info
 insights
@@ -66,10 +71,13 @@ location_on
 lock
 lock_person
 logout
+mail
+male
 mark_email_unread
 medical_information
 medical_services
 medication
+message
 monitor_heart
 monitor_weight
 monitoring
@@ -114,15 +122,18 @@ sleep
 sos
 spa
 spo2
+steps
 stethoscope
 stop_circle
 switch
 sync
 system_update
 tab
+target
 task_alt
 thermostat
 timer
+token
 trending_flat
 trending_up
 troubleshoot

@@ -10,7 +10,7 @@ import { QueryBoundary, ErrorState, SkeletonList } from '@/components/ui/States'
 import { StatusPill } from '@/components/ui/Status'
 import { useSvc } from '@/hooks/useSvc'
 import { useAccess } from '@/hooks/useAccess'
-import { services } from '@/services'
+import { apiMode, services } from '@/services'
 import { fmtSync } from '@/utils/format'
 import type { MemberId } from '@/types/domain'
 
@@ -20,9 +20,9 @@ function Vitals({ id }: { id: MemberId }) {
   return (
     <QueryBoundary q={v} skeleton={<div className="skeleton h-40" />}>{(d) => (
       <div className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle">
-        {[{ k: 'Huyết áp', val: `${d.sys}/${d.dia}`, unit: 'mmHg', note: d.sys >= 130 || d.dia >= 85 ? 'Cao hơn nền' : 'Ổn định', warn: d.sys >= 130 || d.dia >= 85, src: d.bpSource === 'manual' ? 'Người dùng nhập' : undefined },
-          { k: 'Nhịp tim', val: String(d.hr), unit: 'bpm', note: d.hr > 120 || d.hr < 45 ? 'Ngoài khoảng thường gặp' : 'Trong khoảng thường gặp', warn: d.hr > 120 || d.hr < 45, src: d.sources?.heartRate ? 'Người dùng nhập' : undefined },
-          { k: 'SpO₂', val: `${d.spo2}`, unit: '%', note: d.spo2 < 92 ? 'Thấp hơn thường gặp' : 'Trong khoảng thường gặp', warn: d.spo2 < 92, src: d.sources?.spo2 ? 'Người dùng nhập' : undefined }].map((r) => (
+        {[{ k: 'Huyết áp', val: d.have && !d.have.bp ? '—' : `${d.sys}/${d.dia}`, unit: d.have && !d.have.bp ? '' : 'mmHg', note: apiMode === 'http' ? (d.have?.bp ? '' : 'Chưa có số đo') : d.sys >= 130 || d.dia >= 85 ? 'Cao hơn nền' : 'Ổn định', warn: apiMode !== 'http' && (d.sys >= 130 || d.dia >= 85), src: d.bpSource === 'manual' ? 'Người dùng nhập' : undefined },
+          { k: 'Nhịp tim', val: d.have && !d.have.hr ? '—' : String(d.hr), unit: d.have && !d.have.hr ? '' : 'bpm', note: apiMode === 'http' ? (d.have?.hr ? '' : 'Chưa có số đo') : d.hr > 120 || d.hr < 45 ? 'Ngoài khoảng thường gặp' : 'Trong khoảng thường gặp', warn: apiMode !== 'http' && (d.hr > 120 || d.hr < 45), src: d.sources?.heartRate ? 'Người dùng nhập' : undefined },
+          { k: 'SpO₂', val: d.have && !d.have.spo2 ? '—' : `${d.spo2}`, unit: d.have && !d.have.spo2 ? '' : '%', note: apiMode === 'http' ? (d.have?.spo2 ? '' : 'Chưa có số đo') : d.spo2 < 92 ? 'Thấp hơn thường gặp' : 'Trong khoảng thường gặp', warn: apiMode !== 'http' && d.spo2 < 92, src: d.sources?.spo2 ? 'Người dùng nhập' : undefined }].map((r) => (
           <div key={r.k} className="p-4 grid grid-cols-[1fr_auto] items-center gap-x-3 min-h-[64px]">
             <span className="font-label text-label-lg text-secondary-text">{r.k}{r.src && <span className="block font-label text-label-sm">{r.src}</span>}</span>
             <span className="text-right"><span className="font-metric text-title-lg tabular-nums">{r.val}</span> <span className="font-label text-label-sm text-secondary-text">{r.unit}</span>

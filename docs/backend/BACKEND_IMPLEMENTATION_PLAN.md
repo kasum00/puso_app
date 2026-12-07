@@ -159,6 +159,7 @@
 - **Rủi ro:** thay đổi hành vi 12c/21a cần UX duyệt.
 - **DoD:** DoD chung + visual regression.
 - **Kết quả (Phase 29, cục bộ một phần):** `PHASE_29_REPORT.md`; BD-79…BD-81. Khác kế hoạch: không dùng MSW (test client dùng fetch giả; E2E dùng backend thật); chỉ 10/16 nhóm service đã nối; 21 màn Real, 33 màn còn Deferred; 12c/21a chưa đổi hành vi (cần UX duyệt).
+- **Kết quả (Phase 29.1, cục bộ):** `PHASE_29_1_REPORT.md`; BD-82…BD-84. 61/75 màn Real, 2 Partial, 2 Unavailable (backend không có), 7 hoãn hợp lệ (Phase 23), 3 cục bộ; BD-80 chưa giải quyết (chờ phê duyệt máy chủ); Jest timeout là lỗi cấu hình đã sửa.
 
 ## Phase 30 — Performance & Security Testing
 - **Công việc:** k6 load test (ingest, series, list); kiểm thử theo OWASP ASVS L2 checklist + API Top 10; pentest bên ngoài **[EXT, khuyến nghị]**; rà soát threat model; dependency + image scan.

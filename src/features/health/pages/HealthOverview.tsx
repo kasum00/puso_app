@@ -10,12 +10,14 @@ import { QueryBoundary, EmptyState, NoticeBanner } from '@/components/ui/States'
 import { Sparkline } from '@/components/charts/TrendChart'
 import { StatusPill } from '@/components/ui/Status'
 import { useSvc } from '@/hooks/useSvc'
-import { services } from '@/services'
+import { apiMode, services } from '@/services'
 import { useUi } from '@/stores/ui'
 import { fmtSleep, cn } from '@/utils/format'
 import { isAccessDenied } from '@/services/access/policy'
 import { useSimpleMode } from '@/hooks/useSimpleMode'
 
+/** Chế độ máy chủ: không có nhận định lâm sàng do giao diện tự đặt ra ("Ổn định", "Tốt"…), chỉ giá trị, nguồn và thời điểm. */
+const LIVE = apiMode === 'http'
 type Tab = 'overview' | 'trends' | 'records'
 
 function Row({ icon, title, sub, value, note, tone, to }: { icon: string; title: string; sub: string; value: string; note: string; tone?: 'ok' | 'warn' | 'none'; to: string }) {
@@ -38,7 +40,7 @@ export default function HealthOverview() {
   const bp = useSvc(['series', id, 'bloodPressure', '7d'], () => services.health.getSeries(id, 'bloodPressure', '7d'))
   const risk = useSvc(['risk', id], () => services.risk.get(id))
   const records = useSvc(['records', id], () => services.record.list(id))
-  const name = id === 'self' ? 'Hồ sơ của tôi • Minh Anh' : `Hồ sơ của ${member?.relationLabel ?? ''} • ${member?.fullName ?? ''}`
+  const name = id === 'self' ? `Hồ sơ của tôi${LIVE && member?.fullName ? ` • ${member.fullName}` : LIVE ? '' : ' • Minh Anh'}` : `Hồ sơ của ${member?.relationLabel ?? ''} • ${member?.fullName ?? ''}`
 
   return (
     <>
@@ -52,10 +54,10 @@ export default function HealthOverview() {
         <QueryBoundary q={v}>
           {(l) => {
             const p = profile.data
-            const bpHigh = l.sys >= 130 || l.dia >= 85
+            const bpHigh = !LIVE && (l.sys >= 130 || l.dia >= 85); const have = l.have ?? { hr: true, bp: true, spo2: true, hrv: true, sleep: true, steps: true, temp: true, stress: true }; const noData = 'Chưa có số đo'
             if (tab === 'trends') return (
               <Section title="Xu hướng 30 ngày">
-                <Card><p className="font-body text-body-md text-secondary-text text-pretty">Nhịp tim nghỉ và SpO₂ duy trì ổn định so với mức nền cá nhân. Mức vận động giảm nhẹ từ ngày 27/11. Đây là thông tin tham khảo, không phải chẩn đoán.</p></Card>
+                <Card><p className="font-body text-body-md text-secondary-text text-pretty">{LIVE ? 'Xem biểu đồ theo thời gian cho từng chỉ số. PUSO chưa đưa ra nhận định về xu hướng.' : 'Nhịp tim nghỉ và SpO₂ duy trì ổn định so với mức nền cá nhân. Mức vận động giảm nhẹ từ ngày 27/11. Đây là thông tin tham khảo, không phải chẩn đoán.'}</p></Card>
                 <Link to="/health/vitals/bloodPressure" className="text-primary-dark font-label text-label-lg min-h-[48px] inline-flex items-center gap-1">Xem biểu đồ chi tiết<Icon name="chevron_right" className="text-[1.25rem]" /></Link>
               </Section>
             )
@@ -70,28 +72,28 @@ export default function HealthOverview() {
                   <Card className="flex flex-col gap-3">
                     <header className="flex items-start justify-between gap-2">
                       <div className="flex flex-col gap-1"><div className="flex items-center gap-1.5 text-secondary-text"><Icon name="monitor_heart" className="text-[1.25rem]" /><h3 className="font-label text-label-lg">Huyết áp</h3></div>
-                        <div className="flex items-baseline gap-1"><span className="font-metric text-metric-lg-mobile tabular-nums">{l.sys}/{l.dia}</span><span className="font-label text-label-sm text-secondary-text">mmHg</span></div></div>
-                      <StatusPill status={bpHigh ? 'attention' : 'stable'} label={bpHigh ? 'Cần theo dõi' : 'Ổn định'} />
+                        <div className="flex items-baseline gap-1"><span className="font-metric text-metric-lg-mobile tabular-nums">{have.bp ? `${l.sys}/${l.dia}` : '—'}</span><span className="font-label text-label-sm text-secondary-text">mmHg</span></div></div>
+                      {!LIVE && <StatusPill status={bpHigh ? 'attention' : 'stable'} label={bpHigh ? 'Cần theo dõi' : 'Ổn định'} />}
                     </header>
                     {bp.data && !simple && <Sparkline data={bp.data.map((d) => d.value)} width={310} height={48} label="Xu hướng huyết áp tâm thu 7 ngày" />}
-                    <div className="flex justify-between font-label text-label-sm text-secondary-text tabular-nums"><span>Nền: {p ? `${p.baselineBp.sys}/${p.baselineBp.dia}` : '—'} mmHg</span><span>{l.bpTime} hôm nay</span></div>
-                    <footer className="flex justify-between font-label text-label-sm text-secondary-text pt-2 border-t border-border-subtle"><span>{sourceLabel[l.bpSource]}</span><span className={l.bpSource === 'manual' ? 'text-on-missing-surface' : 'text-stable'}>{l.bpSource === 'manual' ? 'Chưa xác minh' : 'Dữ liệu đủ'}</span></footer>
+                    <div className="flex justify-between font-label text-label-sm text-secondary-text tabular-nums"><span>{LIVE && !p?.hasBaseline ? 'Chưa đủ dữ liệu để có mức nền' : `Nền: ${p ? `${p.baselineBp.sys}/${p.baselineBp.dia}` : '—'} mmHg`}</span><span>{have.bp ? `${l.bpTime}${LIVE ? '' : ' hôm nay'}` : noData}</span></div>
+                    <footer className="flex justify-between font-label text-label-sm text-secondary-text pt-2 border-t border-border-subtle"><span>{have.bp ? sourceLabel[l.bpSource] : ''}</span><span className={l.bpSource === 'manual' ? 'text-on-missing-surface' : 'text-stable'}>{have.bp ? (l.bpSource === 'manual' ? 'Chưa xác minh' : LIVE ? '' : 'Dữ liệu đủ') : ''}</span></footer>
                   </Card>
                   <Link to="/health/vitals/bloodPressure" className="text-primary-dark font-label text-label-lg min-h-[48px] inline-flex items-center gap-1">Xem chi tiết huyết áp<Icon name="chevron_right" className="text-[1.25rem]" /></Link>
                 </Section>
                 <Section title="Tim mạch & Hô hấp">
                   <div className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle overflow-hidden">
-                    <Row icon="favorite" title="Nhịp tim" sub={`Nền ${p ? p.baselineHr - 4 : 64}–${p ? p.baselineHr + 2 : 74} bpm • Watch`} value={`${l.hr} bpm`} note="Ổn định" to="/health/vitals/heartRate" />
-                    {!simple && <Row icon="ecg_heart" title="Biến thiên nhịp tim (HRV)" sub="Nền 45 ms • Đêm qua" value={`${l.hrv} ms`} note="Trong ngưỡng" to="/health/vitals/hrv" />}
-                    <Row icon="pulmonology" title="Nồng độ oxy (SpO₂)" sub="Nền 97–99% • 5p trước" value={`${l.spo2}%`} note="Ổn định" to="/health/vitals/spo2" />
+                    <Row icon="favorite" title="Nhịp tim" sub={LIVE ? (p?.hasBaseline ? `Nền ${p.baselineHr} bpm` : 'Chưa có mức nền') : `Nền ${p ? p.baselineHr - 4 : 64}–${p ? p.baselineHr + 2 : 74} bpm • Watch`} value={have.hr ? `${l.hr} bpm` : '—'} note={LIVE ? (have.hr ? '' : noData) : 'Ổn định'} to="/health/vitals/heartRate" />
+                    {!simple && <Row icon="ecg_heart" title="Biến thiên nhịp tim (HRV)" sub={LIVE ? 'Chỉ từ thiết bị' : 'Nền 45 ms • Đêm qua'} value={have.hrv ? `${l.hrv} ms` : '—'} note={LIVE ? (have.hrv ? '' : noData) : 'Trong ngưỡng'} to="/health/vitals/hrv" />}
+                    <Row icon="pulmonology" title="Nồng độ oxy (SpO₂)" sub={LIVE ? '' : 'Nền 97–99% • 5p trước'} value={have.spo2 ? `${l.spo2}%` : '—'} note={LIVE ? (have.spo2 ? '' : noData) : 'Ổn định'} to="/health/vitals/spo2" />
                   </div>
                 </Section>
                 <Section title="Nhịp sống & Phục hồi">
                   <div className="bg-card-surface border border-border-subtle rounded-xl divide-y divide-border-subtle overflow-hidden">
-                    <Row icon="bedtime" title="Giấc ngủ" sub="Đêm qua" value={fmtSleep(l.sleepMin)} note="Tốt" to="/health/vitals/sleep" />
-                    <Row icon="directions_walk" title="Vận động" sub="Hôm nay" value={`${l.steps.toLocaleString('vi-VN')} bước`} note={`${l.stepsDeltaPct > 0 ? '+' : ''}${l.stepsDeltaPct}%`} tone={l.stepsDeltaPct < 0 ? 'warn' : 'ok'} to="/health/vitals/activity" />
-                    <Row icon="thermostat" title="Nhiệt độ" sub={l.sources?.temperature ? `Người dùng nhập • ${l.sources.temperature.timeLabel}` : 'Cổ tay • ước tính'} value={`${l.tempC.toString().replace('.', ',')} °C`} note={l.tempC >= 38 ? 'Cao hơn thường gặp' : 'Ổn định'} tone={l.tempC >= 38 ? 'warn' : 'ok'} to="/health/manual?type=temperature" />
-                    {!simple && <Row icon="self_improvement" title="Căng thẳng" sub="Ước tính từ HRV" value={`${l.stress}/100`} note="Thấp" to="/health/vitals/hrv" />}
+                    <Row icon="bedtime" title="Giấc ngủ" sub={LIVE ? '' : 'Đêm qua'} value={have.sleep ? fmtSleep(l.sleepMin) : '—'} note={LIVE ? (have.sleep ? '' : noData) : 'Tốt'} to="/health/vitals/sleep" />
+                    <Row icon="directions_walk" title="Vận động" sub={LIVE ? '' : 'Hôm nay'} value={have.steps ? `${l.steps.toLocaleString('vi-VN')} bước` : '—'} note={LIVE ? (have.steps ? '' : noData) : `${l.stepsDeltaPct > 0 ? '+' : ''}${l.stepsDeltaPct}%`} tone={!LIVE && l.stepsDeltaPct < 0 ? 'warn' : 'ok'} to="/health/vitals/activity" />
+                    <Row icon="thermostat" title="Nhiệt độ" sub={l.sources?.temperature ? `Người dùng nhập • ${l.sources.temperature.timeLabel}` : LIVE ? '' : 'Cổ tay • ước tính'} value={have.temp ? `${l.tempC.toString().replace('.', ',')} °C` : '—'} note={LIVE ? (have.temp ? '' : noData) : l.tempC >= 38 ? 'Cao hơn thường gặp' : 'Ổn định'} tone={!LIVE && l.tempC >= 38 ? 'warn' : 'ok'} to="/health/manual?type=temperature" />
+                    {!simple && have.stress && <Row icon="self_improvement" title="Căng thẳng" sub="Ước tính từ HRV" value={`${l.stress}/100`} note={LIVE ? '' : 'Thấp'} to="/health/vitals/hrv" />}
                   </div>
                 </Section>
                 <Section title="Chỉ số nhập tay" action={<Link to="/health/manual" className="inline-flex items-center gap-1 min-h-[48px] text-primary-dark font-label text-label-lg"><Icon name="add" className="text-[1.25rem]" />Nhập số đo</Link>}>

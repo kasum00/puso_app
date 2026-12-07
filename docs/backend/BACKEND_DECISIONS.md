@@ -492,8 +492,27 @@ Chủ dự án đã duyệt 10 điểm dưới đây; Phase 25 **đối chiếu 
 - `VITE_API_MODE=http` dùng `httpServices` cho các nhóm đã nối; lỗi API là lỗi hiển thị (`ApiError`/`NetworkError`), không thay bằng dữ liệu mẫu. Nhóm chưa nối: build production ở chế độ http **không khởi động** trừ khi `VITE_ALLOW_MOCK_GROUPS=true` (bản review, có banner); phương thức `family` chưa nối ném `NotConnectedError`.
 - Token truy cập chỉ ở bộ nhớ; refresh single-flight trong tab (promise dùng chung) và giữa tab (Web Locks `puso-refresh` + `BroadcastChannel('puso-auth')`); chỉ phát lại GET/PUT/DELETE hoặc POST có `Idempotency-Key`, còn lại báo `RETRY_REQUIRED`; `SESSION_REVOKED` ⇒ đăng xuất cục bộ ngay, xóa cache truy vấn/chat. API phải cùng origin (cookie `__Host-` + `APP_ORIGIN`): dev/preview dùng proxy `/api`.
 
-## BD-80 — Rủi ro đã biết: tải lại trang giữa lúc refresh đang bay làm mất phiên (Phase 29, **chưa giải quyết**)
+## BD-80 — Rủi ro đã biết: tải lại trang giữa lúc refresh đang bay làm mất phiên (Phase 29; **vẫn chưa giải quyết ở 29.1**, xem BD-82)
 - Backend xoay refresh token ngay khi nhận; nếu trình duyệt hủy phản hồi (tải lại/đóng tab) thì cookie mới không được lưu và lần refresh sau dùng token cũ ⇒ bị coi là tái sử dụng ⇒ `SESSION_REVOKED` (người dùng phải đăng nhập lại). Phát hiện bằng E2E thật (`page.reload()` ngay sau `goto`). Test chờ `networkidle` trước khi tải lại; **không** nới lỏng phát hiện tái sử dụng. Hướng xử lý (cửa sổ ân hạn ngắn cho đúng token vừa xoay, cần review bảo mật) để Phase 30.
 
 ## BD-81 — Mô phỏng ≠ thật ở màn SOS/AI/nguy cơ (Phase 29)
 - SOS thật: `simulated=false`, nội dung nói rõ PUSO không tự gọi cấp cứu, nhắc gọi 115, không địa chỉ mẫu; AI: `AI_UNAVAILABLE` hiện thông báo trung thực + 115; nguy cơ: chỉ hiển thị khi `status=available` (hiện **không bao giờ** xảy ra vì không có mô hình).
+
+## BD-82 — BD-80 chỉ giảm nhẹ, **chưa giải quyết**; cần phê duyệt tường minh để sửa ở máy chủ (Phase 29.1)
+- **Nguyên nhân (đã tái hiện):** tải lại/điều hướng trong lúc `POST /auth/refresh` đang bay; máy chủ đã xoay token nhưng cookie mới không tới trình duyệt/hai request cùng dùng một cookie → lần refresh sau bị (đúng) coi là tái sử dụng → `SESSION_REVOKED`.
+- **Đã làm (giảm nhẹ):** refresh gửi `keepalive: true`. **Đã thử và gỡ:** dấu "refresh đang bay" trong `localStorage` + chờ 3 s ở trang mới — không cải thiện (vẫn `SESSION_REVOKED`, vòng tải lại thứ 5).
+- **Bằng chứng:** tải lại ở các độ trễ 40–340 ms, không `networkidle`: khi gỡ `keepalive` thất bại; khi có `keepalive` có lần đạt, nhưng chạy lặp thì thất bại (quan sát 1 đạt / 5 thất bại trên 6 lần). Test được giữ là `test.fixme` trong `e2e-real/phase291.spec.ts`.
+- **Cách sửa còn lại (cần phê duyệt vì làm yếu phát hiện tái sử dụng):** cửa sổ ân hạn ngắn ở máy chủ cho token liền trước (trả lại token kế nhiệm một lần), hoặc chuyển refresh sang Service Worker. Không tự áp dụng.
+- Phiên **không** bị mất khi tải lại bình thường (E2E đăng ký → tải lại → đăng xuất đạt; các màn được kiểm tra 4 khổ đạt khi chờ `networkidle`).
+
+## BD-83 — Jest `testTimeout` theo project không có hiệu lực (Phase 29.1)
+- **Nguyên nhân (đã xác nhận bằng spec thăm dò):** Jest chỉ đọc `testTimeout` ở cấu hình gốc; giá trị 30 s khai báo trong project `integration` bị bỏ qua → mặc định 5 s, nên `afterAll`/khởi động worker/chờ OTP chập chờn bị timeout (đều đạt khi chạy riêng).
+- **Sửa:** `jest.setTimeout(30_000)` trong `test/integration/contract-setup.ts` — áp dụng đúng giá trị **đã khai báo từ trước**, không tăng toàn cục, không retry.
+
+## BD-84 — Chặn còn lại có chủ đích sau 29.1
+- **Care task / nudge (12d, mục ở 04/11):** backend không có endpoint (BD-11) → UI ẩn/EmptyState, không dữ liệu giả.
+- **Thanh toán/gói (24):** ngoài phạm vi backend.
+- **`GET /resources/{kind}/{id}/owner`:** có trong OpenAPI nhưng **chưa triển khai**; `ScreenGate` nhận 404 → để trang tự tải tài nguyên, phân quyền do máy chủ cưỡng chế (không lộ dữ liệu). Cần triển khai nếu muốn chặn sớm ở UI.
+- **Báo cáo gia đình** không chia sẻ bằng liên kết (API chỉ cho báo cáo cá nhân).
+- **Chương trình phòng ngừa** rỗng tới khi có nội dung được duyệt lâm sàng; **danh mục cơ sở/bác sĩ** rỗng tới khi có nguồn đối tác thật.
+- **Hoãn hợp lệ:** Phase 23 (thiết bị/wearable), LLM, mô hình nguy cơ, tích hợp bệnh viện, SMS/push, điều phối cấp cứu.

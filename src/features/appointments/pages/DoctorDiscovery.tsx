@@ -20,7 +20,7 @@ export default function DoctorDiscovery() {
           return <div className="flex flex-col gap-3">{list.map((d) => (
             <Link key={d.id} to={`/care/doctors/${d.id}`} className="bg-card-surface border border-border-subtle rounded-xl p-4 flex gap-3 items-center hover:border-primary-deep-teal transition-colors duration-state-change">
               <div className="w-14 h-14 rounded-full bg-soft-mint text-primary-deep-teal flex items-center justify-center shrink-0"><Icon name="person" className="text-[1.75rem]" /></div>
-              <div className="flex-1 min-w-0"><h2 className="font-title text-title-md">{d.name}</h2><p className="font-label text-label-md text-secondary-text">{d.specialty} • {hs.data?.find((h) => h.id === d.hospitalId)?.name.replace('TP.HCM', '').trim()}</p><p className="font-label text-label-sm text-primary-dark tabular-nums">Lịch trống gần nhất: {d.nextSlot}</p></div><Icon name="chevron_right" className="text-secondary-text" /></Link>))}</div>
+              <div className="flex-1 min-w-0"><h2 className="font-title text-title-md">{d.name}</h2><p className="font-label text-label-md text-secondary-text">{d.specialty} • {hs.data?.find((h) => h.id === d.hospitalId)?.name.replace('TP.HCM', '').trim()}</p>{d.nextSlot && <p className="font-label text-label-sm text-primary-dark tabular-nums">Lịch trống gần nhất: {d.nextSlot}</p>}</div><Icon name="chevron_right" className="text-secondary-text" /></Link>))}</div>
         }}</QueryBoundary>
       </main>
     </>
