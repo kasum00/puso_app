@@ -1,0 +1,34 @@
+import { z } from 'zod'
+
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s, 'Not a real calendar date')
+export const REPORT_SECTION_CODES = ['vitals', 'medications', 'appointments', 'records', 'goals'] as const
+export type ReportSectionCode = (typeof REPORT_SECTION_CODES)[number]
+
+export const ReportQuerySchema = z.object({ from: date.optional(), to: date.optional() }).strict()
+export type ReportQuery = z.infer<typeof ReportQuerySchema>
+
+export const ReportCreateSchema = z.object({
+  kind: z.enum(['personal', 'family']),
+  from: date,
+  to: date,
+  memberIds: z.array(z.string().uuid()).min(1).max(20).optional(),
+  sections: z.array(z.enum(REPORT_SECTION_CODES)).min(1).max(5).optional(),
+}).strict()
+export type ReportCreateBody = z.infer<typeof ReportCreateSchema>
+
+/**
+ * Only `link` shares are supported (BD-66): a `user` or `provider` recipient has no read surface in the approved contract (no
+ * "shared with me" list, no provider principal), so offering one would be a share nobody could ever open. They answer 422.
+ */
+export const ShareCreateSchema = z.object({
+  recipientType: z.enum(['link', 'user', 'provider']),
+  recipientUserId: z.string().uuid().optional(),
+  recipientProviderId: z.string().uuid().optional(),
+  expiresAt: z.string().datetime({ offset: true }),
+}).strict()
+export type ShareCreateBody = z.infer<typeof ShareCreateSchema>
+
+export const IdSchema = z.string().uuid()
+/** 32 random bytes, base64url: 43 characters. Anything else is not a token and never reaches the database. */
+export const TokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
+export const REPORT_REQUEST_BODIES = { ReportCreate: ReportCreateSchema, ShareCreate: ShareCreateSchema }

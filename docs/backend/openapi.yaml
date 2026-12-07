@@ -2972,7 +2972,8 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /resources/{kind}/{resourceId}/owner:
     get:
       tags:
@@ -4324,7 +4325,14 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /providers/{providerId}:
     get:
       tags:
@@ -4354,13 +4362,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /doctors:
     get:
       tags:
@@ -4414,7 +4429,14 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /doctors/{doctorId}:
     get:
       tags:
@@ -4444,13 +4466,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /doctors/{doctorId}/availability:
     get:
       tags:
@@ -4492,13 +4521,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED | RANGE_TOO_LARGE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /appointments:
     get:
       tags:
@@ -4558,7 +4594,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     post:
       tags:
       - appointments
@@ -4588,25 +4643,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '403':
           description: PERMISSION_DENIED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '409':
-          description: SLOT_TAKEN
+          description: SLOT_TAKEN | CONFLICT | IDEMPOTENCY_IN_PROGRESS
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
           description: SLOT_UNAVAILABLE | VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /appointments/{appointmentId}:
     get:
       tags:
@@ -4639,13 +4701,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     patch:
       tags:
       - appointments
@@ -4681,19 +4756,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '409':
-          description: SLOT_TAKEN | INVALID_STATE_TRANSITION
+          description: SLOT_TAKEN | INVALID_STATE_TRANSITION | CONFLICT | IDEMPOTENCY_IN_PROGRESS
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: SLOT_UNAVAILABLE | VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /appointments/{appointmentId}/cancel:
     post:
       tags:
@@ -4729,19 +4817,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '409':
           description: INVALID_STATE_TRANSITION
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /appointments/{appointmentId}/follow-up:
     get:
       tags:
@@ -4774,13 +4875,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/medications:
     get:
       tags:
@@ -5556,7 +5670,14 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED | RANGE_TOO_LARGE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /reports/family:
     get:
       tags:
@@ -5595,7 +5716,14 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED | RANGE_TOO_LARGE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /reports:
     post:
       tags:
@@ -5626,13 +5754,23 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
-          description: VALIDATION_FAILED
+          description: VALIDATION_FAILED | RANGE_TOO_LARGE | IDEMPOTENCY_KEY_REUSED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /reports/{reportId}:
     get:
       tags:
@@ -5662,20 +5800,30 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /reports/{reportId}/shares:
     post:
       tags:
       - reports
       summary: Chia sẻ có hạn
       operationId: postReportsReportIdShares
-      description: '**Authorization:** người tạo; người nhận có quan hệ/kết nối.
+      description: 'Chỉ link; chỉ báo cáo cá nhân của chính người tạo (BD-66). **Không** dùng `Idempotency-Key`: URL chia sẻ là bí mật chỉ trả một lần, nên không được lưu trong sổ idempotency. Gọi lại tạo một link mới (thu hồi được).
+
+
+        **Authorization:** người tạo.
 
 
         **Screens:** 18c'
@@ -5686,7 +5834,6 @@ paths:
         schema:
           type: string
           format: uuid
-      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -5705,19 +5852,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
-          description: VALIDATION_FAILED
+          description: VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: LIMIT_REACHED | IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /reports/shares:
     get:
       tags:
@@ -5740,7 +5894,8 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /reports/shares/{shareId}:
     delete:
       tags:
@@ -5766,13 +5921,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /reports/shared/{token}:
     get:
       tags:
@@ -5802,19 +5964,29 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '410':
           description: SHARE_EXPIRED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '429':
           description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /programs:
     get:
       tags:
@@ -5837,7 +6009,8 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /programs/{programId}:
     get:
       tags:
@@ -5867,13 +6040,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /programs/{programId}/enrollments:
     post:
       tags:
@@ -5910,25 +6090,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '403':
-          description: CONSENT_REQUIRED
+          description: CONSENT_REQUIRED | PERMISSION_DENIED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '409':
-          description: CONFLICT
+          description: CONFLICT | INVALID_STATE_TRANSITION | IDEMPOTENCY_IN_PROGRESS
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /program-enrollments:
     get:
       tags:
@@ -5963,7 +6150,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /program-enrollments/{enrollmentId}:
     get:
       tags:
@@ -5993,13 +6199,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /program-enrollments/{enrollmentId}/actions/{actionId}:
     patch:
       tags:
@@ -6041,13 +6260,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: INVALID_STATE_TRANSITION | CONFLICT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/goals:
     get:
       tags:
@@ -6083,13 +6321,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '403':
           description: PERMISSION_DENIED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     post:
       tags:
       - programs
@@ -6126,13 +6377,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
-          description: VALIDATION_FAILED
+          description: VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: LIMIT_REACHED | IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /goals/{goalId}:
     patch:
       tags:
@@ -6168,13 +6438,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: INVALID_STATE_TRANSITION | LIMIT_REACHED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /goals/{goalId}/check-ins:
     post:
       tags:
@@ -6211,19 +6500,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
-          description: VALIDATION_FAILED
+          description: VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: INVALID_STATE_TRANSITION | IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/goals/weekly-summary:
     get:
       tags:
@@ -6260,13 +6562,26 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '403':
           description: PERMISSION_DENIED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/insights/latest:
     get:
       tags:
@@ -9867,54 +10182,72 @@ components:
       - page
     AppointmentCreate:
       type: object
-      additionalProperties: false
       properties:
         memberId:
-          type: string
+          anyOf:
+          - type: string
+            const: me
+          - type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
         providerId:
           type: string
           format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         doctorId:
           type: string
           format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         department:
           type: string
+          minLength: 1
+          maxLength: 100
         startsAt:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         reason:
           type: string
+          minLength: 1
           maxLength: 500
         shareScopes:
+          maxItems: 10
           type: array
           items:
-            $ref: '#/components/schemas/Scope'
+            type: string
       required:
       - memberId
       - providerId
       - startsAt
+      additionalProperties: false
     AppointmentReschedule:
       type: object
-      additionalProperties: false
       properties:
         startsAt:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         doctorId:
           type: string
           format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         reason:
+          description: "Validated, not stored: the approved model has no field for it."
           type: string
+          minLength: 1
           maxLength: 200
       required:
       - startsAt
+      additionalProperties: false
     AppointmentCancel:
       type: object
-      additionalProperties: false
       properties:
         reason:
+          description: "Validated, not stored: the approved model has no field for it."
           type: string
+          minLength: 1
           maxLength: 200
+      additionalProperties: false
     FollowUp:
       type: object
       additionalProperties: false
@@ -10431,15 +10764,26 @@ components:
             properties:
               code:
                 type: string
+                enum:
+                - vitals
+                - medications
+                - appointments
+                - records
+                - goals
               title:
                 type: string
+              memberId:
+                type: string
+                format: uuid
+              scope:
+                $ref: "#/components/schemas/Scope"
               data:
                 type: object
-                additionalProperties: false
-                properties: {}
+                additionalProperties: true
             required:
             - code
             - title
+            - data
         excluded:
           type: array
           items:
@@ -10465,7 +10809,6 @@ components:
       - excluded
     ReportCreate:
       type: object
-      additionalProperties: false
       properties:
         kind:
           type: string
@@ -10474,25 +10817,37 @@ components:
           - family
         from:
           type: string
-          format: date
+          pattern: ^\d{4}-\d{2}-\d{2}$
         to:
           type: string
-          format: date
+          pattern: ^\d{4}-\d{2}-\d{2}$
         memberIds:
+          minItems: 1
+          maxItems: 20
           type: array
           items:
             type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         sections:
+          minItems: 1
+          maxItems: 5
           type: array
           items:
             type: string
+            enum:
+            - vitals
+            - medications
+            - appointments
+            - records
+            - goals
       required:
       - kind
       - from
       - to
+      additionalProperties: false
     ShareCreate:
       type: object
-      additionalProperties: false
       properties:
         recipientType:
           type: string
@@ -10503,15 +10858,19 @@ components:
         recipientUserId:
           type: string
           format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         recipientProviderId:
           type: string
           format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         expiresAt:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
       required:
       - recipientType
       - expiresAt
+      additionalProperties: false
     Share:
       type: object
       additionalProperties: false
@@ -10604,50 +10963,80 @@ components:
       required:
       - items
     ProgramDetail:
-      allOf:
-      - $ref: '#/components/schemas/Program'
-      - type: object
-        additionalProperties: false
-        properties:
-          weekPlan:
-            type: array
-            items:
-              type: object
-              additionalProperties: false
-              properties:
-                week:
-                  type: integer
-                actions:
-                  type: array
-                  items:
-                    type: object
-                    additionalProperties: false
-                    properties:
-                      id:
-                        type: string
-                        format: uuid
-                      title:
-                        type: string
-                    required:
-                    - id
-                    - title
-              required:
-              - week
-              - actions
-    EnrollmentCreate:
       type: object
       additionalProperties: false
       properties:
-        memberId:
+        id:
           type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        weeks:
+          type: integer
+        contentStatus:
+          type: string
+          enum:
+          - approved
+          - draft
+        reviewedBy:
+          anyOf:
+          - type: string
+          - type: "null"
+        weekPlan:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              week:
+                type: integer
+              actions:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    title:
+                      type: string
+                  required:
+                  - id
+                  - title
+            required:
+            - week
+            - actions
+      required:
+      - id
+      - code
+      - title
+      - weeks
+      - contentStatus
+      - weekPlan
+    EnrollmentCreate:
+      type: object
+      properties:
+        memberId:
+          anyOf:
+          - type: string
+            const: me
+          - type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
         consentConfirmed:
           type: boolean
         startDate:
           type: string
-          format: date
+          pattern: ^\d{4}-\d{2}-\d{2}$
       required:
       - memberId
       - consentConfirmed
+      additionalProperties: false
     Enrollment:
       type: object
       additionalProperties: false
@@ -10716,12 +11105,12 @@ components:
       - items
     EnrollmentActionPatch:
       type: object
-      additionalProperties: false
       properties:
         done:
           type: boolean
       required:
       - done
+      additionalProperties: false
     Goal:
       type: object
       additionalProperties: false
@@ -10788,21 +11177,37 @@ components:
       - items
     GoalCreate:
       type: object
-      additionalProperties: false
       properties:
         title:
           type: string
+          minLength: 1
           maxLength: 120
         metric:
-          $ref: '#/components/schemas/MetricCode'
+          type: string
+          enum:
+          - heart_rate
+          - hrv
+          - blood_pressure
+          - spo2
+          - sleep_duration
+          - sleep_deep
+          - steps
+          - active_minutes
+          - temperature
+          - stress_index
+          - weight
+          - glucose
         target:
           type: object
-          additionalProperties: false
           properties:
             value:
               type: number
+              exclusiveMinimum: 0
+              maximum: 1000000
             unit:
               type: string
+              minLength: 1
+              maxLength: 30
             period:
               type: string
               enum:
@@ -10811,18 +11216,20 @@ components:
           required:
           - value
           - unit
+          additionalProperties: false
         dueDate:
           type: string
-          format: date
+          pattern: ^\d{4}-\d{2}-\d{2}$
       required:
       - title
       - target
+      additionalProperties: false
     GoalPatch:
       type: object
-      additionalProperties: false
       properties:
         title:
           type: string
+          minLength: 1
           maxLength: 120
         status:
           type: string
@@ -10833,22 +11240,28 @@ components:
         dueDate:
           anyOf:
           - type: string
-            format: date
-          - type: 'null'
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          - type: "null"
+      additionalProperties: false
     CheckInCreate:
       type: object
-      additionalProperties: false
       properties:
         value:
           type: number
+          exclusiveMinimum: 0
+          maximum: 1000000
         note:
+          description: "Validated, not stored: the approved CheckIn has no field for it."
           type: string
+          minLength: 1
           maxLength: 200
         at:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
       required:
       - value
+      additionalProperties: false
     CheckIn:
       type: object
       additionalProperties: false

@@ -269,3 +269,11 @@ Tài nguyên mới trong `RESOURCES` (đều `granteeWrite:false`, BD-46): `aler
 - Thu hồi grant/rút đồng thuận/đình chỉ có hiệu lực **ngay** cho lần xin URL sau; **URL đã cấp vẫn dùng được tới khi hết hạn (≤ 60 s)** — rủi ro còn lại ghi trong BD-59 và THREAT_MODEL.
 - Nhật ký truy cập: đọc chéo người dùng, từ chối (bền), `file.upload.initiated`, `record.created`, `file.scan.completed`, `record.file.download_authorized`, `medication.created/updated`, `dose.recorded` — **không** chứa tên thuốc, liều, tiêu đề, tên tệp, khóa đối tượng hay URL.
 - Kiểm thử: `medications.spec`, `records.spec`, `files-worker.spec` (kịch bản chủ / người đọc / không grant / sai scope / người lạ, thu hồi, rút đồng thuận, đình chỉ, thay id, cô lập tệp).
+
+## Phase 26 — tài nguyên mới (chỉ chủ ghi — BD-46)
+| Tài nguyên | Scope đọc của người thân | Ghi |
+|---|---|---|
+| `appointment`, `appointment_followup` | `appointments` | chỉ chủ |
+| `goal`, `program_enrollment` | `summary` | chỉ chủ (đăng ký chương trình: chỉ chính người đó) |
+| Báo cáo gia đình (từng mục) | scope của mục (`vitals`, `meds`, `appointments`, `records`, `summary`) | snapshot chỉ chủ; mỗi lần đọc lọc lại theo quyền hiện tại |
+| Link báo cáo | không cần đăng nhập (token 256-bit) | chỉ chủ tạo/thu hồi; chỉ báo cáo `personal` |

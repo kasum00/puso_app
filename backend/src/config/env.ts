@@ -96,12 +96,19 @@ const EnvSchema = z.object({
   EMERGENCY_LOCATION_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   PURGE_NOTIFICATIONS_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   PURGE_EMERGENCY_LOCATIONS_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // Phase 26. Synthetic directory/program rows (source = 'synthetic_fixture') are invisible unless this is on; it is refused in staging/production.
+  CATALOG_FIXTURE_MODE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // Public base of the report share link returned once at creation (e.g. https://app.example/api/v1). Unset: a path relative to the API root.
+  REPORT_SHARE_BASE_URL: z.string().url().optional(),
 }).superRefine((env, ctx) => {
   if (env.S3_ENDPOINT && (!env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY)) {
     ctx.addIssue({ code: 'custom', path: ['S3_ACCESS_KEY_ID'], message: 'S3_ENDPOINT requires S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY' })
   }
   if (env.HEALTH_INGEST_FIXTURE_MODE && (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production')) {
     ctx.addIssue({ code: 'custom', path: ['HEALTH_INGEST_FIXTURE_MODE'], message: 'fixture ingestion has no device authentication and is allowed only in development/test' })
+  }
+  if (env.CATALOG_FIXTURE_MODE && (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production')) {
+    ctx.addIssue({ code: 'custom', path: ['CATALOG_FIXTURE_MODE'], message: 'synthetic directory/program fixtures are allowed only in development/test' })
   }
   if (env.SMS_PROVIDER === 'log' && (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production')) {
     ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'the log adapter delivers nothing and is allowed only in development/test; no real SMS provider is integrated yet' })

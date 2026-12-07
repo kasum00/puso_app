@@ -1105,3 +1105,9 @@ Migration chỉ-tiến, 7 bảng, **không seed** (không danh mục thuốc, kh
 - **`health_records`**: `kind` (lab/prescription/imaging/visit/upload/other), `origin`, `verification`; CHECK `user_upload ⇒ unverified`; `file_id` **UNIQUE** (một tệp chỉ một hồ sơ); `deleted_at` tồn tại nhưng **không có thao tác xóa** (BD-62).
 - **Quyền DB:** vai trò ứng dụng **không có `DELETE`** trên `medications`, `medication_schedules`, `health_records`, `file_objects`, bảng revision; bảng revision chỉ `SELECT, INSERT` (chỉ-thêm). `dose_events` có `DELETE` **chỉ** để sinh lại các lần uống TƯƠNG LAI chưa ai chạm sau khi đổi lịch (mã chỉ xóa `scheduled` chưa có revision).
 - **Giao dịch + object storage:** DB và bucket sao lưu **cùng nhau** (BD-58); không có khóa ngoại tới object nên khôi phục lệch ⇒ tệp 409, không mất bảo mật.
+
+## Phase 26 — danh bạ, lịch hẹn, báo cáo, chương trình, mục tiêu (migration `20261210000000`, 14 bảng, không seed)
+- **Tham chiếu (puso_app chỉ SELECT):** `healthcare_providers`, `doctors`, `doctor_availability_slots`, `prevention_programs` — `source IN ('puso_entered','synthetic_fixture')`; dòng thật bắt buộc `verified_by/verified_at`; chương trình `approved/retired` bắt buộc `clinical_owner/approved_at`; trigger `program_content_guard` (nội dung đã duyệt bất biến, chỉ `approved→retired`).
+- **Lịch hẹn:** `appointments` (+ `appointment_events`, `follow_up_instructions`); unique một phần `appointments_no_double_booking (doctor_id, starts_at)` và `appointments_no_duplicate_request (patient, provider, starts_at)` cho `pending/confirmed`; trigger `appointment_state_guard`.
+- **Báo cáo:** `health_reports` (bất biến: puso_app SELECT/INSERT), `report_shares` (`link_token_hash` unique — chỉ SHA-256; ≤ 90 ngày; `view_count`).
+- **Chương trình/mục tiêu:** `program_enrollments` (tự đăng ký; unique một phần một `active`/chương trình/người), `enrollment_actions`, `health_goals`, `goal_check_ins`. Không có DELETE nào cho `puso_app`.

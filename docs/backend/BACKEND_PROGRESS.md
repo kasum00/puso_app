@@ -209,3 +209,16 @@ Unit 160, integration 445 (23 suite), frontend 142/142, lint/tsc/build/prisma va
 
 ### Chưa làm / giới hạn
 `npm audit` đầy đủ 20 moderate (devDependencies); 17 phát hiện HIGH/CRITICAL OS của image backend/migrate khi không `--ignore-unfixed` (chặn production); không sửa/xóa hồ sơ; presigned URL không thu hồi ≤ 60 s; ClamAV chưa giám sát chữ ký; chưa có nhà cung cấp S3 production; lỗi OTP nhạy tải chưa xác định nguyên nhân (không chắc chắn); CI GitHub chưa chạy; frontend chưa nối API. Phase 26 chưa bắt đầu.
+
+## Phase 26 — Danh bạ, lịch hẹn, báo cáo, chương trình, mục tiêu — 🟡 Xong cục bộ có giới hạn, **chưa sẵn sàng production**
+
+Chi tiết, ma trận truy vết, kết quả gate, phát hiện, phạm vi Phase 27: [`PHASE_26_REPORT.md`](PHASE_26_REPORT.md). Quyết định: BD-64…BD-69.
+
+### Đã làm
+31 operation (tổng 120); migration `20261210000000_directory_appointments_reports_programs` (thứ 13; 14 bảng; **không seed**: danh bạ và chương trình thật khởi đầu rỗng); danh bạ + lịch trống `source: none`; lịch hẹn là yêu cầu `pending` (đặt song song cùng slot ⇒ một thắng, một `SLOT_TAKEN`); báo cáo cá nhân/gia đình + snapshot bất biến **lọc lại theo quyền hiện tại** ở mọi lần đọc; link chia sẻ (token chỉ hash, hết hạn 410, thu hồi 404); chương trình duyệt-bất-biến + tiến độ; mục tiêu + check-in; `GET /me/provider-connections` + intake yêu cầu dữ liệu phía PUSO (không HTTP); CI khởi chạy MinIO + ClamAV (chưa chạy trên GitHub).
+
+### Đã kiểm chứng (chạy thật)
+Unit 170, integration 461 (25 suite, gồm 16 test Phase 26), frontend 142/142, lint/tsc/build/prisma validate/db:status/db:immutable/db:drift xanh, `npm audit --omit=dev` 0; kết quả Gitleaks/Trivy/Docker: xem `PHASE_26_REPORT.md` §2.
+
+### Chưa làm / giới hạn
+Không có phía cơ sở (xác nhận lịch, follow-up thật, đọc dữ liệu); nguồn danh bạ/lịch và nội dung chương trình được duyệt lâm sàng chưa có; chia sẻ báo cáo cho `user`/`provider` chưa hỗ trợ; mọi chặn production cũ giữ nguyên (17 phát hiện OS của image, CI GitHub chưa chạy, `npm audit` đầy đủ 20 moderate, frontend chưa nối API — Phase 29). Bài test Phase 25 `medications.spec` phụ thuộc kích thước DB test dùng chung (đã nới timeout 30 s; cách ly DB test là Phase 31).

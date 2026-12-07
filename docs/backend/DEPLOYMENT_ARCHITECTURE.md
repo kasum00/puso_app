@@ -177,3 +177,7 @@ flowchart TB
 - **Biến môi trường mới (tên, không có giá trị bí mật):** `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_BUCKET_RECORDS`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (không đặt `S3_ENDPOINT` ⇒ tính năng tệp tắt, trả 503 trung thực), `CLAMAV_HOST`, `CLAMAV_PORT`, `FILE_*` (TTL upload/tải, cửa sổ hoàn tất, thử lại quét, lease, upload bỏ dở, hạn mức upload chưa xong), `MEDICATION_*` (cửa sổ missed/xác nhận sớm/ngày sinh liều/nhắc), `EMERGENCY_READ_WINDOW_HOURS`, `NOTIFICATION_RETENTION_DAYS`, `EMERGENCY_LOCATION_RETENTION_DAYS`, `PURGE_NOTIFICATIONS_ENABLED`, `PURGE_EMERGENCY_LOCATIONS_ENABLED` (mặc định `false`).
 - **CI:** job tích hợp cần service MinIO + ClamAV (chưa thêm vào workflow; **CI GitHub chưa chạy**). Worker cần truy cập cả storage và clamd.
 - **Sao lưu:** PostgreSQL **và** bucket phải sao lưu/khôi phục cùng nhau; kiểm chứng PITR thật thuộc Phase 31. clamd cần ~1 GB RAM; chữ ký tự cập nhật qua `freshclam` ⇒ cần giám sát tuổi chữ ký.
+
+## Phase 26 — cấu hình và CI
+- Biến mới: `CATALOG_FIXTURE_MODE` (mặc định `false`; **bị từ chối** ở staging/production), `REPORT_SHARE_BASE_URL` (tùy chọn; mặc định `/api/v1`).
+- CI (`backend-ci.yml`) nay khởi chạy MinIO và ClamAV (cùng digest với `docker-compose.yml`) trước `npm run test:int` để các suite tệp chạy trên dịch vụ thật. **Workflow này CHƯA được chạy trên runner GitHub** (repo chưa push) — chưa có bằng chứng CI xanh.

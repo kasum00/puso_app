@@ -9,6 +9,6 @@ import { MedicationsService } from './medications.service'
   imports: [AccessModule],
   controllers: [MemberMedicationsController, MedicationsController],
   providers: [MedicationsService, DosesService, AdherenceService],
-  exports: [MedicationsService, DosesService],
+  exports: [MedicationsService, DosesService, AdherenceService],
 })
 export class MedicationsModule {}

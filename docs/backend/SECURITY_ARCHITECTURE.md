@@ -224,3 +224,8 @@ PDP tập trung, mặc định từ chối, PostgreSQL là nguồn sự thật, 
 - **Tải xuống:** `AccessPolicy` (scope `records`) tính lại **mỗi lần** xin URL; presigned GET 60 s, `Content-Disposition: attachment`. **Rủi ro còn lại:** URL đã cấp không thể thu hồi (≤60 s); phương án proxy đã đánh giá, chưa chọn (BD-59). URL/khóa/tên tệp không vào log/audit.
 - **Quyền:** chỉ chủ ghi; grant `records`/`meds` chỉ đọc; id người khác ≡ không tồn tại (404). Audit chỉ-thêm không chứa tên thuốc, liều, tên tệp, tiêu đề hay nội dung.
 - **Giám sát còn thiếu (Phase 31):** tuổi chữ ký ClamAV, độ trễ hàng đợi quét, dung lượng bucket, quét lại khi có chữ ký mới. SSE/versioning/lifecycle bucket phụ thuộc nhà cung cấp.
+
+## Phase 26 — báo cáo, link chia sẻ, fixture
+- Snapshot báo cáo **không vượt quyền đã thu hồi**: lọc lại từng mục theo quyền hiện tại của chủ ở mọi lần đọc (kể cả qua link). Link: token 256-bit, chỉ lưu SHA-256, trả một lần, không vào log/audit, không qua sổ idempotency; 404 không phân biệt "không có/thu hồi"; 410 khi hết hạn; rate limit theo IP; `no-store`.
+- Fixture giả lập bị loại khỏi mọi truy vấn khi `CATALOG_FIXTURE_MODE=false` và kiểm tra môi trường từ chối bật ở staging/production.
+- `puso_app` không có DELETE trên bảng Phase 26 và chỉ SELECT/INSERT trên `health_reports`.

@@ -447,3 +447,7 @@ Trạng thái giao diện: *đang tải/trống/thiếu/cũ/bị từ chối/val
 - Luồng 3 bước tải lên: `POST …/records/uploads` → `PUT` thẳng tới object storage (đúng `headers`, đúng số byte) → `POST …/records` `{fileId,…}` (có `Idempotency-Key`). Quét bất đồng bộ: hồ sơ mới ở `file.scanStatus = pending` cho tới khi sạch.
 - Mã lỗi mới: `FILE_NOT_UPLOADED` (409), `FILE_NOT_READY` (409), `FILE_BLOCKED` (410), `STORAGE_UNAVAILABLE` (503), `LIMIT_REACHED` (409), 413/415 cho tệp. 429 có `Retry-After`.
 - Sai khác so với thiết kế (BD-60…BD-62): không PATCH/DELETE hồ sơ; không lịch theo thứ; `missed` chỉ do hệ thống; adherence trả `rate: null` khi mẫu số 0 và `formula`.
+
+## Phase 26 — quy ước bổ sung
+- 31 operation `x-implemented` (tổng 120). Mã lỗi dùng: `SLOT_TAKEN` 409, `SLOT_UNAVAILABLE` 422, `SHARE_EXPIRED` 410, `RANGE_TOO_LARGE` 422, `LIMIT_REACHED` 409, `CONSENT_REQUIRED` 403, `INVALID_STATE_TRANSITION` 409.
+- `GET /reports/shared/{token}` là **công khai** (`security: []`), `Cache-Control: no-store`, giới hạn tốc độ theo IP; `POST /reports/{id}/shares` **không** dùng `Idempotency-Key` (bí mật trả một lần).

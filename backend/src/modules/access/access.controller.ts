@@ -6,7 +6,7 @@ import { ZodValidationPipe } from '../../common/validation/zod.pipe'
 import { ENV, type Env } from '../../config/env'
 import { requestContext } from '../auth'
 import { AccessRequestsService, type AccessRequestView, type AccessSummaryView } from './access-requests.service'
-import { DataRequestsService, type DataRequestView } from './data-requests.service'
+import { DataRequestsService, type DataRequestView, type ProviderConnectionView } from './data-requests.service'
 import { FamilyService, type FamilyMemberView, type InvitationView } from './family.service'
 import { GrantsService, type GrantView } from './grants.service'
 import {
@@ -124,6 +124,11 @@ export class AccessController {
   @Get('me/data-requests')
   listData(@CurrentPrincipal() p: Principal, @Query(new ZodValidationPipe(DataRequestListQuerySchema)) q: z.infer<typeof DataRequestListQuerySchema>): Promise<{ items: DataRequestView[] }> {
     return this.dataRequests.list(p.userId, q.status)
+  }
+
+  @Get('me/provider-connections')
+  providerConnections(@CurrentPrincipal() p: Principal): Promise<{ items: ProviderConnectionView[] }> {
+    return this.dataRequests.connections(p.userId)
   }
 
   @Post('data-requests/:requestId/respond') @HttpCode(200) @Idempotent()

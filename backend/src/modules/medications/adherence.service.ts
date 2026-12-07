@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { AppError } from '../../common/errors/app-error'
 import { Clock } from '../../common/time/clock'
-import { PrismaService } from '../../infra/prisma/prisma.service'
+import { PrismaService, type Tx } from '../../infra/prisma/prisma.service'
 import { AccessPolicy } from '../access'
 import type { RequestContext } from '../auth'
 import type { AdherenceQuery } from './schemas'
@@ -59,30 +59,38 @@ export class AdherenceService {
       if (lo >= hi) throw new AppError('VALIDATION_FAILED', undefined, { errors: [{ path: 'from', message: 'from must be before to' }] })
       if (hi.getTime() - lo.getTime() > MAX_RANGE_DAYS * 86_400_000) throw new AppError('RANGE_TOO_LARGE', `At most ${MAX_RANGE_DAYS} days.`)
 
-      const rows = await tx.$queryRaw<DayRow[]>`
-        SELECT d.local_date AS d,
-          count(*) FILTER (WHERE d.status = 'taken')::int AS taken,
-          count(*) FILTER (WHERE d.status = 'missed')::int AS missed,
-          count(*) FILTER (WHERE d.status = 'skipped')::int AS skipped,
-          count(*) FILTER (WHERE d.status = 'scheduled' AND d.scheduled_for <= ${now})::int AS pending,
-          count(*) FILTER (WHERE d.status = 'scheduled' AND d.scheduled_for > ${now})::int AS upcoming
-        FROM dose_events d
-        WHERE d.subject_user_id = ${subjectId}::uuid AND d.scheduled_for >= ${lo} AND d.scheduled_for < ${hi}
-        GROUP BY d.local_date ORDER BY d.local_date`
+      const out = await this.summarize(tx, subjectId, lo, hi, tz, now)
       await this.policy.auditRead({ ...req, resourceId: undefined }, decision, ctx, tx)
 
-      const byDay = rows.map((r) => ({ date: r.d.toISOString().slice(0, 10), taken: r.taken, scheduled: r.taken + r.missed }))
-      const taken = rows.reduce((a, r) => a + r.taken, 0)
-      const missed = rows.reduce((a, r) => a + r.missed, 0)
-      const scheduled = taken + missed
-      return {
-        memberId: subjectId, from: localDateOf(lo, tz), to: localDateOf(new Date(hi.getTime() - 1), tz),
-        taken, scheduled, rate: scheduled === 0 ? null : taken / scheduled, byDay,
-        skipped: rows.reduce((a, r) => a + r.skipped, 0), unconfirmed: missed,
-        pending: rows.reduce((a, r) => a + r.pending, 0), upcoming: rows.reduce((a, r) => a + r.upcoming, 0),
-        windowDays: Math.round((hi.getTime() - lo.getTime()) / 86_400_000), timeZone: tz, formula: ADHERENCE_FORMULA,
-      }
+      return out
     })
   }
 
+  /**
+   * The BD-61 computation, with NO authorization: the caller has already decided that the subject's adherence may be read. Shared with the report builder so
+   * a report can never show a different number than the adherence endpoint for the same window.
+   */
+  async summarize(tx: Tx, subjectId: string, lo: Date, hi: Date, tz: string, now: Date): Promise<AdherenceView> {
+    const rows = await tx.$queryRaw<DayRow[]>`
+      SELECT d.local_date AS d,
+        count(*) FILTER (WHERE d.status = 'taken')::int AS taken,
+        count(*) FILTER (WHERE d.status = 'missed')::int AS missed,
+        count(*) FILTER (WHERE d.status = 'skipped')::int AS skipped,
+        count(*) FILTER (WHERE d.status = 'scheduled' AND d.scheduled_for <= ${now})::int AS pending,
+        count(*) FILTER (WHERE d.status = 'scheduled' AND d.scheduled_for > ${now})::int AS upcoming
+      FROM dose_events d
+      WHERE d.subject_user_id = ${subjectId}::uuid AND d.scheduled_for >= ${lo} AND d.scheduled_for < ${hi}
+      GROUP BY d.local_date ORDER BY d.local_date`
+    const byDay = rows.map((r) => ({ date: r.d.toISOString().slice(0, 10), taken: r.taken, scheduled: r.taken + r.missed }))
+    const taken = rows.reduce((a, r) => a + r.taken, 0)
+    const missed = rows.reduce((a, r) => a + r.missed, 0)
+    const scheduled = taken + missed
+    return {
+      memberId: subjectId, from: localDateOf(lo, tz), to: localDateOf(new Date(hi.getTime() - 1), tz),
+      taken, scheduled, rate: scheduled === 0 ? null : taken / scheduled, byDay,
+      skipped: rows.reduce((a, r) => a + r.skipped, 0), unconfirmed: missed,
+      pending: rows.reduce((a, r) => a + r.pending, 0), upcoming: rows.reduce((a, r) => a + r.upcoming, 0),
+      windowDays: Math.round((hi.getTime() - lo.getTime()) / 86_400_000), timeZone: tz, formula: ADHERENCE_FORMULA,
+    }
+  }
 }

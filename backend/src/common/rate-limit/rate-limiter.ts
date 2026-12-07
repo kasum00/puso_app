@@ -107,6 +107,8 @@ export const RATE_LIMITS = {
   reauthFailures: { name: 'reauth_fail', limit: 5, windowMs: 15 * MIN },
   refreshPerSession: { name: 'refresh_sid', limit: 30, windowMs: MIN },
   publicPerIp: { name: 'public_ip', limit: 60, windowMs: MIN },
+  /** Phase 26: reading a shared report by token. A guessed token must not be brute-forceable from one address. */
+  reportShareViewPerIp: { name: 'report_share_view_ip', limit: 30, windowMs: MIN },
   userPerMinute: { name: 'user', limit: 300, windowMs: MIN },
 } satisfies Record<string, RateLimitRule>
 

@@ -17,6 +17,10 @@ import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
  * Two kinds of tests: HTTP at the real clock (contract + authorization), and service-level "time travel" with a controlled clock
  * (the clock is shared with the auth guard, so no HTTP call is made while time is moved).
  */
+// The dose generator sweeps EVERY active medication in the shared test database, which only grows (every run adds users and medications), so these
+// tests get slower with each run; the default 5 s is not a safe bound. Isolating/pruning the test database is a Phase 31 item (PHASE_26_REPORT §6).
+jest.setTimeout(30_000)
+
 let app: NestExpressApplication
 const sms = new CapturingSmsSender()
 const migrator = new PrismaClient({ datasourceUrl: process.env.MIGRATION_DATABASE_URL })

@@ -143,6 +143,13 @@ model User {
   doseEvents              DoseEvent[]
   fileObjects             FileObject[]
   healthRecords           HealthRecord[]
+  appointmentsAsPatient   Appointment[]             @relation("ApptPatient")
+  appointmentsBooked      Appointment[]             @relation("ApptBooker")
+  healthReports           HealthReport[]
+  reportShares            ReportShare[]
+  programEnrollments      ProgramEnrollment[]       @relation("EnrollSubject")
+  programEnrollmentsMade  ProgramEnrollment[]       @relation("EnrollBy")
+  healthGoals             HealthGoal[]
   emergencyContactOf      EmergencyContact[]        @relation("EmContactLinked")
 
   @@map("users")
@@ -772,25 +779,25 @@ model EmergencyContact {
 // ===== Phase 25: medications, records, files (migration 20261209000000_medications_records_files) =====
 // CHECKs (state/prefix/clean-needs-scan), the partial index and the append-only grants live in the SQL migration only.
 model Medication {
-  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  subjectUserId   String               @map("subject_user_id") @db.Uuid
-  name            String
-  doseText        String?              @map("dose_text")
-  instructions    String?
-  source          String               @default("user_entered")
-  active          Boolean              @default(true)
-  startedOn       DateTime?            @map("started_on") @db.Date
-  endedOn         DateTime?            @map("ended_on") @db.Date
-  discontinuedAt  DateTime?            @map("discontinued_at") @db.Timestamptz(6)
-  timeZone        String               @map("time_zone")
-  revision        Int                  @default(1)
-  createdBy       String               @map("created_by") @db.Uuid
-  createdAt       DateTime             @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime             @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
-  subject         User                 @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  schedules       MedicationSchedule[]
-  doseEvents      DoseEvent[]
-  revisions       MedicationRevision[]
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectUserId  String               @map("subject_user_id") @db.Uuid
+  name           String
+  doseText       String?              @map("dose_text")
+  instructions   String?
+  source         String               @default("user_entered")
+  active         Boolean              @default(true)
+  startedOn      DateTime?            @map("started_on") @db.Date
+  endedOn        DateTime?            @map("ended_on") @db.Date
+  discontinuedAt DateTime?            @map("discontinued_at") @db.Timestamptz(6)
+  timeZone       String               @map("time_zone")
+  revision       Int                  @default(1)
+  createdBy      String               @map("created_by") @db.Uuid
+  createdAt      DateTime             @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime             @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  subject        User                 @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  schedules      MedicationSchedule[]
+  doseEvents     DoseEvent[]
+  revisions      MedicationRevision[]
 
   @@index([subjectUserId, createdAt(sort: Desc), id(sort: Desc)], map: "medications_subject_idx")
   @@map("medications")
@@ -907,4 +914,232 @@ model HealthRecord {
   file          FileObject? @relation(fields: [fileId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@map("health_records")
+}
+
+// ===== Phase 26: directory, appointments, reports, programs, goals (migration 20261210000000_directory_appointments_reports_programs) =====
+// CHECKs, partial indexes, triggers and the privilege grants live in the SQL migration only.
+model HealthcareProvider {
+  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                 String
+  providerType         String        @map("provider_type")
+  address              String?
+  phone                String?
+  lat                  Decimal?      @db.Decimal(9, 6)
+  lng                  Decimal?      @db.Decimal(9, 6)
+  departments          String[]      @default([])
+  emergency            Boolean       @default(false)
+  acceptsOnlineBooking Boolean       @default(false) @map("accepts_online_booking")
+  source               String
+  verifiedBy           String?       @map("verified_by")
+  verifiedAt           DateTime?     @map("verified_at") @db.Timestamptz(6)
+  active               Boolean       @default(true)
+  createdAt            DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  doctors              Doctor[]
+  appointments         Appointment[]
+
+  @@map("healthcare_providers")
+}
+
+model Doctor {
+  id              String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerId      String                   @map("provider_id") @db.Uuid
+  fullName        String                   @map("full_name")
+  title           String?
+  specialty       String
+  experienceYears Int?                     @map("experience_years") @db.SmallInt
+  languages       String[]                 @default(["vi"])
+  bio             String?
+  source          String
+  verifiedBy      String?                  @map("verified_by")
+  verifiedAt      DateTime?                @map("verified_at") @db.Timestamptz(6)
+  active          Boolean                  @default(true)
+  createdAt       DateTime                 @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  provider        HealthcareProvider       @relation(fields: [providerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  slots           DoctorAvailabilitySlot[]
+  appointments    Appointment[]
+
+  @@map("doctors")
+}
+
+model DoctorAvailabilitySlot {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  doctorId  String   @map("doctor_id") @db.Uuid
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(6)
+  source    String
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([doctorId, startsAt], map: "doctor_availability_slots_uq")
+  @@map("doctor_availability_slots")
+}
+
+model Appointment {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  patientUserId String                @map("patient_user_id") @db.Uuid
+  bookedBy      String                @map("booked_by") @db.Uuid
+  providerId    String                @map("provider_id") @db.Uuid
+  doctorId      String?               @map("doctor_id") @db.Uuid
+  department    String?
+  startsAt      DateTime              @map("starts_at") @db.Timestamptz(6)
+  endsAt        DateTime?             @map("ends_at") @db.Timestamptz(6)
+  status        String                @default("pending")
+  reason        String?
+  externalRef   String?               @map("external_ref")
+  createdAt     DateTime              @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime              @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  patient       User                  @relation("ApptPatient", fields: [patientUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  booker        User                  @relation("ApptBooker", fields: [bookedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  provider      HealthcareProvider    @relation(fields: [providerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  doctor        Doctor?               @relation(fields: [doctorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  events        AppointmentEvent[]
+  followUps     FollowUpInstruction[]
+
+  @@index([patientUserId, startsAt(sort: Desc), id(sort: Desc)], map: "appointments_patient_idx")
+  @@map("appointments")
+}
+
+model AppointmentEvent {
+  id               BigInt      @id @default(autoincrement())
+  appointmentId    String      @map("appointment_id") @db.Uuid
+  kind             String
+  previousStartsAt DateTime?   @map("previous_starts_at") @db.Timestamptz(6)
+  actorUserId      String?     @map("actor_user_id") @db.Uuid
+  at               DateTime    @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  appointment      Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([appointmentId, id], map: "appointment_events_idx")
+  @@map("appointment_events")
+}
+
+model FollowUpInstruction {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appointmentId String      @map("appointment_id") @db.Uuid
+  items         Json
+  source        String      @default("provider")
+  createdAt     DateTime    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([appointmentId, createdAt(sort: Desc)], map: "follow_up_instructions_idx")
+  @@map("follow_up_instructions")
+}
+
+model HealthReport {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId      String        @map("owner_user_id") @db.Uuid
+  kind             String
+  periodFrom       DateTime      @map("period_from") @db.Date
+  periodTo         DateTime      @map("period_to") @db.Date
+  timeZone         String        @map("time_zone")
+  members          String[]      @db.Uuid
+  content          Json
+  excluded         Json          @default("[]")
+  generatorVersion String        @map("generator_version")
+  generatedAt      DateTime      @default(dbgenerated("clock_timestamp()")) @map("generated_at") @db.Timestamptz(6)
+  owner            User          @relation(fields: [ownerUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  shares           ReportShare[]
+
+  @@index([ownerUserId, generatedAt(sort: Desc), id(sort: Desc)], map: "health_reports_owner_idx")
+  @@map("health_reports")
+}
+
+model ReportShare {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reportId      String       @map("report_id") @db.Uuid
+  sharedBy      String       @map("shared_by") @db.Uuid
+  recipientType String       @default("link") @map("recipient_type")
+  linkTokenHash String       @unique @map("link_token_hash")
+  expiresAt     DateTime     @map("expires_at") @db.Timestamptz(6)
+  revokedAt     DateTime?    @map("revoked_at") @db.Timestamptz(6)
+  viewCount     Int          @default(0) @map("view_count")
+  lastViewedAt  DateTime?    @map("last_viewed_at") @db.Timestamptz(6)
+  createdAt     DateTime     @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  report        HealthReport @relation(fields: [reportId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sharer        User         @relation(fields: [sharedBy], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([sharedBy, createdAt(sort: Desc), id(sort: Desc)], map: "report_shares_owner_idx")
+  @@index([reportId], map: "report_shares_report_idx")
+  @@map("report_shares")
+}
+
+model PreventionProgram {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code          String              @unique
+  title         String
+  summary       String?
+  totalWeeks    Int                 @map("total_weeks") @db.SmallInt
+  plan          Json
+  contentStatus String              @default("draft") @map("content_status")
+  clinicalOwner String?             @map("clinical_owner")
+  approvedAt    DateTime?           @map("approved_at") @db.Timestamptz(6)
+  source        String
+  createdAt     DateTime            @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  enrollments   ProgramEnrollment[]
+
+  @@map("prevention_programs")
+}
+
+model ProgramEnrollment {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  programId         String             @map("program_id") @db.Uuid
+  subjectUserId     String             @map("subject_user_id") @db.Uuid
+  enrolledBy        String             @map("enrolled_by") @db.Uuid
+  status            String             @default("active")
+  startedOn         DateTime           @map("started_on") @db.Date
+  consentRecordedAt DateTime           @map("consent_recorded_at") @db.Timestamptz(6)
+  createdAt         DateTime           @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  program           PreventionProgram  @relation(fields: [programId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subject           User               @relation("EnrollSubject", fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  enroller          User               @relation("EnrollBy", fields: [enrolledBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  actions           EnrollmentAction[]
+
+  @@index([subjectUserId, startedOn(sort: Desc), id(sort: Desc)], map: "program_enrollments_subject_idx")
+  @@map("program_enrollments")
+}
+
+model EnrollmentAction {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enrollmentId    String            @map("enrollment_id") @db.Uuid
+  programActionId String            @map("program_action_id") @db.Uuid
+  week            Int               @db.SmallInt
+  title           String
+  doneAt          DateTime?         @map("done_at") @db.Timestamptz(6)
+  doneBy          String?           @map("done_by") @db.Uuid
+  enrollment      ProgramEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([enrollmentId, programActionId], map: "enrollment_actions_uq")
+  @@map("enrollment_actions")
+}
+
+model HealthGoal {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectUserId String        @map("subject_user_id") @db.Uuid
+  title         String
+  metric        String?
+  targetValue   Decimal       @map("target_value") @db.Decimal(12, 3)
+  targetUnit    String        @map("target_unit")
+  period        String        @default("day")
+  status        String        @default("active")
+  dueDate       DateTime?     @map("due_date") @db.Date
+  timeZone      String        @map("time_zone")
+  createdAt     DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  subject       User          @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  checkIns      GoalCheckIn[]
+
+  @@index([subjectUserId, createdAt(sort: Desc), id(sort: Desc)], map: "health_goals_subject_idx")
+  @@map("health_goals")
+}
+
+model GoalCheckIn {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  goalId    String     @map("goal_id") @db.Uuid
+  value     Decimal    @db.Decimal(12, 3)
+  at        DateTime   @db.Timestamptz(6)
+  localDate DateTime   @map("local_date") @db.Date
+  createdAt DateTime   @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  goal      HealthGoal @relation(fields: [goalId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([goalId, localDate], map: "goal_check_ins_idx")
+  @@map("goal_check_ins")
 }

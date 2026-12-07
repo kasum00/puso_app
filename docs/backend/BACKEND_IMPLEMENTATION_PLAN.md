@@ -130,6 +130,7 @@
 - **Tiêu chí chấp nhận:** 14–17b, 18c, 69, 70, 72–75 chạy với API.
 - **Rủi ro:** nội dung chương trình cần duyệt lâm sàng; HIS (EXT).
 - **DoD:** DoD chung.
+- **Kết quả (Phase 26, cục bộ có giới hạn):** `PHASE_26_REPORT.md`; BD-64…BD-69; 31 operation (tổng 120); migration `20261210000000_directory_appointments_reports_programs`. Khác kế hoạch: danh bạ/chương trình thật **khởi đầu rỗng** (không seed) với fixture giả lập tách biệt bằng `CATALOG_FIXTURE_MODE`; yêu cầu dữ liệu cơ sở chỉ có đường vào phía PUSO (không HTTP); link chia sẻ chỉ cho báo cáo cá nhân.
 
 ## Phase 27 — AI Assistant & Insights
 - **Phụ thuộc:** 22; lựa chọn LLM provider + đánh giá pháp lý (L2, L3).

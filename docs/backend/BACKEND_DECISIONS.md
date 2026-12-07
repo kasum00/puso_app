@@ -419,3 +419,31 @@ Chủ dự án đã duyệt 10 điểm dưới đây; Phase 25 **đối chiếu 
 
 ## BD-63 — Thẻ y tế khẩn cấp có thuốc đang dùng (Phase 25)
 - `medications` của thẻ y tế (màn 13/13c) = các thuốc **đang dùng** (`active`) của chủ, `{name, dose}` đúng như đã nhập. **Chủ đọc luôn**; người khác cần thêm scope **`meds`** (chỉ grant `sos` không đủ — cùng nguyên tắc với bệnh nền/dị ứng cần `records`); thiếu ⇒ `[]` và `redacted` chứa `meds`. Liên hệ khẩn cấp **không có grant** vẫn không đọc được thẻ (BD-57 #2). Thuốc đã ngừng không hiển thị.
+
+## BD-64 — Danh bạ chăm sóc và dữ liệu giả lập tách biệt production (Phase 26)
+- **Danh bạ thật khởi đầu RỖNG.** Migration không seed cơ sở, bác sĩ, lịch hay chương trình. Một dòng thật (`source='puso_entered'`) bắt buộc có `verified_by` + `verified_at` (CHECK) — không có nguồn đã xác minh thì không có dòng. Rỗng là câu trả lời hợp lệ (`items: []`).
+- **Fixture giả lập** (`source='synthetic_fixture'`) chỉ hiện khi `CATALOG_FIXTURE_MODE=true`; kiểm tra môi trường **từ chối** bật nó ở staging/production, và mọi truy vấn lọc theo cờ này (không chỉ danh sách: chi tiết, đặt lịch, đăng ký chương trình, yêu cầu dữ liệu của cơ sở đều coi fixture là không tồn tại khi cờ tắt).
+- `rating` luôn `null` (không có nguồn đánh giá), `distanceKm` chỉ tính khi có tọa độ cả hai phía (haversine), ngược lại `null`. Lịch trống: `source: none` + `slots: []` — không bịa lịch (`provider_feed` dành cho nguồn đối tác tương lai, hiện không có gì ghi vào).
+
+## BD-65 — Lịch hẹn là YÊU CẦU, không phải xác nhận (Phase 26)
+- Tạo lịch ⇒ `pending`. Không có phía cơ sở y tế (không tích hợp bệnh viện, BD-69) nên **không có đường nào** `confirmed/declined/completed/no_show`; trigger `appointment_state_guard` ở DB chặn mọi chuyển trạng thái sai kể cả SQL trực tiếp. Chủ thể chỉ có thể hủy hoặc đổi giờ (đổi giờ ⇒ về `pending`).
+- Cơ sở `accepts_online_booking=false` (mặc định) ⇒ không nhận yêu cầu (`SLOT_UNAVAILABLE`). Bác sĩ **đã có** slot nhập tay ⇒ chỉ được yêu cầu đúng slot đó (`SLOT_UNAVAILABLE` nếu khác); bác sĩ **chưa có** slot ⇒ chỉ là yêu cầu giờ mong muốn, không bịa giờ kết thúc.
+- Đặt trùng slot: chỉ mục unique một phần `(doctor_id, starts_at) WHERE status IN ('pending','confirmed')` ⇒ một thành công, một `SLOT_TAKEN` (409), kể cả hai request đồng thời; trùng yêu cầu của cùng người ⇒ `CONFLICT`. Hủy trả slot.
+- Chỉ chủ thể ghi (BD-46); người thân có scope `appointments` chỉ đọc. `shareScopes` khác rỗng bị **từ chối 422** (chia sẻ dữ liệu cho cơ sở cần đường dữ liệu của BD-69, không bị nuốt âm thầm). `follow-up` chỉ đến từ phía cơ sở: hiện luôn `source: none`, `items: []`.
+
+## BD-66 — Báo cáo, snapshot bất biến và link chia sẻ (Phase 26)
+- Báo cáo **live** tính theo yêu cầu, không lưu. **Snapshot** (`POST /reports`) lưu một lần, `puso_app` chỉ có SELECT/INSERT; mỗi mục ghi **dữ liệu của ai** và **scope nào**. Tối đa 366 ngày, 50 snapshot/ngày.
+- **Mọi lần đọc snapshot (chủ hoặc người cầm link) lọc lại theo quyền HIỆN TẠI của chủ, từng mục**; mục không còn quyền bị bỏ và liệt kê trong `excluded` (có công bố, không giấu). Snapshot không bao giờ sống lâu hơn quyền đã thu hồi.
+- Tuân thủ thuốc trong báo cáo dùng **cùng** `AdherenceService` với endpoint (BD-61): `taken/(taken+missed)`, `null` + ghi chú khi mẫu số 0; mục thiếu dữ liệu ghi `available:false` + `note`.
+- **Chỉ link** (`recipientType=link`), **chỉ báo cáo `personal`** của chính chủ (báo cáo gia đình chứa dữ liệu người khác). `user`/`provider` ⇒ 422 (không có bề mặt đọc "được chia sẻ với tôi" hay principal cơ sở). Token 256-bit ngẫu nhiên, **chỉ lưu SHA-256**, URL trả **một lần**; POST **không** dùng `Idempotency-Key` (sổ idempotency sẽ giữ bí mật). Tối đa 90 ngày, 50 link hoạt động/người. Đọc công khai: không rõ/đã thu hồi ⇒ 404 (không phân biệt), hết hạn ⇒ 410 `SHARE_EXPIRED`, chủ bị khóa/xóa ⇒ 404, giới hạn tốc độ theo IP; token **không bao giờ** vào log/audit (audit ghi share id).
+
+## BD-67 — Chương trình phòng ngừa: duyệt nội dung (Phase 26)
+- Danh mục thật **rỗng** cho đến khi bác sĩ/chủ lâm sàng duyệt. Chỉ `content_status='approved'` mới đăng ký được; `approved/retired` bắt buộc có `clinical_owner` + `approved_at` (CHECK). Nội dung đã duyệt **bất biến** (trigger `program_content_guard`): chỉ cho phép `approved→retired`. Bản nháp/fixture không xuất hiện khi `CATALOG_FIXTURE_MODE=false`.
+- Đăng ký: **chỉ chính người đó** (`consentConfirmed:true` bắt buộc, ngược lại `CONSENT_REQUIRED`), một đăng ký `active` mỗi chương trình/người. Tiến độ = hành động đã làm / tổng hành động; người thân có scope `summary` chỉ đọc.
+
+## BD-68 — Mục tiêu sức khỏe (Phase 26)
+- Mục tiêu do người dùng tự đặt (không phải nội dung lâm sàng): tối đa 20 mục tiêu `active`, check-in lùi tối đa 31 ngày, không tương lai. Tiến độ tính theo ngày/tuần địa phương của chủ. Mục tiêu `achieved/archived` không nhận thêm check-in. Chỉ chủ ghi; người thân có scope `summary` chỉ đọc. `note` của check-in được kiểm tra nhưng **không lưu** (hợp đồng gốc không có trường).
+
+## BD-69 — Yêu cầu dữ liệu của cơ sở do PUSO quản lý (Phase 26)
+- Không tích hợp bệnh viện, không principal cơ sở, không đăng nhập vận hành ⇒ **không có endpoint HTTP** nhận yêu cầu từ cơ sở (sẽ cần mô hình danh tính vận hành mà sản phẩm chưa quyết). Đường duy nhất là `DataRequestsService.createByOperator` (công cụ nhân viên/seed): kiểm tra cơ sở nằm trong danh bạ hiển thị được, chủ thể là tài khoản `active`, scope hợp lệ; audit `actorType='system'`.
+- Chỉ chính chủ thể liệt kê/trả lời (người lạ 404); duyệt cần consent `provider_sharing` (đã có từ Phase 21). `GET /me/provider-connections` liệt kê cơ sở đang được chia sẻ (grant còn hiệu lực + consent còn hiệu lực), không cho phép cơ sở đọc gì. Cơ sở **không có đường đọc dữ liệu** nào ở Phase 26.

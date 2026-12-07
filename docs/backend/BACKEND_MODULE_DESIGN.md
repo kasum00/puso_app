@@ -360,3 +360,6 @@ Mỗi mục: **Trách nhiệm • Entities • Dependencies • Public interface
 - **`infra/storage`**: cổng `ObjectStore` (S3-compatible, SigV4 tự viết) và `ClamdScanner` (INSTREAM). Hạ tầng thuần: không biết nghiệp vụ; mọi khóa do server sinh.
 - **Worker:** hàng đợi `files` (quét), job định kỳ: sinh liều (10 phút), `missed` + nhắc (60 s), phục hồi quét kẹt, dọn upload bỏ dở. Mọi job idempotent.
 - **Ngoài phạm vi (không tạo module):** đơn thuốc/danh mục/tương tác, OCR/AI đọc hồ sơ, tích hợp bệnh viện, sửa/xóa hồ sơ (BD-62).
+
+## Phase 26 — module mới
+`directory` (danh bạ, tra cứu lịch), `appointments` (yêu cầu/đổi/hủy, follow-up), `reports` (builder + snapshot + link chia sẻ), `programs` (chương trình, đăng ký, mục tiêu). Phụ thuộc qua `index.ts`: `reports` dùng `AdherenceService` (`medications`) và `GoalsService` (`programs`) để báo cáo không bao giờ lệch với endpoint gốc; `access` mở thêm `DataRequestsService.createByOperator` (intake phía PUSO, không HTTP — BD-69) và `GET /me/provider-connections`.

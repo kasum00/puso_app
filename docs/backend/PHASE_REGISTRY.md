@@ -105,8 +105,10 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 - **Kiểm chứng:** unit 160, integration 445, frontend 142 (không đổi); Gitleaks sạch; `npm audit --omit=dev` 0.
 - **Chưa làm / chặn ngoài:** sửa/xóa hồ sơ và chính sách lưu giữ y tế (chờ pháp lý); lịch theo thứ/khi cần; ghi thay người thân (BD-11); nhà cung cấp S3 production (MinIO chỉ dev/test); giám sát chữ ký ClamAV và hàng đợi (Phase 31); presigned URL không thu hồi trong ≤ 60 s; 17 phát hiện HIGH/CRITICAL OS của image backend/migrate (chặn production); CI GitHub chưa chạy; frontend chưa nối API (Phase 29).
 
-### Phase 26 — Directory, Appointments, Reports, Programs
-- **Phạm vi:** `care-directory`, `appointments`, `reports`, `programs`. **Chặn một phần:** nguồn danh bạ đã duyệt, nội dung chương trình được duyệt lâm sàng.
+### Phase 26 — Directory, Appointments, Reports, Programs — 🟡 xong cục bộ có giới hạn, **chưa sẵn sàng production**
+- **Phạm vi:** `care-directory`, `appointments`, `reports`, `programs` (+ mục tiêu, yêu cầu dữ liệu cơ sở do PUSO quản lý). **Chặn một phần:** nguồn danh bạ đã duyệt, nội dung chương trình được duyệt lâm sàng — hai danh mục thật **khởi đầu rỗng** (hợp lệ).
+- **Đã làm (cục bộ):** 31 operation `x-implemented` mới (tổng 120); migration `20261210000000_directory_appointments_reports_programs` (migration thứ 13; 14 bảng, không seed); danh bạ + lịch trống `source: none`; lịch hẹn là yêu cầu `pending` (đặt trùng slot ⇒ `SLOT_TAKEN`); báo cáo cá nhân/gia đình + snapshot bất biến lọc lại theo quyền hiện tại; link chia sẻ (hash, hết hạn/thu hồi); chương trình duyệt-bất-biến + tiến độ; mục tiêu + check-in; `GET /me/provider-connections` + intake yêu cầu dữ liệu phía PUSO; CI có MinIO + ClamAV; BD-64…BD-69. Báo cáo: `PHASE_26_REPORT.md`. Ánh xạ màn hình 14–17b, 18c, 69, 70, 72–75: `FRONTEND_API_MAPPING.md`.
+- **Chưa làm / chặn ngoài:** nguồn danh bạ/lịch đối tác thật; nội dung chương trình được duyệt lâm sàng; phía cơ sở (xác nhận lịch, follow-up, đọc dữ liệu); chia sẻ báo cáo cho `user`/`provider`; mọi chặn production cũ (17 phát hiện OS của image, CI GitHub chưa chạy, v.v.); frontend chưa nối API (Phase 29).
 
 ### Phase 27 — AI Assistant & Insights
 - **Chặn:** nhà cung cấp LLM hợp lệ + đánh giá pháp lý (L2, L3); khi chưa có, giữ `AI_UNAVAILABLE`.

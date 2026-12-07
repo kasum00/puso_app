@@ -79,9 +79,9 @@ it('applies every migration to an empty database; status clean; no drift against
   const partial = await db.$queryRaw<{ n: string }[]>`SELECT indexname AS n FROM pg_indexes WHERE schemaname = 'public' AND indexdef LIKE '% WHERE %' AND tablename NOT LIKE '%\_p%' AND tablename NOT LIKE '%\_default' ORDER BY 1`
   expect(partial.map((r) => r.n)).toEqual([
     'access_grants_active_provider_idx', 'access_grants_active_user_idx', 'access_grants_by_grantee_idx', 'access_requests_pending_idx', 'auth_sessions_revoked_idx',
-    'deletion_requests_one_pending_idx', 'dose_events_open_idx', 'emergency_contacts_linked_idx', 'emergency_events_open_idx', 'family_invitations_pending_idx', 'file_objects_scan_idx', 'health_alerts_open_dedup_idx',
+    'deletion_requests_one_pending_idx', 'doctors_provider_idx', 'dose_events_open_idx', 'emergency_contacts_linked_idx', 'emergency_events_open_idx', 'family_invitations_pending_idx', 'file_objects_scan_idx', 'health_alerts_open_dedup_idx',
     'health_measurements_group_idx', 'health_measurements_latest_idx', 'health_measurements_list_idx', 'health_records_subject_idx', 'medical_history_items_user_idx',
-    'notification_deliveries_status_idx', 'notifications_dedup_idx', 'notifications_unread_idx', 'outbox_events_unpublished_idx', 'refresh_tokens_replaced_by_idx',
+    'notification_deliveries_status_idx', 'notifications_dedup_idx', 'notifications_unread_idx', 'outbox_events_unpublished_idx', 'program_enrollments_active_uq', 'refresh_tokens_replaced_by_idx',
   ])
 })
 

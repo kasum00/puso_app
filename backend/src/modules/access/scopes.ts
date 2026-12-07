@@ -50,5 +50,10 @@ export const RESOURCES = {
   medication_adherence: { scope: 'meds', category: 'adherence', granteeWrite: false },
   health_record: { scope: 'records', category: 'health_record', granteeWrite: false },
   record_file: { scope: 'records', category: 'record_file', granteeWrite: false },
+  // Phase 26. Appointments, goals and programme progress are read by relatives with the matching scope; only the subject writes (BD-46).
+  appointment: { scope: 'appointments', category: 'appointment', granteeWrite: false },
+  appointment_followup: { scope: 'appointments', category: 'appointment_followup', granteeWrite: false },
+  goal: { scope: 'summary', category: 'goal', granteeWrite: false },
+  program_enrollment: { scope: 'summary', category: 'program_enrollment', granteeWrite: false },
 } as const satisfies Record<string, { scope: Scope; category: string; granteeWrite: boolean }>
 export type ResourceType = keyof typeof RESOURCES

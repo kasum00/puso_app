@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## Unreleased — Phase 26: Directory, Appointments, Reports, Programs (triển khai cục bộ có giới hạn, chưa sẵn sàng production)
+
+### Thêm
+- 31 operation `x-implemented` (tổng 120): directory 5, appointments 6, reports 8 (1 công khai), programs 6, goals 5, `me/provider-connections` 1 (xem `docs/backend/PHASE_26_REPORT.md` §1).
+- Migration `20261210000000_directory_appointments_reports_programs` (14 bảng, không seed): danh bạ, lịch hẹn, báo cáo bất biến, link chia sẻ, chương trình, đăng ký, mục tiêu.
+- `CATALOG_FIXTURE_MODE` (fixture giả lập; bị từ chối ở staging/production), `REPORT_SHARE_BASE_URL`.
+- CI backend khởi chạy MinIO và ClamAV trước test tích hợp (chưa chạy trên GitHub).
+- `docs/backend/PHASE_26_REPORT.md`, BD-64…BD-69.
+
+### Sửa
+- `GET /me/provider-connections` lỗi SQL (GROUP BY) phát hiện bằng test tích hợp; `ProgramDetail` OpenAPI sai (`allOf` + `additionalProperties:false`); link chia sẻ không còn đi qua sổ idempotency.
+- `medications.spec` (Phase 25): timeout 30 s vì chi phí sinh liều tăng theo DB test dùng chung.
+
 ## Unreleased — Phase 25: Medications, Records and Files (triển khai cục bộ có giới hạn, chưa sẵn sàng production)
 
 ### Thêm

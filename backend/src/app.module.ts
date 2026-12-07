@@ -28,8 +28,12 @@ import { AccessModule } from './modules/access'
 import { AlertsModule } from './modules/alerts'
 import { EmergencyModule } from './modules/emergency'
 import { NotificationsModule } from './modules/notifications'
+import { AppointmentsModule } from './modules/appointments'
+import { DirectoryModule } from './modules/directory'
 import { MedicationsModule } from './modules/medications'
+import { ProgramsModule } from './modules/programs'
 import { RecordsModule } from './modules/records'
+import { ReportsModule } from './modules/reports'
 import { StorageModule } from './infra/storage/storage.module'
 
 /** Test seams. Production wiring passes nothing. */
@@ -75,7 +79,7 @@ export class AppModule {
   static forRoot(env: Env, extra: AppExtras = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule, HealthProfileModule, ConsentModule, AuditReadModule, AccessModule, HealthDataModule, AlertsModule, NotificationsModule, EmergencyModule, StorageModule, MedicationsModule, RecordsModule],
+      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule, HealthProfileModule, ConsentModule, AuditReadModule, AccessModule, HealthDataModule, AlertsModule, NotificationsModule, EmergencyModule, StorageModule, MedicationsModule, RecordsModule, DirectoryModule, AppointmentsModule, ReportsModule, ProgramsModule],
       controllers: [HealthController, ...(extra.controllers ?? [])],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },

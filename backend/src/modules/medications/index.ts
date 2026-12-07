@@ -4,3 +4,5 @@ export { generateAllDoses, sendDoseReminders, type MedicationJobDeps } from './j
 export { markMissedDoses } from './doses.service'
 export { generateDoses } from './medications.service'
 export { ADHERENCE_FORMULA, DEFAULT_WINDOW_DAYS } from './adherence.service'
+export { AdherenceService, type AdherenceView } from './adherence.service'
+export { addDays, daysBetween, isValidTimeZone, localDateOf, startOfLocalDay } from './tz'

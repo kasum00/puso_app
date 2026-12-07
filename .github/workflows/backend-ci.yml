@@ -18,7 +18,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend
@@ -43,6 +43,14 @@ jobs:
       DATABASE_URL: postgresql://puso_app:ci-app-password@127.0.0.1:55432/puso?schema=public
       MIGRATION_DATABASE_URL: postgresql://puso_migrator:ci-migrator-password@127.0.0.1:55432/puso?schema=public
       REDIS_URL: redis://127.0.0.1:6379
+      # Phase 25/26 file pipeline tests run against a REAL MinIO and a REAL ClamAV (started below; same pinned images as docker-compose.yml).
+      S3_ENDPOINT: http://127.0.0.1:9000
+      S3_REGION: us-east-1
+      S3_BUCKET_RECORDS: puso-records
+      S3_ACCESS_KEY_ID: ci-minio-user
+      S3_SECRET_ACCESS_KEY: ci-minio-secret-password
+      CLAMAV_HOST: 127.0.0.1
+      CLAMAV_PORT: 3310
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,6 +72,17 @@ jobs:
         run: sh docker/postgres/init/01-roles.sh
       - name: PostgreSQL 16 client (pg_dump/pg_restore for the backup/restore test)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client-16
+      # Not "services:": MinIO needs a command (`server /data`). Throw-away CI credentials, ephemeral containers. NOT YET RUN on a remote runner.
+      - name: Start MinIO and ClamAV (file pipeline tests)
+        run: |
+          docker run -d --name ci-minio -p 127.0.0.1:9000:9000 -e MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY"             cgr.dev/chainguard/minio@sha256:3afa53f93cbc0f3301d3d0fb455a66462b0195f0010d587c2f589dcec0a6627e server /data
+          docker run -d --name ci-clamav -p 127.0.0.1:3310:3310 clamav/clamav@sha256:918b668d446b43590ab99ed418b987b38dd8785a938a8d6e15f6836961458a83
+      - name: Wait for MinIO and ClamAV (clamd loads its signature database first: a few minutes)
+        run: |
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS http://127.0.0.1:9000/minio/health/live
+          for i in $(seq 1 90); do [ "$(printf PING | timeout 3 nc 127.0.0.1 3310 2>/dev/null)" = "PONG" ] && echo "clamd ready" && exit 0; sleep 5; done
+          docker logs ci-clamav | tail -20; echo "clamd did not become ready"; exit 1
       - run: npm ci
       - run: npx prisma generate
       - run: npm run lint

@@ -154,3 +154,7 @@
 | Sai lệch DB ↔ bucket | Thứ tự ghi `clean/` → DB → xóa quarantine; thiếu object ⇒ 409; sao lưu cùng nhau | Rác trong bucket sau crash (không phục vụ) |
 | Tuân thủ giả (thuốc) | `missed` ≠ bằng chứng; công thức công khai; hiệu chỉnh có ghi vết; không ngưỡng tốt/xấu | Người dùng có thể xác nhận sai (tự khai); không xác minh |
 | Rò dữ liệu thuốc qua audit/thông báo | Audit không chứa tên/liều; nhắc dựng lúc đọc | — |
+
+## Phase 26 — mối đe dọa đã xử lý / còn lại
+- **Đã xử lý:** đoán/lộ token link (256-bit, hash, rate limit, 404 đồng nhất); báo cáo cũ lộ dữ liệu sau khi thu hồi quyền (lọc lại mỗi lần đọc); đặt trùng slot (unique một phần); dữ liệu giả lập lọt vào production (cờ + kiểm tra môi trường); chương trình bị sửa sau khi duyệt (trigger); lộ URL link qua sổ idempotency (bỏ `Idempotency-Key`).
+- **Còn lại:** người cầm link đọc được bản chụp tới khi hết hạn/thu hồi (chủ ý — chỉ thu hồi được từ phía PUSO); snapshot chứa dữ liệu đã đồng ý tại thời điểm tạo (lọc lại giảm nhưng không thể "quên" dữ liệu của chính chủ); không có phía cơ sở nên chưa có mối đe dọa từ principal cơ sở (sẽ cần mô hình danh tính khi tích hợp).

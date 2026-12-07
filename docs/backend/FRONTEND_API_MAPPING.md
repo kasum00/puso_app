@@ -522,3 +522,26 @@ Mỗi bước: bật `httpServices` cho nhóm đó, chạy lại bộ test hiệ
 - Không có thao tác **sửa/xóa hồ sơ** hoặc **gỡ tệp** trong hợp đồng gốc (BD-62): giao diện không nên hiển thị nút xóa/sửa hồ sơ.
 - Không có lịch theo thứ trong tuần/mỗi N ngày/khi cần (BD-60); `purpose` của thuốc không có trường.
 - Thông báo nhắc uống thuộc nhóm `medication` (in-app) — frontend `Notification.category` đã có giá trị này.
+
+## Phase 26 — Danh bạ, lịch hẹn, báo cáo, chương trình, mục tiêu (màn 14–17b, 18c, 69, 70, 72–75)
+
+> **Sẵn sàng hợp đồng ≠ đã kết nối giao diện.** 31 thao tác dưới đây đã được triển khai và kiểm chứng ở backend; **frontend vẫn dùng dịch vụ giả lập** (bản RC `ee7f3eb` đóng băng). Nối API là Phase 29.
+
+| Thao tác | Màn hình |
+|---|---|
+| `GET /providers`, `GET /providers/{id}` | 04, 14, 15, 15a, 15b, 69 |
+| `GET /doctors`, `GET /doctors/{id}`, `GET /doctors/{id}/availability` | 04, 14, 15b–15e, 75 |
+| `GET/POST /appointments`, `GET/PATCH /appointments/{id}`, `POST …/cancel`, `GET …/follow-up` | 04, 12, 14, 15c–15f, 75 |
+| `GET /reports/personal`, `GET /reports/family`, `POST /reports`, `GET /reports/{id}` | 18c, 72, 73 |
+| `POST /reports/{id}/shares`, `GET /reports/shares`, `DELETE /reports/shares/{id}`, `GET /reports/shared/{token}` (công khai) | 18c |
+| `GET /programs`, `GET /programs/{id}`, `POST …/enrollments`, `GET /program-enrollments[/{id}]`, `PATCH …/actions/{actionId}` | 16, 17, 17a, 17b |
+| `GET/POST /members/{id}/goals`, `PATCH /goals/{id}`, `POST /goals/{id}/check-ins`, `GET …/weekly-summary` | 16, 16a |
+| `GET /me/provider-connections` | 21a, 69 |
+
+### Trạng thái giao diện → phản hồi API (Phase 26)
+- **Danh bạ trống** (`items: []`) là trạng thái thật ở production cho tới khi PUSO nhập nguồn đã duyệt: UI cần màn "chưa có cơ sở". `rating` luôn `null`; `distanceKm` `null` khi thiếu tọa độ.
+- **Lịch trống**: `availability.source = "none"`, `slots: []` — UI không được hiển thị giờ bịa. Cơ sở `acceptsOnlineBooking=false` không đặt được.
+- **Lịch hẹn** luôn bắt đầu `pending` ("đã gửi yêu cầu", không phải "đã xác nhận"); `409 SLOT_TAKEN` ⇒ chọn giờ khác; `follow-up` hiện luôn `source: none`. `shareScopes` khác rỗng ⇒ 422 (frontend cho chọn dữ liệu chia sẻ kèm lịch: **chưa hỗ trợ**, BD-65).
+- **Báo cáo**: `excluded[]` liệt kê mục bị lọc vì thiếu quyền (hiển thị, không giấu); `id = 00000000-…` + `snapshot:false` là báo cáo live. Link chia sẻ: `url` **chỉ trả một lần** khi tạo (danh sách trả `null`); chỉ báo cáo cá nhân, chỉ dạng link; hết hạn ⇒ 410.
+- **Chương trình**: danh mục rỗng cho tới khi có nội dung được duyệt lâm sàng; đăng ký cần `consentConfirmed:true`.
+- Khác biệt so với frontend: ghi chú (`note`) của check-in, `reason` khi đổi/hủy lịch được kiểm tra nhưng **không lưu** (hợp đồng gốc không có trường).
