@@ -5,7 +5,7 @@ import { Icon } from '@/components/ui/Icon'
 import { NoticeBanner, QueryBoundary, EmptyState } from '@/components/ui/States'
 import { useAct, useSvc } from '@/hooks/useSvc'
 import { ReadAloudButton } from '@/components/a11y/ReadAloudButton'
-import { services } from '@/services'
+import { apiMode, services } from '@/services'
 
 export default function MedicationCenter() {
   const { id } = useActiveMember()
@@ -20,7 +20,7 @@ export default function MedicationCenter() {
           const today = (logs.data ?? []).filter((l) => l.dateLabel.startsWith('Hôm nay') && ms.some((m) => m.id === l.medicationId)); const taken = today.filter((l) => l.status === 'taken').length
           if (!ms.length) return <EmptyState icon="medication" title="Chưa có lịch uống thuốc" body="Thêm thuốc theo đơn của bác sĩ để nhận nhắc giờ." action={<LinkButton to="/medications/new" variant="soft">Thêm thuốc</LinkButton>} />
           return (<>
-            <section className="bg-soft-mint rounded-xl p-4 flex flex-col gap-1"><p className="font-label text-label-sm text-primary-dark">Hôm nay • 02/12/2026</p><h2 className="font-title text-title-lg tabular-nums">Đã uống {taken} / {today.length} liều</h2>
+            <section className="bg-soft-mint rounded-xl p-4 flex flex-col gap-1"><p className="font-label text-label-sm text-primary-dark">Hôm nay • {apiMode === 'http' ? new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()) : '02/12/2026'}</p><h2 className="font-title text-title-lg tabular-nums">Đã uống {taken} / {today.length} liều</h2>
               {ad.data && ad.data.totalDoses > 0 ? <p className="font-label text-label-md text-on-soft-mint">Tuân thủ {Math.round((ad.data.takenDoses / ad.data.totalDoses) * 100)}% trong {ad.data.windowDays} ngày qua ({ad.data.takenDoses}/{ad.data.totalDoses} liều)</p> : <p className="font-label text-label-md text-on-soft-mint">Chưa đủ dữ liệu để tính mức tuân thủ.</p>}
               <LinkButton to="/medications/history" variant="outline" className="mt-2 self-start">Lịch sử</LinkButton></section>
             <h2 className="font-title text-title-lg">Lịch uống hôm nay</h2>

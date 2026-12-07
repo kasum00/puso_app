@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { SubHeader } from '@/components/layout/AppHeader'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
-import { services } from '@/services'
+import { apiMode, services } from '@/services'
 import { DEMO_OTP } from '@/constants/seed'
 import { cn } from '@/utils/format'
 import { useUi } from '@/stores/ui'
@@ -38,7 +38,7 @@ export default function OtpVerification() {
         </div>
         {err && <div role="alert" className="bg-urgent-surface text-on-urgent-surface rounded-md p-3 flex gap-2 font-label text-label-md"><Icon name="error" className="text-[1.25rem]" />{err}</div>}
         <div className="flex items-center justify-between"><span className="font-body text-body-md text-secondary-text">Chưa nhận được mã?</span>
-          <button type="button" disabled={left > 0} onClick={() => { setLeft(42); toast('Đã gửi lại mã (mô phỏng — không có SMS thật). Mã demo: 123456', 'info') }} className="font-label text-label-lg text-primary-dark min-h-[48px] disabled:text-missing-data">{left > 0 ? `Gửi lại sau 00:${String(left).padStart(2, '0')}` : 'Gửi lại mã'}</button></div>
+          <button type="button" disabled={left > 0} onClick={() => { setLeft(42); services.auth.resendOtp().then(() => toast(apiMode === 'http' ? 'Đã yêu cầu gửi lại mã. Mã có thể mất vài giây để đến.' : 'Đã gửi lại mã (mô phỏng — không có SMS thật). Mã demo: 123456', 'info'), (e: Error) => setErr(e.message)) }} className="font-label text-label-lg text-primary-dark min-h-[48px] disabled:text-missing-data">{left > 0 ? `Gửi lại sau 00:${String(left).padStart(2, '0')}` : 'Gửi lại mã'}</button></div>
         <Button full onClick={() => void submit()} disabled={busy}>{busy ? 'Đang xác thực…' : 'Xác nhận và tiếp tục'}</Button>
       </main>
     </>

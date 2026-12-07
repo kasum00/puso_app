@@ -245,3 +245,13 @@ Chi tiết, truy vết, kết quả gate, giới hạn, phạm vi Phase 29: [`PH
 
 ### Chưa làm
 Mô hình nguy cơ đã thẩm định (EXT); quy trình clinical owner; nối frontend (Phase 29); mọi chặn production cũ.
+
+## Phase 29 — Frontend Integration — 🟡 Xong cục bộ một phần, **chưa sẵn sàng production**
+
+Chi tiết, ma trận 75 màn, E2E, giới hạn, phạm vi Phase 30: [`PHASE_29_REPORT.md`](PHASE_29_REPORT.md). Quyết định: BD-79…BD-81.
+
+### Đã làm
+`apiClient` + `httpServices` cho 10 nhóm; refresh single-flight đa tab; trạng thái trung thực rủi ro/AI/SOS/thuốc; 7 E2E thật; ma trận 75 màn.
+
+### Chưa làm
+Nhóm user, health, appointment, record, report, device (Phase 23 hoãn); mời/phân quyền gia đình; tải tệp; báo cáo/link; mọi chặn production cũ.

@@ -562,3 +562,66 @@ Mỗi bước: bật `httpServices` cho nhóm đó, chạy lại bộ test hiệ
 |---|---|---|
 | 05, 07 | `GET /members/{id}/risk-assessment` | hiển thị theo `status`: `not_available`/`insufficient_data` (+`missingData`)/`withheld_low_confidence`/`consent_required` là trạng thái trung thực, **không** hiển thị điểm/xác suất; `available` chỉ có `category` chữ; 503 ⇒ như "chưa khả dụng"; luôn hiển thị `disclaimer` |
 | 07a | `GET /members/{id}/risk-assessment/history` | danh sách rỗng là bình thường; mock có điểm số seed **không** được chuyển sang backend |
+
+## Phase 29 — Trạng thái nối thật của 75 màn (thực đo, không phải kế hoạch)
+
+Nguồn sự thật: `src/services/index.ts` (`connectedGroups`) + `src/services/http/index.ts`. **Không phải mọi màn đều đã nối.** Cách bật: `VITE_API_MODE=http`. Nhóm đã nối: `auth, consent, access, family (một phần: listMembers/getMember), risk, ai, alert, notification, emergency, medication`. Nhóm **chưa nối** (`user, health, device, appointment, record, report`, phần còn lại của `family`): bản production-build ở chế độ http **từ chối khởi động** trừ khi `VITE_ALLOW_MOCK_GROUPS=true` (bản review: hiện banner "Bản review … dữ liệu mẫu"); phương thức `family` chưa nối ném `NotConnectedError` (không rơi về mock). Lỗi API thật **không bao giờ** được thay bằng dữ liệu mẫu.
+
+Ký hiệu: **R** = Real API (đã chạy với backend thật); **P** = Partially (một phần dữ liệu thật, phần còn lại mock có nhãn); **U** = Explicitly unavailable (UI báo trung thực "chưa khả dụng/chưa kết nối", không dữ liệu giả); **D** = Deferred (backend có hoặc chưa có nhưng frontend chưa nối ở Phase 29; hiện dữ liệu mẫu có nhãn ở bản review, bị chặn ở bản http không bật mock); **D23** = hoãn theo Phase 23 (thiết bị); **L** = Local-only (không cần backend).
+
+| Màn | Tên | TT | Ghi chú thực tế |
+|---|---|---|---|
+| 01 | Chào mừng | L | |
+| 02 | Đăng nhập | R | `POST /auth/login`; mật khẩu ≥ 8 (C12); E2E thật |
+| 02a | Đăng ký | R | `POST /auth/register`; lỗi gốc hiện ra; E2E thật |
+| 02b | OTP | R | verify + resend thật; OTP chỉ lấy được từ worker log ở dev |
+| 02c | Chọn vai trò | D | `PATCH /me` (§3.2) chưa nối |
+| 02d | Hồ sơ sức khỏe cá nhân | D | `user/health` chưa nối |
+| 02e | Tiền sử bệnh lý | D | như 02d |
+| 02f | Đồng thuận dữ liệu | R | `consent.*` (`/me/consents`, version văn bản) |
+| 03, 03a, 03b, 03c | Kết nối PUSO Watch | D23 | Phase 23 hoãn; giữ mock |
+| 04 | Trang chủ | P | insight (`ai.getInsight`) + danh sách thành viên thật; sức khỏe, lịch hẹn, việc chăm sóc vẫn mock |
+| 05 | Sức khỏe | P | nguy cơ thật; số đo/hồ sơ mock |
+| 06, 06a–06e | Chi tiết chỉ số | D | `health.*` chưa nối (API có từ Phase 22) |
+| 07 | Nguy cơ đột quỵ | R | `not_available`/`insufficient_data`/`consent_required`/503 hiển thị trung thực; không điểm/mức giả; E2E thật |
+| 07a | Yếu tố nguy cơ & giải thích | R | chỉ banner trạng thái khi không `available` |
+| 08 | Trợ lý AI | R | AI_UNAVAILABLE trung thực (nhắc gọi 115); disclaimer do UI hiển thị |
+| 08a | Chi tiết hội thoại | R | cùng 08; không có mô hình thật |
+| 09 | Cảnh báo | R | `alert.*` |
+| 10 | Chi tiết cảnh báo | R | |
+| 11 | Gia đình | P | `listMembers` thật; mời/duyệt chưa nối |
+| 12 | Sức khỏe người thân | P | `getMember` + `access` thật; số đo mock |
+| 12a | Thêm người thân | U | `family.invite*` ném `NotConnectedError` |
+| 12b | Lời mời | U | như 12a |
+| 12c | Quyền chia sẻ | U | `getPermissions/setPermission` chưa nối (cần UX duyệt C-list); quyền thật được kiểm tra ở mọi màn đã nối (E2E thu hồi quan hệ) |
+| 12d | Việc chăm sóc | U | `family.*Task` không có trong backend |
+| 13 | SOS | R | ghi sự kiện thật; "PUSO không tự gọi cấp cứu — hãy gọi 115"; không điều phối (`dispatchStatus=not_supported`) |
+| 13a | Đếm ngược | R | |
+| 13b | Theo dõi phản hồi | R | timeline = ghi nhận + thông báo người liên hệ; không hàm ý cứu hộ |
+| 13c | Thẻ y tế khẩn cấp | R | `getMedicalCard` |
+| 14 | Chăm sóc | D | directory/appointment chưa nối |
+| 15, 15a–15f | Bệnh viện, bác sĩ, đặt lịch | D | `appointment` chưa nối (yêu cầu lịch = `pending`, không xác nhận giả — chỉ khi nối) |
+| 16, 16a, 16b | Kế hoạch & mục tiêu | D | chưa nối |
+| 17, 17a, 17b | Chương trình phòng ngừa | D | chưa nối |
+| 18, 18a, 18b | Hồ sơ y tế, tải lên | D | tải tệp an toàn/quarantine/tải xuống **chưa nối** ở frontend (API đã kiểm chứng ở Phase 25) |
+| 18c | Chia sẻ báo cáo | D | link chia sẻ chưa nối |
+| 19, 19a, 19b | Thiết bị | D23 | giữ mock |
+| 20 | Cá nhân | P | đăng xuất thật (xóa cache, broadcast tab); hồ sơ mock |
+| 21 | Quyền riêng tư & đồng thuận | R | `consent.*` |
+| 21a | Quản lý chia sẻ | P | consent thật; phạm vi chia sẻ theo thành viên chưa nối |
+| 21b | Lịch sử truy cập | R | `/me/access-log` |
+| 22 | Thông báo | R | `notification.*` |
+| 23 | Trợ năng | L | |
+| 24 | Gói dịch vụ | L | ngoài phạm vi backend (không mua/thanh toán) |
+| 25 | Trợ giúp | L | |
+| 66 | Quản lý thuốc | R | lịch uống + tuân thủ thật; E2E thật |
+| 67 | Thêm thuốc | R | `postKeyed` (Idempotency-Key) |
+| 68 | Lịch sử uống | R | cửa sổ dose-events −14 ngày … +36 giờ |
+| 69 | Cơ sở đã kết nối | D | chưa nối |
+| 70 | Yêu cầu chia sẻ dữ liệu y tế | D | chưa nối |
+| 71 | Nhập chỉ số thủ công | D | `health.*Manual` chưa nối |
+| 72, 73 | Báo cáo cá nhân / gia đình | D | snapshot báo cáo chưa nối |
+| 74 | Tóm tắt cấp cứu | R | |
+| 75 | Theo dõi sau khám | D | chưa nối |
+
+**Tổng 75 màn (đếm tự động từ bảng, khớp `screens.ts`):** R 21 · P 6 · U 4 · D 33 · D23 7 · L 4. Không có màn nào được tuyên bố "nối đầy đủ" ngoài nhóm R; D = việc còn lại, không phải đã xong.

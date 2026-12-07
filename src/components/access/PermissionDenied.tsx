@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { apiMode } from '@/services'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
@@ -31,7 +32,7 @@ export function PermissionDenied({ memberId, scope, compact, showSwitchToSelf }:
         {showSwitchToSelf && <Button variant="ghost" onClick={() => setActive('self')}>Xem hồ sơ của tôi</Button>}
         {!compact && <Link to={`/family/${memberId}`} className="font-label text-label-lg underline min-h-[48px] inline-flex items-center">Về hồ sơ {who}</Link>}
       </div>
-      <p className="font-label text-label-sm">Kiểm soát quyền trong bản demo chỉ mô phỏng ở giao diện; hệ thống thật kiểm tra quyền tại máy chủ.</p>
+      <p className="font-label text-label-sm">{apiMode === 'http' ? 'Quyền này được máy chủ kiểm tra cho mỗi yêu cầu; giao diện chỉ hiển thị kết quả.' : 'Kiểm soát quyền trong bản demo chỉ mô phỏng ở giao diện; hệ thống thật kiểm tra quyền tại máy chủ.'}</p>
     </section>
   )
 }

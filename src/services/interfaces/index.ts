@@ -14,8 +14,10 @@ import type { LatestVitals } from '@/constants/seed'
 export interface AuthService {
   getSession(): Promise<{ user: User } | null>
   login(phoneOrEmail: string, password: string): Promise<{ user: User }>
-  register(input: { fullName: string; phone: string; password: string }): Promise<{ otpSent: true }>
+  register(input: { fullName: string; phone: string; password: string; email?: string }): Promise<{ otpSent: true }>
   verifyOtp(code: string): Promise<void>
+  /** Gửi lại mã OTP cho phiên đăng ký đang chờ. */
+  resendOtp(): Promise<void>
   logout(): Promise<void>
 }
 export interface UserService {

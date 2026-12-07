@@ -487,3 +487,13 @@ Chủ dự án đã duyệt 10 điểm dưới đây; Phase 25 **đối chiếu 
 - `PURGE_AI_CONVERSATIONS_ENABLED` mặc định `false` (BD-73 sửa). Hết hạn vẫn đọc là 404; chủ xóa được bất cứ lúc nào.
 - Disclaimer "không thay thế tư vấn y tế" của trợ lý do UI hiển thị; gắn từ API vào từng tin là việc của Phase 29 (rủi ro/insight đã trả `disclaimer` trong body).
 - Giữ nguyên giới hạn: chưa kiểm chứng mô hình thật, từ khóa khẩn cấp tạm thời chưa duyệt, chưa có ngân sách token/giám sát lạm dụng. Timeout: nguyên nhân các lần chậm/treo của máy dev (Phase 25/27) **chưa được xác định** — không khẳng định nguyên nhân gốc.
+
+## BD-79 — Frontend nối API: không bao giờ rơi về mock khi API lỗi (Phase 29)
+- `VITE_API_MODE=http` dùng `httpServices` cho các nhóm đã nối; lỗi API là lỗi hiển thị (`ApiError`/`NetworkError`), không thay bằng dữ liệu mẫu. Nhóm chưa nối: build production ở chế độ http **không khởi động** trừ khi `VITE_ALLOW_MOCK_GROUPS=true` (bản review, có banner); phương thức `family` chưa nối ném `NotConnectedError`.
+- Token truy cập chỉ ở bộ nhớ; refresh single-flight trong tab (promise dùng chung) và giữa tab (Web Locks `puso-refresh` + `BroadcastChannel('puso-auth')`); chỉ phát lại GET/PUT/DELETE hoặc POST có `Idempotency-Key`, còn lại báo `RETRY_REQUIRED`; `SESSION_REVOKED` ⇒ đăng xuất cục bộ ngay, xóa cache truy vấn/chat. API phải cùng origin (cookie `__Host-` + `APP_ORIGIN`): dev/preview dùng proxy `/api`.
+
+## BD-80 — Rủi ro đã biết: tải lại trang giữa lúc refresh đang bay làm mất phiên (Phase 29, **chưa giải quyết**)
+- Backend xoay refresh token ngay khi nhận; nếu trình duyệt hủy phản hồi (tải lại/đóng tab) thì cookie mới không được lưu và lần refresh sau dùng token cũ ⇒ bị coi là tái sử dụng ⇒ `SESSION_REVOKED` (người dùng phải đăng nhập lại). Phát hiện bằng E2E thật (`page.reload()` ngay sau `goto`). Test chờ `networkidle` trước khi tải lại; **không** nới lỏng phát hiện tái sử dụng. Hướng xử lý (cửa sổ ân hạn ngắn cho đúng token vừa xoay, cần review bảo mật) để Phase 30.
+
+## BD-81 — Mô phỏng ≠ thật ở màn SOS/AI/nguy cơ (Phase 29)
+- SOS thật: `simulated=false`, nội dung nói rõ PUSO không tự gọi cấp cứu, nhắc gọi 115, không địa chỉ mẫu; AI: `AI_UNAVAILABLE` hiện thông báo trung thực + 115; nguy cơ: chỉ hiển thị khi `status=available` (hiện **không bao giờ** xảy ra vì không có mô hình).

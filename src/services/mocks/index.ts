@@ -120,6 +120,7 @@ export const mockServices: Services = {
       if (code !== S.DEMO_OTP) return fail('Mã OTP chưa đúng. Mã demo là 123456.')
       patchDb({ pendingOtp: false, sessionUserId: S.USER.id }); return wait(undefined)
     },
+    resendOtp: async () => wait(undefined),
     logout: async () => { patchDb({ sessionUserId: null }); return wait(undefined) },
   },
   access: {

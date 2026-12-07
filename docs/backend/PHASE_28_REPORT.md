@@ -69,3 +69,7 @@ Lưu ý môi trường: Docker Desktop phải khởi động lại đầu phiên
 
 ## 6. Phạm vi chính xác của Phase 29 (không bắt đầu)
 **Phase 29 — Frontend Integration.** Phụ thuộc: 19–26 (27–28 song song). Phạm vi: `httpServices` + `apiClient` + adapter; `VITE_API_MODE`; MSW handlers sinh từ OpenAPI; chuyển từng nhóm theo FRONTEND_API_MAPPING §4; nhóm Devices (03, 03a–03c, 19–19b) giữ mock (Phase 23 hoãn). Với Phase 27–28: màn 04/12/08/08a (trợ lý/insight: `generator.kind`, gắn disclaimer từ UI cho tới khi API có) và 05/07/07a (hiển thị trung thực theo `status`: `not_available`, `insufficient_data` + `missingData`, `withheld_low_confidence`, `consent_required`, 503; **không** chuyển điểm nguy cơ seed của mock sang backend). Tests: test frontend hiện có chạy với MSW; E2E Playwright cho luồng chính. Chấp nhận: không hồi quy giao diện trong 75 màn. Rủi ro: thay đổi hành vi 12c/21a cần UX duyệt.
+
+## 7. Bổ sung sau rà soát (xử lý ở Phase 29)
+- Image `risk-engine/` **đã build** (`puso-risk-engine:p29`) và smoke-test: `/healthz` 200, thiếu token 401, kết quả `withheld_low_confidence` + `validation_status=development`, chạy uid 10001; `APP_ENV=production` ⇒ từ chối khởi động (exit 1), token < 16 ký tự bị từ chối. Dockerfile mặc định `APP_ENV=development` (chỉ dev/staging). Khung vẫn không dùng ở production.
+- Lỗi timeout 5 s của `test:int` mặc định: chẩn đoán ở `PHASE_29_REPORT.md` §1 (`testTimeout: 30_000` trong project integration **không có hiệu lực**; nguyên nhân chậm gián đoạn chưa xác định).

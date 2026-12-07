@@ -3,7 +3,7 @@ import { useActiveMember } from '@/components/health/PersonSwitcher'
 import { AIInsightCard } from '@/components/health/HealthCards'
 import { Section } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
-import { QueryBoundary } from '@/components/ui/States'
+import { NoticeBanner, QueryBoundary } from '@/components/ui/States'
 import { StatusPill } from '@/components/ui/Status'
 import { useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
@@ -15,6 +15,8 @@ export default function RiskFactors() {
       <SubHeader title="Phân tích yếu tố nguy cơ" subtitle={`${id === 'self' ? 'Của tôi' : id === 'father' ? 'Bố' : 'Mẹ'} • Đánh giá 30 ngày`} back="/health/risk" />
       <main className="px-page-margin flex flex-col gap-section">
         <QueryBoundary q={q}>{(r) => {
+          // Không có đánh giá thật (chưa có mô hình thẩm định, thiếu dữ liệu, chưa đồng ý…): nói đúng như vậy, không dựng "giải thích AI" nào.
+          if (r.status !== undefined && r.status !== 'available') return <NoticeBanner tone="missing" icon="query_stats" title={r.levelLabel} body={r.summary} />
           const risks = r.factors.filter((f) => f.kind === 'risk'); const prot = r.factors.filter((f) => f.kind === 'protective'); const unk = r.factors.filter((f) => f.kind === 'unknown')
           return (
             <>

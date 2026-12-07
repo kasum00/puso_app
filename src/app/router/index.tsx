@@ -9,6 +9,8 @@ import { SubHeader } from '@/components/layout/AppHeader'
 import { LinkButton } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/States'
 import { db } from '@/services/mocks/db'
+import { apiMode, services } from '@/services'
+import { session } from '@/services/http/client'
 import { ScreenGate } from '@/components/access/ScreenGate'
 
 type Loader = () => Promise<{ default: ComponentType }>
@@ -30,8 +32,13 @@ function NotFound() {
   )
 }
 const publicPaths = ['/welcome', '/login', '/register', '/register/otp']
-const guard = (path: string) => () => {
+const guard = (path: string) => async () => {
   if (publicPaths.includes(path) || path.startsWith('/dev')) return null
+  if (apiMode === 'http') {
+    // The access token lives in memory only: after a reload the refresh cookie restores the session, or the user goes back to /welcome.
+    if (session.hasToken() || (await services.auth.getSession().catch(() => null))) return null
+    throw redirect('/welcome')
+  }
   if (!db().sessionUserId) throw redirect('/welcome')
   return null
 }

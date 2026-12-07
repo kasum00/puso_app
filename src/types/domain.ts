@@ -126,6 +126,11 @@ export interface RiskFactor {
 
 export interface RiskAssessment {
   memberId: MemberId
+  /** Trạng thái trung thực từ máy chủ; vắng mặt ở mock (= 'available'). `level` chỉ có nghĩa khi status = 'available'. */
+  status?: 'available' | 'not_available' | 'insufficient_data' | 'withheld_low_confidence' | 'consent_required'
+  missingData?: string[]
+  /** 0–1 */
+  completeness?: number
   level: 'low' | 'moderate' | 'elevated' | 'insufficient'
   levelLabel: string
   assessedOn: string
@@ -154,7 +159,8 @@ export interface EmergencyEvent {
   id: string
   startedAt: string
   state: 'idle' | 'countdown' | 'active' | 'cancelled' | 'completed'
-  simulated: true
+  /** true: mô phỏng (mock). false: sự kiện thật ghi ở máy chủ — vẫn KHÔNG có điều phối cấp cứu. */
+  simulated: boolean
   timeline: { time: string; text: string }[]
 }
 

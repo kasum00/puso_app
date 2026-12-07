@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint src",
+    "test:e2e:real": "playwright test -c playwright.real.config.ts",
     "test:e2e": "playwright test",
     "format": "prettier --write src",
     "icons:subset": "python scripts/fonts/subset_icons.py node_modules/material-symbols/material-symbols-outlined.woff2 src/assets/fonts/material-symbols-outlined-subset.woff2 .",
