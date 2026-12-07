@@ -68,3 +68,9 @@ Xem `PHASE_26_REPORT.md` §8: link chia sẻ không idempotent có chủ ý (đ�
 
 ## 8. Phạm vi chính xác của Phase 28 (không bắt đầu)
 **Phase 28 — Risk Integration (khung).** Phụ thuộc: 22; mô hình đã thẩm định [EXT] cho phần tính toán thật. Công việc: registry `risk_model_versions`; endpoint `GET /members/{id}/risk-assessment` trả `not_available`; hợp đồng gọi FastAPI (OpenAPI riêng); FastAPI skeleton **chỉ dev/staging** với model `development`; trigger chặn ghi kết quả từ model chưa `approved`. Tests: production không bao giờ trả `available` khi không có model approved; completeness dưới ngưỡng ⇒ `insufficient_data`. Chấp nhận: màn 07/07a hiển thị trạng thái trung thực. Rủi ro: áp lực hiển thị điểm "cho đẹp" — bị chặn bởi thiết kế (trigger + test).
+
+## 9. Bổ sung sau rà soát (xử lý ở Phase 28)
+- **Purge hội thoại:** `PURGE_AI_CONVERSATIONS_ENABLED` nay mặc định **`false`** (chờ chính sách lưu giữ được duyệt; BD-73 sửa). Hết hạn vẫn 404; `DELETE` của chủ hoạt động bình thường. Test purge gọi trực tiếp hàm nên không phụ thuộc mặc định.
+- **Disclaimer:** API trợ lý chưa gắn disclaimer vào từng tin — tích hợp ở Phase 29 (UI đang hiển thị).
+- **Giữ nguyên:** chưa kiểm chứng mô hình thật (red-team trên mô hình thật còn thiếu), từ khóa khẩn cấp tạm thời chưa clinical owner duyệt, chưa có ngân sách token theo hội thoại và giám sát lạm dụng.
+- **Timeout/treo:** các lần test chậm/treo trên máy dev (Phase 25/27) **chưa xác định nguyên nhân**; không khẳng định nguyên nhân gốc. Chỉ biết: chạy lại riêng thì qua; không tắt/bỏ qua kiểm tra nào.

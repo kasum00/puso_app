@@ -235,3 +235,13 @@ Unit 209, integration 488 (27 suite), frontend 142/142, lint/tsc/build/prisma va
 
 ### Chưa làm / giới hạn
 Nhà cung cấp LLM thật + đánh giá pháp lý (L2/L3); từ khóa khẩn cấp và ngưỡng insight chưa được clinical owner duyệt; deny-list đầu ra là nỗ lực tốt nhất; `risk-assessment` thuộc Phase 28; mọi chặn production cũ giữ nguyên.
+
+## Phase 28 — Tích hợp nguy cơ (khung) — 🟡 Xong cục bộ có giới hạn, **chưa sẵn sàng production**
+
+Chi tiết, truy vết, kết quả gate, giới hạn, phạm vi Phase 29: [`PHASE_28_REPORT.md`](PHASE_28_REPORT.md). Quyết định: BD-75…BD-78.
+
+### Đã làm
+2 operation (tổng 127); migration `20261212000000_risk_integration` (thứ 15; 2 bảng; không seed); registry model + trigger chặn kết quả từ model chưa duyệt; `GET /members/{id}/risk-assessment` (+ `/history`) mặc định `not_available`; cổng `RiskEngine`/client FastAPI; hợp đồng `risk-engine.openapi.yaml` + khung `risk-engine/`; purge hội thoại AI tắt mặc định.
+
+### Chưa làm
+Mô hình nguy cơ đã thẩm định (EXT); quy trình clinical owner; nối frontend (Phase 29); mọi chặn production cũ.

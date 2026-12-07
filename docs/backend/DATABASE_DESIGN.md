@@ -1114,3 +1114,6 @@ Migration chỉ-tiến, 7 bảng, **không seed** (không danh mục thuốc, kh
 
 ## Phase 27 — hội thoại AI và insight template (migration `20261211000000`, 3 bảng, không seed)
 `ai_conversations` (chủ, subject, `expires_at` ≤ 90 ngày CHECK), `ai_messages` (`safety_flag`, `sources[]`, `generator_kind` — CHECK: tin trợ lý bắt buộc có nguồn sinh), `insight_templates` (`code,version` duy nhất; `approved/retired` cần `clinical_owner`+`approved_at`; trigger `insight_template_guard`). `puso_app`: SELECT/INSERT/DELETE hội thoại và tin nhắn (xóa thật), chỉ SELECT template.
+
+## Phase 28 — registry model và kết quả nguy cơ (migration `20261212000000`, 2 bảng, không seed)
+`risk_model_versions` (thêm `input_spec jsonb`, `source`, `created_at`; CHECK duyệt đủ trường; trigger chuyển trạng thái một chiều + bất biến sau duyệt) và `risk_assessments` (append-only; trigger `risk_assessment_guard` chỉ nhận model `approved` và completeness ≥ `min_data_completeness`). Role ứng dụng: registry chỉ SELECT; kết quả SELECT/INSERT. Giữ suốt đời tài khoản (Loại A); CASCADE theo user.

@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Unreleased — Phase 28: Risk Integration (khung; triển khai cục bộ có giới hạn, chưa sẵn sàng production)
+
+### Thêm
+- 2 operation `x-implemented` (tổng 127): `GET /members/{id}/risk-assessment` (+ `/history`); mặc định `not_available`, không có mô hình/ngưỡng/điểm nào.
+- Migration `20261212000000_risk_integration`: `risk_model_versions`, `risk_assessments` (append-only, trigger chỉ nhận model `approved`); cổng `RiskEngine`, client FastAPI; `docs/backend/risk-engine.openapi.yaml`; khung `risk-engine/` (dev/staging).
+- Mã lỗi 503 `RISK_ENGINE_UNAVAILABLE`; biến `RISK_ENGINE_*`.
+
+### Đổi
+- `PURGE_AI_CONVERSATIONS_ENABLED` mặc định `false` (BD-73, carry-over Phase 27).
+
 ## Unreleased — Phase 27: AI Assistant & Insights (triển khai cục bộ có giới hạn, chưa sẵn sàng production)
 
 ### Thêm

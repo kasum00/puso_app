@@ -464,9 +464,26 @@ Chủ dự án đã duyệt 10 điểm dưới đây; Phase 25 **đối chiếu 
 - Giới hạn 30 tin/giờ/người (`RATE_LIMITED`), 200 tin/hội thoại (`LIMIT_REACHED`), timeout `LLM_TIMEOUT_MS` (20 s) ⇒ `AI_UNAVAILABLE`. Audit ghi *đã trả lời* + cờ an toàn, **không** ghi nội dung.
 
 ## BD-73 — Lưu trữ hội thoại 90 ngày (Phase 27)
-- `expires_at` ≤ 90 ngày (CHECK). Hết hạn ⇒ 404 ngay (kể cả khi job chưa chạy); job `purge-ai-conversations` (bật mặc định, `PURGE_AI_CONVERSATIONS_ENABLED`) xóa thật cùng tin nhắn. Chủ xóa được bất cứ lúc nào (`DELETE`, xóa thật). Không dùng để huấn luyện. Rút consent **không** xóa lịch sử cũ (chỉ chặn tin mới) — chủ vẫn đọc/xóa được của mình.
+- `expires_at` ≤ 90 ngày (CHECK). Hết hạn ⇒ 404 ngay (kể cả khi job chưa chạy); job `purge-ai-conversations` **tắt mặc định** (`PURGE_AI_CONVERSATIONS_ENABLED=false` từ Phase 28, tới khi chính sách lưu giữ được duyệt — cùng nguyên tắc #8 ở trên; bật thì xóa thật cùng tin nhắn). Chủ xóa được bất cứ lúc nào (`DELETE`, xóa thật). Không dùng để huấn luyện. Rút consent **không** xóa lịch sử cũ (chỉ chặn tin mới) — chủ vẫn đọc/xóa được của mình.
 
 ## BD-74 — Insight: template có version, chỉ dùng ngưỡng đã duyệt (Phase 27)
 - `insight_templates` (khởi đầu **rỗng**): `approved/retired` bắt buộc `clinical_owner`+`approved_at`, nội dung bất biến (trigger), chỉ `approved→retired`. Quy tắc = trung bình cửa sổ N ngày cao hơn **baseline cá nhân** (Phase 22) ít nhất `deltaThreshold` — tham số do clinical owner duyệt, **không có mặc định trong mã**.
 - Không có template duyệt ⇒ `not_available`; thiếu ngày dữ liệu hoặc baseline ⇒ `insufficient_data`; chưa đạt ngưỡng ⇒ `not_available`; chưa consent ⇒ `consent_required`. Văn bản chỉ là template đã duyệt điền số của người đó; không mô hình viết, không chẩn đoán/xác suất. `generator={kind:template,version:code@n}`, `basedOn[]` nêu dữ liệu đã dùng. Fixture chỉ hiện khi `CATALOG_FIXTURE_MODE`.
 - `GET /members/{id}/risk-assessment` **không** thuộc Phase 27 (Phase 28).
+
+## BD-75 — Risk registry và kết quả chỉ từ model đã duyệt (Phase 28)
+- `risk_model_versions` (khởi đầu **rỗng**, không seed): `(code, version)` duy nhất; `approved/suspended/retired` bắt buộc `clinical_owner`, `model_card_ref`, `min_data_completeness` (>0), `input_spec`, `approved_at` (CHECK). Trigger: chuyển trạng thái một chiều (development→clinical_validation→approved→suspended↔approved/retired; retired cuối), nội dung đã duyệt **bất biến** (muốn đổi = version mới), chỉ xóa được bản chưa từng qua development. `source` ∈ puso_entered | synthetic_fixture (fixture chỉ thấy khi `CATALOG_FIXTURE_MODE`, cấm ở staging/production). Role ứng dụng chỉ SELECT: duyệt model là quy trình lâm sàng ngoài API.
+- `risk_assessments`: **append-only** (trigger chặn UPDATE/DELETE; role ứng dụng chỉ SELECT/INSERT); trigger `risk_assessment_guard` từ chối dòng nếu model không `approved`, hoặc `data_completeness` < `min_data_completeness` của model với kết quả `computed/withheld_low_confidence`. Không có xác suất số ở bất kỳ đâu. `input_spec` ({windowDays, features[]}) là bổ sung so với DATABASE_DESIGN gốc: không có nó thì không xác định được "đủ dữ liệu" mà không bịa ngưỡng.
+
+## BD-76 — Trạng thái nguy cơ trung thực, mặc định `not_available` (Phase 28)
+- Thứ tự: kiểm quyền (người lạ 404; thiếu `insights`/`vitals` 403; đọc của người khác ghi audit) → consent `ai_analysis` (thiếu/rút ⇒ `consent_required`, lịch sử rỗng) → có model approved? không ⇒ `not_available` → có engine? không ⇒ `not_available` → completeness theo **`min_data_completeness` của model** (làm tròn xuống; ngày thiếu không nội suy) dưới ngưỡng ⇒ `insufficient_data` + `missingData` (không gọi engine) → gọi engine → kết quả hợp lệ được lưu (idempotent theo subject+feature_hash+model) → `available`/`withheld_low_confidence`.
+- Consent được kiểm lại **sau** khi engine trả lời, trước khi lưu/trả. Engine lỗi/timeout/sai hợp đồng ⇒ **503 `RISK_ENGINE_UNAVAILABLE`** (+ `Retry-After`), không lưu gì, không lộ chi tiết nội bộ; UI màn 07/07a hiển thị như "chưa khả dụng". Mô hình đột quỵ mức cao **không** tự gửi thông báo khẩn cấp (quy trình clinical owner chưa có).
+
+## BD-77 — Hợp đồng FastAPI và cô lập dev (Phase 28)
+- `docs/backend/risk-engine.openapi.yaml` (`POST /v1/assess`): chỉ đặc trưng có cấu trúc (trung bình theo ngày), không văn bản tự do, không id/tên/SĐT; service token; timeout 5 s; `Idempotency-Key` = hash đặc trưng. `RISK_ENGINE_PROVIDER` `none` (mặc định) | `fastapi`; URL phải ở mạng riêng trừ khi `AI_EXTERNAL_TRANSMISSION_APPROVED`; không theo redirect.
+- Phản hồi **không được tin**: phải đúng schema (không trường thừa/không số), đúng model+version, `validation_status=approved`, và `environment` hợp lệ: `development` chỉ chấp nhận cho model `synthetic_fixture` ngoài staging/production; `staging` bị từ chối ở production. Khung `risk-engine/` luôn trả `withheld_low_confidence` với `validation_status=development` (backend không bao giờ chấp nhận là kết quả duyệt) và từ chối chạy ở production.
+
+## BD-78 — Carry-over Phase 27 xử lý ở Phase 28
+- `PURGE_AI_CONVERSATIONS_ENABLED` mặc định `false` (BD-73 sửa). Hết hạn vẫn đọc là 404; chủ xóa được bất cứ lúc nào.
+- Disclaimer "không thay thế tư vấn y tế" của trợ lý do UI hiển thị; gắn từ API vào từng tin là việc của Phase 29 (rủi ro/insight đã trả `disclaimer` trong body).
+- Giữ nguyên giới hạn: chưa kiểm chứng mô hình thật, từ khóa khẩn cấp tạm thời chưa duyệt, chưa có ngân sách token/giám sát lạm dụng. Timeout: nguyên nhân các lần chậm/treo của máy dev (Phase 25/27) **chưa được xác định** — không khẳng định nguyên nhân gốc.

@@ -58,5 +58,7 @@ export const RESOURCES = {
   // Phase 27. Using somebody's data as assistant context needs `insights` (+ `vitals` for the data itself); the subject's `ai_analysis` consent is checked on top.
   ai_assistant: { scope: 'insights', category: 'ai_context', granteeWrite: false },
   insight: { scope: 'insights', category: 'insight', granteeWrite: false },
+  // Phase 28. Risk assessments need `insights` (+ `vitals` for the data behind them); the subject's `ai_analysis` consent is checked on top.
+  risk_assessment: { scope: 'insights', category: 'risk_assessment', granteeWrite: false },
 } as const satisfies Record<string, { scope: Scope; category: string; granteeWrite: boolean }>
 export type ResourceType = keyof typeof RESOURCES

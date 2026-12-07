@@ -556,3 +556,9 @@ Mỗi bước: bật `httpServices` cho nhóm đó, chạy lại bộ test hiệ
 | `POST /ai/conversations` | 08 | 201, hoặc **503 `AI_UNAVAILABLE`** (mặc định hiện nay — UI đã có trạng thái "AI tạm thời không khả dụng"), 403 `CONSENT_REQUIRED` |
 | `GET/POST /ai/conversations/{id}/messages`, `DELETE …` | 08, 08a | `safety.flag`: `none`/`refused`/`emergency_redirect`/`redacted`; `generator.kind` cho biết có phải AI hay văn bản cố định |
 - Mock hiện cho điểm nguy cơ ở 07/07a và câu trả lời giả ở 08: **không** được chuyển vào backend. Danh sách tin nhắn trả mới nhất trước (UI đảo thứ tự khi hiển thị).
+
+## Phase 28 — Nguy cơ (màn 05, 07, 07a)
+| Màn | API | Ghi chú nối (Phase 29) |
+|---|---|---|
+| 05, 07 | `GET /members/{id}/risk-assessment` | hiển thị theo `status`: `not_available`/`insufficient_data` (+`missingData`)/`withheld_low_confidence`/`consent_required` là trạng thái trung thực, **không** hiển thị điểm/xác suất; `available` chỉ có `category` chữ; 503 ⇒ như "chưa khả dụng"; luôn hiển thị `disclaimer` |
+| 07a | `GET /members/{id}/risk-assessment/history` | danh sách rỗng là bình thường; mock có điểm số seed **không** được chuyển sang backend |

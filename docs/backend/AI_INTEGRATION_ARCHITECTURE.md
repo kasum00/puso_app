@@ -103,3 +103,6 @@ Template có version + điều kiện kích hoạt kỹ thuật (vd. "huyết á
 
 ## 9. Trạng thái triển khai (Phase 27, cục bộ)
 Đã có: cổng `LlmGateway` (mặc định `none` ⇒ `503 AI_UNAVAILABLE`), ngữ cảnh lọc quyền + consent `ai_analysis` kiểm lại mỗi tin, guardrail vào/ra, hội thoại 90 ngày, insight template (`not_available` khi chưa có ngưỡng duyệt), bộ red-team. **Chưa có:** nhà cung cấp LLM thật (L2/L3), từ khóa khẩn cấp và ngưỡng insight được duyệt, `risk-assessment` (Phase 28). Chi tiết: BD-70…BD-74, `PHASE_27_REPORT.md`.
+
+## 10. Trạng thái triển khai (Phase 28, cục bộ)
+Đã có: registry `risk_model_versions` (rỗng), `risk_assessments` append-only, trigger chỉ nhận model `approved`, `RiskEngine` port (mặc định `none` ⇒ `not_available`), client FastAPI (5 s, kiểm schema/model/môi trường), hợp đồng `risk-engine.openapi.yaml`, khung `risk-engine/` dev/staging. **Không có model nào**: mọi kết quả thật là `not_available`. Bổ sung so với thiết kế: cột `input_spec`; 503 `RISK_ENGINE_UNAVAILABLE`; `min_data_completeness` lấy từ model (không hardcode). Chi tiết: BD-75…BD-78, `PHASE_28_REPORT.md`.

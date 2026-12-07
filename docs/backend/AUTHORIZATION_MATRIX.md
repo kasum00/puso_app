@@ -283,3 +283,8 @@ Tài nguyên mới trong `RESOURCES` (đều `granteeWrite:false`, BD-46): `aler
 |---|---|---|
 | `ai_assistant` (dùng dữ liệu làm ngữ cảnh) | chủ; người khác cần scope `insights` **và** `vitals`, cộng consent `ai_analysis` của subject (kiểm lại mỗi tin) | hội thoại thuộc người tạo; không ai khác đọc/xóa |
 | `insight` | chủ; scope `insights` (+ `vitals`) | không có (template duyệt ngoài API) |
+
+## Phase 28 — tài nguyên mới
+| Tài nguyên | Scope | Ghi | Ghi chú |
+|---|---|---|---|
+| `risk_assessment` | `insights` (+ `vitals_latest` cho dữ liệu nền) | không (chỉ hệ thống ghi qua dịch vụ) | consent `ai_analysis` của chủ thể; đọc của người khác ghi audit `data.risk_assessment.read`; người lạ 404, thiếu scope 403 |

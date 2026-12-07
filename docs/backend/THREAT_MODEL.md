@@ -162,3 +162,12 @@
 ## Phase 27 — AI
 - **Đã xử lý (kiểm chứng bằng bộ điều hợp xác định/thù địch):** nhồi lệnh qua tin nhắn; hỏi dữ liệu người khác; mô hình rò id/SĐT/email; đầu ra xác suất/chẩn đoán/liều/ngừng thuốc; rút consent hoặc thu hồi quyền giữa chừng; nhà cung cấp lỗi/timeout; hội thoại hết hạn.
 - **Còn lại / không kiểm chứng:** hành vi của **mô hình thật** (deny-list là nỗ lực tốt nhất; diễn đạt vòng như "huyết áp có thể cao nguy hiểm" không bị bắt); từ khóa khẩn cấp chưa được duyệt (có thể thiếu/thừa); rò thông tin qua chính văn bản hợp lệ của dữ liệu người dùng; chi phí/lạm dụng ngoài 30 tin/giờ; truyền dữ liệu cho nhà cung cấp ngoài (cần L2/L3, chưa có).
+
+## Phase 28 — nguy cơ
+| Mối đe dọa | Biện pháp | Còn lại |
+|---|---|---|
+| Hiển thị điểm "cho đẹp" khi chưa có model | trigger DB + mặc định `not_available` + schema không có số; test | cần review khi thêm model |
+| Kết quả dev/fixture bị coi là đã duyệt | `source`, `validation_status`, kiểm `environment`; env cấm fixture ở staging/production | — |
+| Engine bị giả mạo/trả sai | token, mạng riêng, kiểm schema + model + môi trường | mTLS ở production (Phase 31) |
+| Rò dữ liệu sức khỏe tới dịch vụ ngoài | chỉ URL mạng riêng trừ khi pháp lý duyệt | — |
+| Rút consent trong lúc tính | kiểm lại trước khi lưu/trả | — |

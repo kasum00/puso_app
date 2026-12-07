@@ -150,8 +150,9 @@ model User {
   programEnrollments      ProgramEnrollment[]       @relation("EnrollSubject")
   programEnrollmentsMade  ProgramEnrollment[]       @relation("EnrollBy")
   healthGoals             HealthGoal[]
-  aiConversationsOwned AiConversation[] @relation("AiOwner")
-  aiConversationsAbout AiConversation[] @relation("AiSubject")
+  aiConversationsOwned    AiConversation[]          @relation("AiOwner")
+  aiConversationsAbout    AiConversation[]          @relation("AiSubject")
+  riskAssessments         RiskAssessment[]
   emergencyContactOf      EmergencyContact[]        @relation("EmContactLinked")
 
   @@map("users")
@@ -1191,4 +1192,42 @@ model InsightTemplate {
 
   @@unique([code, version], map: "insight_templates_uq")
   @@map("insight_templates")
+}
+
+model RiskModelVersion {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                String
+  version             String
+  kind                String
+  validationStatus    String           @default("development") @map("validation_status")
+  clinicalOwner       String?          @map("clinical_owner")
+  modelCardRef        String?          @map("model_card_ref")
+  minDataCompleteness Decimal?         @map("min_data_completeness") @db.Decimal(3, 2)
+  inputSpec           Json?            @map("input_spec")
+  approvedAt          DateTime?        @map("approved_at") @db.Timestamptz(6)
+  source              String
+  createdAt           DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  assessments         RiskAssessment[]
+
+  @@unique([code, version], map: "risk_model_versions_uq")
+  @@map("risk_model_versions")
+}
+
+model RiskAssessment {
+  id               String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectUserId    String                   @map("subject_user_id") @db.Uuid
+  modelVersionId   String                   @map("model_version_id") @db.Uuid
+  status           String
+  category         String?
+  dataCompleteness Decimal                  @map("data_completeness") @db.Decimal(3, 2)
+  confidence       String?
+  factors          Json                     @default("[]")
+  inputWindow      Unsupported("tstzrange") @map("input_window")
+  inputRefs        Json                     @map("input_refs")
+  computedAt       DateTime                 @default(dbgenerated("clock_timestamp()")) @map("computed_at") @db.Timestamptz(6)
+  subject          User                     @relation(fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "risk_assessments_subject_fk")
+  modelVersion     RiskModelVersion         @relation(fields: [modelVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "risk_assessments_model_fk")
+
+  @@index([subjectUserId, computedAt(sort: Desc)], map: "risk_assessments_subject_idx")
+  @@map("risk_assessments")
 }

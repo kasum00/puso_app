@@ -366,3 +366,6 @@ Mỗi mục: **Trách nhiệm • Entities • Dependencies • Public interface
 
 ## Phase 27 — module `ai`
 `AiService` (hội thoại/tin nhắn), `InsightsService`, `ContextBuilder` (qua `ReadsService` của `health-data`), `guardrails` (hàm thuần), `llm.gateway` (cổng + `NoLlmGateway` + bộ điều hợp xác định). Chọn bộ điều hợp **một chỗ** (`AiModule`, theo `LLM_PROVIDER`). Job `purge-ai-conversations` ở worker bảo trì.
+
+## Phase 28 — module `risk`
+`RiskService` (quyền → consent → model approved → completeness → engine → lưu), `RiskController`, `RISK_ENGINE` (chọn ở một chỗ trong `RiskModule`: `NoRiskEngine` mặc định | `FastApiRiskEngine`). Phụ thuộc: access, consent, health-data (index). Không import module khác ngoài index.

@@ -247,9 +247,9 @@ describe('provider unavailability, limits, idempotency, retention', () => {
   it('the audit trail records that an answer happened, never its text', async () => {
     const u = await ai(await signUp())
     const c = await open(u)
-    await say(u, c.id, 'bí mật riêng tư số 12345').expect(201)
+    await say(u, c.id, 'bí mật riêng tư số zq9xk4mw').expect(201)
     expect(await count(`SELECT count(*) AS n FROM audit_logs WHERE resource_id = $1 AND action = 'ai.message.answered'`, c.id)).toBe(1)
-    expect(await count(`SELECT count(*) AS n FROM audit_logs WHERE details::text LIKE '%bí mật%' OR details::text LIKE '%12345%'`)).toBe(0)
+    expect(await count(`SELECT count(*) AS n FROM audit_logs WHERE details::text LIKE '%bí mật%' OR details::text LIKE '%zq9xk4mw%'`)).toBe(0)
   })
 })
 

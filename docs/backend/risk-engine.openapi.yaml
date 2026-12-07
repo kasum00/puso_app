@@ -1,0 +1,117 @@
+openapi: 3.1.0
+info:
+  title: PUSO Risk Engine (FastAPI) — contract
+  version: 0.1.0
+  description: |
+    Hợp đồng nội bộ giữa backend NestJS và risk engine (AI_INTEGRATION_ARCHITECTURE §3). KHÔNG phải API công khai: chỉ trong mạng riêng,
+    xác thực bằng service token (hoặc mTLS ở production). Chỉ nhận **đặc trưng có cấu trúc** (trung bình theo ngày), không văn bản tự do,
+    không tên/SĐT/id người dùng. Không có xác suất số: `category` ∈ low|moderate|elevated.
+
+    Backend chỉ hỏi về model version đã `approved` trong registry `risk_model_versions`, timeout 5 s, idempotent theo `Idempotency-Key` = `featureHash`,
+    và **không tin** phản hồi: kiểm tra schema, đúng model, đúng môi trường. Hiện **chưa có model đã thẩm định nào**; bộ khung dev/staging
+    (`risk-engine/`) luôn trả `withheld_low_confidence` với model `development`.
+servers:
+  - url: http://risk-engine:8000
+    description: mạng riêng (compose/k8s)
+security:
+  - serviceToken: []
+paths:
+  /v1/assess:
+    post:
+      operationId: assess
+      summary: Đánh giá nguy cơ từ đặc trưng có cấu trúc
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 128 }
+          description: featureHash (sha256 của model + đặc trưng); không định danh người.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssessRequest' }
+      responses:
+        '200':
+          description: Kết quả (hoặc trạng thái trung thực)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssessResponse' }
+        '401': { description: Thiếu/sai service token }
+        '422': { description: Yêu cầu sai hợp đồng }
+  /healthz:
+    get:
+      operationId: health
+      security: []
+      responses:
+        '200': { description: OK }
+components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+  schemas:
+    AssessRequest:
+      type: object
+      additionalProperties: false
+      required: [model, windowDays, featureHash, features]
+      properties:
+        model:
+          type: object
+          additionalProperties: false
+          required: [code, version]
+          properties:
+            code: { type: string }
+            version: { type: string }
+        windowDays: { type: integer, minimum: 1, maximum: 90 }
+        featureHash: { type: string }
+        features:
+          type: object
+          description: metric → các ngày hợp lệ (không nội suy khoảng trống)
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+              required: [date, mean]
+              properties:
+                date: { type: string, format: date }
+                mean: { type: number }
+    AssessResponse:
+      type: object
+      additionalProperties: false
+      required: [model, environment, status, category, confidence, factors]
+      properties:
+        model:
+          type: object
+          additionalProperties: false
+          required: [code, version, validation_status]
+          properties:
+            code: { type: string }
+            version: { type: string }
+            validation_status: { type: string, description: Backend chỉ chấp nhận `approved`. }
+        environment:
+          type: string
+          enum: [development, staging, production]
+          description: Backend từ chối `development` ngoài fixture dev và `staging` ở production.
+        status: { type: string, enum: [computed, insufficient_data, withheld_low_confidence] }
+        category:
+          type: [string, 'null']
+          enum: [low, moderate, elevated, null]
+          description: Chỉ khác null khi status=computed. Không có xác suất số.
+        confidence: { type: [string, 'null'], enum: [low, medium, high, null] }
+        factors:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [code, label, kind]
+            properties:
+              code: { type: string }
+              label: { type: string }
+              kind: { type: string, enum: [risk, protective, unknown] }
+              evidenceRef: { type: string }
+        missing:
+          type: array
+          items: { type: string }

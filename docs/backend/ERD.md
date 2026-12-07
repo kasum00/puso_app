@@ -990,3 +990,6 @@ Không có quan hệ hồ sơ↔thuốc, thuốc↔thiết bị hay thuốc↔da
 
 ## Phase 27
 `users` 1—N `ai_conversations` (chủ) và 1—N (subject) ; `ai_conversations` 1—N `ai_messages` (cascade). `insight_templates` độc lập (tham chiếu).
+
+## Phase 28
+`users 1—N risk_assessments N—1 risk_model_versions` (FK model không cascade: model đã tạo kết quả không xóa được).

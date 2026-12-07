@@ -164,6 +164,7 @@ MVP dùng polling có điều kiện (SOS đang hoạt động 5 s; chuông thô
 | `LIMIT_REACHED` | 409 | Vượt giới hạn số lượng (vd. thành viên) |
 | `RATE_LIMITED` | 429 | Vượt giới hạn tần suất; header `Retry-After` |
 | `AI_UNAVAILABLE` | 503 | LLM/AI service không khả dụng |
+| `RISK_ENGINE_UNAVAILABLE` | 503 | Risk engine quá hạn/không phản hồi/trả sai hợp đồng (Phase 28) |
 | `STORAGE_UNAVAILABLE` | 503 | Kho tệp (S3-compatible) không khả dụng hoặc chưa cấu hình (Phase 25) |
 | `INTERNAL` | 500 | Lỗi không mong đợi; có `requestId` |
 
@@ -454,3 +455,8 @@ Trạng thái giao diện: *đang tải/trống/thiếu/cũ/bị từ chối/val
 
 ## Phase 27 — AI
 5 operation (tổng 125). `POST /ai/conversations` → 503 `AI_UNAVAILABLE` khi không có nhà cung cấp; tin nhắn dùng `Idempotency-Key`, 429 `RATE_LIMITED` (30/giờ), 409 `LIMIT_REACHED` (200 tin/hội thoại); `AiMessage` có thêm `generator {kind: static_safety|llm|test_adapter, version}` để UI không nhầm văn bản cố định với AI. Danh sách tin nhắn: mới nhất trước, phân trang con trỏ.
+
+## Phase 28 — Nguy cơ
+- `GET /members/{memberId}/risk-assessment`: 200 `RiskAssessment` (`available` | `not_available` | `insufficient_data` | `withheld_low_confidence` | `consent_required`; không có xác suất số; luôn có `disclaimer`); 401/403/404; **503 `RISK_ENGINE_UNAVAILABLE`** (+ `Retry-After`) khi engine quá hạn/không phản hồi/sai hợp đồng.
+- `GET /members/{memberId}/risk-assessment/history`: 200 `{items}` (tối đa 50, mới nhất trước; rỗng khi thiếu consent); 401/403/404.
+- Hợp đồng nội bộ tới FastAPI: `risk-engine.openapi.yaml` (không phải API công khai).

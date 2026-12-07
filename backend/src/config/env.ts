@@ -27,6 +27,12 @@ const SigningKeysSchema = z
  * Environment configuration, validated once at startup.
  * Missing or malformed variables stop the process (SECURITY_ARCHITECTURE §4).
  */
+/** Loopback, RFC1918, single-label (compose/k8s service) and *.internal/*.local hosts: the private network the risk engine must live in. */
+export function isPrivateHost(h: string): boolean {
+  const host = h.replace(/^[|]$/g, '').toLowerCase()
+  return host === 'localhost' || host === '::1' || /^127./.test(host) || /^10./.test(host) || /^192.168./.test(host) || /^172.(1[6-9]|2d|3[01])./.test(host) || !host.includes('.') || /.(internal|local|localhost)$/.test(host)
+}
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
@@ -105,9 +111,20 @@ const EnvSchema = z.object({
   LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(20_000),
   // Personal health data may leave the process only after the legal assessment (L2/L3) is done and this is switched on deliberately. No external adapter exists yet.
   AI_EXTERNAL_TRANSMISSION_APPROVED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
-  // 90-day retention of assistant conversations (AI_INTEGRATION_ARCHITECTURE §5); expired conversations are unreadable regardless of this job.
-  PURGE_AI_CONVERSATIONS_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+  // Automatic purge of expired assistant conversations is OFF until a retention policy is approved (BD-73). Expired conversations are unreadable (404) regardless of this job; the owner's DELETE always works.
+  PURGE_AI_CONVERSATIONS_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // Phase 28. `none` (default) = no risk engine: the risk assessment is `not_available`. `fastapi` = the private FastAPI risk service (RISK_ENGINE_URL); it is only ever asked about an APPROVED model version.
+  RISK_ENGINE_PROVIDER: z.enum(['none', 'fastapi']).default('none'),
+  RISK_ENGINE_URL: z.string().url().optional(),
+  RISK_ENGINE_TOKEN: z.string().min(16).optional(),
+  RISK_ENGINE_TIMEOUT_MS: z.coerce.number().int().min(500).max(5_000).default(5_000),
 }).superRefine((env, ctx) => {
+  if (env.RISK_ENGINE_PROVIDER === 'fastapi') {
+    if (!env.RISK_ENGINE_URL || !env.RISK_ENGINE_TOKEN) ctx.addIssue({ code: 'custom', path: ['RISK_ENGINE_URL'], message: 'RISK_ENGINE_PROVIDER=fastapi requires RISK_ENGINE_URL and RISK_ENGINE_TOKEN' })
+    else if (!isPrivateHost(new URL(env.RISK_ENGINE_URL).hostname) && !env.AI_EXTERNAL_TRANSMISSION_APPROVED) {
+      ctx.addIssue({ code: 'custom', path: ['RISK_ENGINE_URL'], message: 'health features may only go to a private-network host unless AI_EXTERNAL_TRANSMISSION_APPROVED (legal assessment L2/L3)' })
+    }
+  }
   if (env.S3_ENDPOINT && (!env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY)) {
     ctx.addIssue({ code: 'custom', path: ['S3_ACCESS_KEY_ID'], message: 'S3_ENDPOINT requires S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY' })
   }

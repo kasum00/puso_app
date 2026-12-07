@@ -6878,7 +6878,10 @@ paths:
         **Screens:** 05, 07, 07a
 
 
-        **Audited:** đọc dữ liệu của subject khác ghi `audit_logs`.'
+        **Audited:** đọc dữ liệu của subject khác ghi `audit_logs`.
+
+
+        **Phase 28:** mặc định `not_available` (chưa có model được duyệt, hoặc chưa cấu hình risk engine). `insufficient_data` khi độ đầy đủ dưới `min_data_completeness` của model. 503 `RISK_ENGINE_UNAVAILABLE` khi engine quá hạn/không phản hồi/trả sai hợp đồng. Không có xác suất số.'
       parameters:
       - name: memberId
         in: path
@@ -6912,6 +6915,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '503':
+          description: RISK_ENGINE_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-implemented: true
   /members/{memberId}/risk-assessment/history:
     get:
       tags:
@@ -6952,6 +6962,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-implemented: true
   /healthz:
     servers:
     - url: http://localhost:3000

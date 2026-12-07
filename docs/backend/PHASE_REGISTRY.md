@@ -116,7 +116,10 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 - **Không kiểm chứng:** không có mô hình thật nào được gọi hay đánh giá; red-team chạy trên guardrail và bộ điều hợp xác định.
 - **Chưa làm:** nhà cung cấp LLM thật; danh sách từ khóa khẩn cấp và ngưỡng insight được clinical owner duyệt; `risk-assessment` (Phase 28); mọi chặn production cũ.
 
-### Phase 28 — Risk Integration (khung)
+### Phase 28 — Risk Integration (khung) — 🟡 xong cục bộ có giới hạn, **chưa sẵn sàng production**
+- **Đã làm (cục bộ):** 2 operation `x-implemented` mới (tổng 127): `risk-assessment`, `risk-assessment/history`; migration `20261212000000_risk_integration` (thứ 15; 2 bảng, **không seed**, trigger chặn kết quả từ model chưa `approved`); cổng `RiskEngine` + `NoRiskEngine` (mặc định ⇒ `not_available`) + client FastAPI (timeout 5 s, kiểm hợp đồng); `docs/backend/risk-engine.openapi.yaml` + khung `risk-engine/` (dev/staging, không model); carry-over Phase 27: purge hội thoại tắt mặc định; BD-75…BD-78. Báo cáo: `PHASE_28_REPORT.md`.
+- **Không kiểm chứng/không có:** **không có mô hình nguy cơ nào** (không huấn luyện, không tích hợp); engine trong test là stub cục bộ; không ngưỡng/điểm/xác suất nào được tạo.
+- **Chưa làm:** mô hình đã thẩm định + clinical owner duyệt (`min_data_completeness`, `input_spec`, quy trình cảnh báo mức cao); mọi chặn production cũ.
 - **Chặn (phần tính toán):** mô hình đã thẩm định; khung trả `not_available`.
 
 ### Phase 29 — Frontend Integration

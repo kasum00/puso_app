@@ -148,6 +148,7 @@
 - **Tiêu chí chấp nhận:** 07/07a hiển thị trạng thái trung thực.
 - **Rủi ro:** áp lực hiển thị điểm "cho đẹp" → bị chặn bởi thiết kế (trigger + test).
 - **DoD:** DoD chung.
+- **Kết quả (Phase 28, cục bộ có giới hạn):** `PHASE_28_REPORT.md`; BD-75…BD-78; 2 operation (tổng 127; thêm `risk-assessment/history`, có trong hợp đồng gốc); migration `20261212000000_risk_integration`. Khác kế hoạch: thêm cột `input_spec` vào registry (cần để tính "đủ dữ liệu" mà không bịa ngưỡng); 503 `RISK_ENGINE_UNAVAILABLE` cho engine lỗi/timeout/sai hợp đồng; không có model nào, nên mọi kết quả thật là `not_available`.
 
 ## Phase 29 — Frontend Integration
 - **Phạm vi:** `httpServices` + `apiClient` + adapter trong frontend; thứ tự FRONTEND_API_MAPPING §4; thay đổi hành vi C1–C14.

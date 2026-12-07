@@ -183,4 +183,7 @@ flowchart TB
 - CI (`backend-ci.yml`) nay khởi chạy MinIO và ClamAV (cùng digest với `docker-compose.yml`) trước `npm run test:int` để các suite tệp chạy trên dịch vụ thật. **Workflow này CHƯA được chạy trên runner GitHub** (repo chưa push) — chưa có bằng chứng CI xanh.
 
 ## Phase 27 — cấu hình AI
-`LLM_PROVIDER` (`none` mặc định; `test_deterministic` bị từ chối ở staging/production), `LLM_TIMEOUT_MS` (20000), `AI_EXTERNAL_TRANSMISSION_APPROVED` (false), `PURGE_AI_CONVERSATIONS_ENABLED` (true). Không cần khóa API hay dịch vụ trả phí.
+`LLM_PROVIDER` (`none` mặc định; `test_deterministic` bị từ chối ở staging/production), `LLM_TIMEOUT_MS` (20000), `AI_EXTERNAL_TRANSMISSION_APPROVED` (false), `PURGE_AI_CONVERSATIONS_ENABLED` (**false** — tắt tới khi chính sách lưu giữ được duyệt). Không cần khóa API hay dịch vụ trả phí.
+
+## Phase 28 — cấu hình risk engine
+`RISK_ENGINE_PROVIDER` (`none` mặc định ⇒ `not_available`; `fastapi`), `RISK_ENGINE_URL` (mạng riêng), `RISK_ENGINE_TOKEN` (≥ 16 ký tự, secret), `RISK_ENGINE_TIMEOUT_MS` (5000). Khung `risk-engine/` (Dockerfile) chỉ cho dev/staging; chưa có model nên **không triển khai ở production**. Không cần dịch vụ trả phí.

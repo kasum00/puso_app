@@ -232,3 +232,6 @@ PDP tập trung, mặc định từ chối, PostgreSQL là nguồn sự thật, 
 
 ## Phase 27 — trợ lý AI
 Ngữ cảnh tối thiểu + kiểm lại quyền/consent trước và sau khi gọi mô hình; tin người dùng luôn là lượt riêng (chống nhồi lệnh vào system prompt/ngữ cảnh); đầu ra qua deny-list + che định danh; không function calling; audit không chứa nội dung; dữ liệu cá nhân không rời tiến trình nếu bộ điều hợp không cục bộ và chưa bật `AI_EXTERNAL_TRANSMISSION_APPROVED`. Bộ điều hợp xác định bị env từ chối ở staging/production.
+
+## Phase 28 — risk engine
+Engine ở mạng riêng (URL kiểm `isPrivateHost` trừ khi `AI_EXTERNAL_TRANSMISSION_APPROVED`), service token Bearer, không theo redirect, timeout 5 s, thân phản hồi ≤ 64 KB và kiểm schema nghiêm ngặt. Chỉ đặc trưng có cấu trúc rời tiến trình — không id/tên/SĐT; log chỉ ghi lý do lỗi, không ghi đặc trưng. Kết quả chỉ từ model `approved` (trigger DB). Khung `risk-engine/` từ chối chạy ở production. Token engine thật: quản lý bằng secret manager (Phase 31).
