@@ -363,3 +363,6 @@ Mỗi mục: **Trách nhiệm • Entities • Dependencies • Public interface
 
 ## Phase 26 — module mới
 `directory` (danh bạ, tra cứu lịch), `appointments` (yêu cầu/đổi/hủy, follow-up), `reports` (builder + snapshot + link chia sẻ), `programs` (chương trình, đăng ký, mục tiêu). Phụ thuộc qua `index.ts`: `reports` dùng `AdherenceService` (`medications`) và `GoalsService` (`programs`) để báo cáo không bao giờ lệch với endpoint gốc; `access` mở thêm `DataRequestsService.createByOperator` (intake phía PUSO, không HTTP — BD-69) và `GET /me/provider-connections`.
+
+## Phase 27 — module `ai`
+`AiService` (hội thoại/tin nhắn), `InsightsService`, `ContextBuilder` (qua `ReadsService` của `health-data`), `guardrails` (hàm thuần), `llm.gateway` (cổng + `NoLlmGateway` + bộ điều hợp xác định). Chọn bộ điều hợp **một chỗ** (`AiModule`, theo `LLM_PROVIDER`). Job `purge-ai-conversations` ở worker bảo trì.

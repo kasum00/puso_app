@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## Unreleased — Phase 27: AI Assistant & Insights (triển khai cục bộ có giới hạn, chưa sẵn sàng production)
+
+### Thêm
+- 5 operation `x-implemented` (tổng 125): `insights/latest`, `ai/conversations` (tạo, tin nhắn GET/POST, xóa).
+- Migration `20261211000000_ai_assistant_insights` (3 bảng, không seed): hội thoại 90 ngày, tin nhắn, insight template có version.
+- Cổng `LlmGateway` (mặc định không nhà cung cấp ⇒ 503 `AI_UNAVAILABLE`; bộ điều hợp xác định chỉ dev/test, env từ chối ở staging/production), ngữ cảnh tối thiểu kiểm lại quyền/consent mỗi tin, guardrail vào/ra, job `purge-ai-conversations`.
+- Biến môi trường `LLM_PROVIDER`, `LLM_TIMEOUT_MS`, `AI_EXTERNAL_TRANSMISSION_APPROVED`, `PURGE_AI_CONVERSATIONS_ENABLED`.
+- `docs/backend/PHASE_27_REPORT.md`, BD-70…BD-74; bổ sung rà soát Phase 26 (`PHASE_26_REPORT.md` §8).
+
 ## Unreleased — Phase 26: Directory, Appointments, Reports, Programs (triển khai cục bộ có giới hạn, chưa sẵn sàng production)
 
 ### Thêm

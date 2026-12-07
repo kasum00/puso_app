@@ -150,6 +150,8 @@ model User {
   programEnrollments      ProgramEnrollment[]       @relation("EnrollSubject")
   programEnrollmentsMade  ProgramEnrollment[]       @relation("EnrollBy")
   healthGoals             HealthGoal[]
+  aiConversationsOwned AiConversation[] @relation("AiOwner")
+  aiConversationsAbout AiConversation[] @relation("AiSubject")
   emergencyContactOf      EmergencyContact[]        @relation("EmContactLinked")
 
   @@map("users")
@@ -1142,4 +1144,51 @@ model GoalCheckIn {
 
   @@index([goalId, localDate], map: "goal_check_ins_idx")
   @@map("goal_check_ins")
+}
+
+model AiConversation {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId   String      @map("owner_user_id") @db.Uuid
+  subjectUserId String      @map("subject_user_id") @db.Uuid
+  createdAt     DateTime    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  expiresAt     DateTime    @map("expires_at") @db.Timestamptz(6)
+  owner         User        @relation("AiOwner", fields: [ownerUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  subject       User        @relation("AiSubject", fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  messages      AiMessage[]
+
+  @@index([ownerUserId, createdAt(sort: Desc)], map: "ai_conversations_owner_idx")
+  @@index([expiresAt], map: "ai_conversations_expiry_idx")
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId   String         @map("conversation_id") @db.Uuid
+  role             String
+  body             String
+  safetyFlag       String?        @map("safety_flag")
+  sources          String[]       @default([])
+  generatorKind    String?        @map("generator_kind")
+  generatorVersion String?        @map("generator_version")
+  createdAt        DateTime       @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  conversation     AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([conversationId, createdAt, id], map: "ai_messages_conversation_idx")
+  @@map("ai_messages")
+}
+
+model InsightTemplate {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code          String
+  version       Int
+  rule          Json
+  textTemplate  String    @map("text_template")
+  contentStatus String    @default("draft") @map("content_status")
+  clinicalOwner String?   @map("clinical_owner")
+  approvedAt    DateTime? @map("approved_at") @db.Timestamptz(6)
+  source        String
+  createdAt     DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([code, version], map: "insight_templates_uq")
+  @@map("insight_templates")
 }

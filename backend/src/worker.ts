@@ -9,7 +9,7 @@ import { PrismaService } from './infra/prisma/prisma.service'
 import { createRedis } from './infra/redis/redis'
 import { createSmsWorker } from './infra/sms/sms-queue'
 import { LogSmsSender, type SmsSender } from './infra/sms/sms-sender'
-import { JOB_AUDIT_PARTITIONS, JOB_HEALTH_PARTITIONS, JOB_NOTIFICATION_RETRY, JOB_PURGE_EMERGENCY_LOCATIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_NOTIFICATIONS, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, JOB_QUEUE_STATS, JOB_MEDICATION_GENERATE, JOB_MEDICATION_MISSED, JOB_MEDICATION_REMINDERS, JOB_FILE_RECOVER, JOB_FILE_ABANDONED, QUEUE_DOMAIN_EVENTS, QUEUE_EMERGENCY, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
+import { JOB_AUDIT_PARTITIONS, JOB_HEALTH_PARTITIONS, JOB_NOTIFICATION_RETRY, JOB_PURGE_EMERGENCY_LOCATIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_NOTIFICATIONS, JOB_PURGE_AI_CONVERSATIONS, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, JOB_QUEUE_STATS, JOB_MEDICATION_GENERATE, JOB_MEDICATION_MISSED, JOB_MEDICATION_REMINDERS, JOB_FILE_RECOVER, JOB_FILE_ABANDONED, QUEUE_DOMAIN_EVENTS, QUEUE_EMERGENCY, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
 import { EventRouter } from './worker/event-router'
 import { rebuildRollups } from './modules/health-data/rollup'
 import { AuditService } from './common/audit/audit.service'
@@ -24,7 +24,7 @@ import { generateAllDoses, markMissedDoses, sendDoseReminders, type MedicationJo
 import { purgeAbandonedUploads, recoverStuckScans, scanFile, type ScanDeps } from './modules/records'
 import { OutboxService } from './common/outbox/outbox.service'
 import { createObjectStore, createScanner, type ObjectStore, type Scanner } from './infra/storage'
-import { ensureAuditPartitions, purgeEmergencyLocations, purgeNotifications, ensureHealthPartitions, healthDefaultPartitionRows, purgeAuthSessions, purgeIdempotencyKeys, purgeOtpChallenges, purgePublishedOutbox } from './worker/maintenance'
+import { ensureAuditPartitions, purgeEmergencyLocations, purgeNotifications, purgeExpiredAiConversations, ensureHealthPartitions, healthDefaultPartitionRows, purgeAuthSessions, purgeIdempotencyKeys, purgeOtpChallenges, purgePublishedOutbox } from './worker/maintenance'
 
 /**
  * Background process (BD-01): outbox relay, domain event consumers, maintenance jobs.
@@ -99,6 +99,7 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
     if (job.name === JOB_PURGE_SESSIONS) return purgeAuthSessions(prisma)
     // Irreversible deletions of notifications and SOS coordinates are OFF until retention requirements are approved (BD-57 #7/#8): the job runs and does nothing.
     if (job.name === JOB_PURGE_NOTIFICATIONS) return env.PURGE_NOTIFICATIONS_ENABLED ? purgeNotifications(prisma, clock.now(), env.NOTIFICATION_RETENTION_DAYS) : 0
+    if (job.name === JOB_PURGE_AI_CONVERSATIONS) return env.PURGE_AI_CONVERSATIONS_ENABLED ? purgeExpiredAiConversations(prisma, clock.now()) : 0
     if (job.name === JOB_PURGE_EMERGENCY_LOCATIONS) return env.PURGE_EMERGENCY_LOCATIONS_ENABLED ? purgeEmergencyLocations(prisma, clock.now(), env.EMERGENCY_LOCATION_RETENTION_DAYS) : 0
     if (job.name === JOB_NOTIFICATION_RETRY) return prisma.$transaction((tx) => retryFailedDeliveries(tx, adapters))
     if (job.name === JOB_MEDICATION_GENERATE) return generateAllDoses(medDeps)
@@ -134,6 +135,7 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
   await maintenanceQueue.upsertJobScheduler(JOB_PURGE_SESSIONS, { pattern: '30 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_SESSIONS })
   await maintenanceQueue.upsertJobScheduler(JOB_HEALTH_PARTITIONS, { pattern: '10 2 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_HEALTH_PARTITIONS })
   await maintenanceQueue.upsertJobScheduler(JOB_PURGE_NOTIFICATIONS, { pattern: '45 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_NOTIFICATIONS })
+  await maintenanceQueue.upsertJobScheduler(JOB_PURGE_AI_CONVERSATIONS, { pattern: '55 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_AI_CONVERSATIONS })
   await maintenanceQueue.upsertJobScheduler(JOB_PURGE_EMERGENCY_LOCATIONS, { pattern: '50 3 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_PURGE_EMERGENCY_LOCATIONS })
   await maintenanceQueue.upsertJobScheduler(JOB_NOTIFICATION_RETRY, { every: 60_000 }, { name: JOB_NOTIFICATION_RETRY })
   await maintenanceQueue.upsertJobScheduler(JOB_QUEUE_STATS, { every: 60_000 }, { name: JOB_QUEUE_STATS })

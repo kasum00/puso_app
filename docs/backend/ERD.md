@@ -987,3 +987,6 @@ Không có quan hệ hồ sơ↔thuốc, thuốc↔thiết bị hay thuốc↔da
 
 ## Phase 26
 `healthcare_providers` 1—N `doctors` 1—N `doctor_availability_slots`; `appointments` N—1 `users` (bệnh nhân, người đặt), N—1 `healthcare_providers`, N—0..1 `doctors`; `appointments` 1—N `appointment_events`, 1—N `follow_up_instructions`. `health_reports` N—1 `users` (chủ) 1—N `report_shares`. `prevention_programs` 1—N `program_enrollments` (N—1 `users`) 1—N `enrollment_actions`. `health_goals` N—1 `users` 1—N `goal_check_ins`.
+
+## Phase 27
+`users` 1—N `ai_conversations` (chủ) và 1—N (subject) ; `ai_conversations` 1—N `ai_messages` (cascade). `insight_templates` độc lập (tham chiếu).

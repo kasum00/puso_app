@@ -60,3 +60,8 @@ Lịch sử các lần chạy (không che): lần đầu `test:int` lỗi teardo
 
 ## 7. Phạm vi chính xác của Phase 27 (không bắt đầu)
 Phase 27 — **AI Assistant & Insights**. Phụ thuộc: 22; **chặn:** nhà cung cấp LLM hợp lệ + đánh giá pháp lý (L2, L3) — khi chưa có, giữ `AI_UNAVAILABLE`. Công việc: cổng `LlmGateway`, bộ dựng ngữ cảnh lọc theo quyền (AccessPolicy), guardrail, lưu hội thoại 90 ngày, mẫu insight có phiên bản (`not_available` khi chưa có ngưỡng được duyệt), bộ red-team. Chấp nhận: 100% red-team đạt.
+
+## 8. Bổ sung sau rà soát (làm ở Phase 27)
+- **Link chia sẻ — thử lại/tạo trùng:** đã kiểm chứng bằng test (`phase26.spec.ts`): `POST /reports/{id}/shares` **cố ý không idempotent**; gọi lại (kể cả cùng `Idempotency-Key`) tạo link thứ hai độc lập, thu hồi riêng được; URL không nằm trong sổ idempotency. Hệ quả: nếu mất phản hồi, link "mồ côi" tồn tại tới khi hết hạn/thu hồi — danh sách trả `url: null` nên chủ chỉ có thể **thu hồi**, không lấy lại URL. Giới hạn 50 link hoạt động/người. Chấp nhận có chủ ý (bí mật không được lưu); ghi vào Phase 30.
+- **Phát hiện Gitleaks ở `backend/.env`:** đã xác minh — 5 dòng là biến mật khẩu dev cục bộ (`POSTGRES_PASSWORD`, `PUSO_MIGRATOR_PASSWORD`, `PUSO_APP_PASSWORD`, `MINIO_ROOT_PASSWORD`, `S3_SECRET_ACCESS_KEY`); tệp **không** nằm trong git (`git ls-files` rỗng, gitignored, không có trong lịch sử), bị `.dockerignore` loại, và **không có** trong image runtime. Không phải rò rỉ; vẫn là thông tin dev cục bộ cần giữ ngoài repo.
+- **DB test tăng không giới hạn và lỗi teardown `migrations.spec`:** giữ ở backlog Phase 31 (cô lập/dọn DB test; theo dõi lỗi teardown).

@@ -229,3 +229,6 @@ PDP tập trung, mặc định từ chối, PostgreSQL là nguồn sự thật, 
 - Snapshot báo cáo **không vượt quyền đã thu hồi**: lọc lại từng mục theo quyền hiện tại của chủ ở mọi lần đọc (kể cả qua link). Link: token 256-bit, chỉ lưu SHA-256, trả một lần, không vào log/audit, không qua sổ idempotency; 404 không phân biệt "không có/thu hồi"; 410 khi hết hạn; rate limit theo IP; `no-store`.
 - Fixture giả lập bị loại khỏi mọi truy vấn khi `CATALOG_FIXTURE_MODE=false` và kiểm tra môi trường từ chối bật ở staging/production.
 - `puso_app` không có DELETE trên bảng Phase 26 và chỉ SELECT/INSERT trên `health_reports`.
+
+## Phase 27 — trợ lý AI
+Ngữ cảnh tối thiểu + kiểm lại quyền/consent trước và sau khi gọi mô hình; tin người dùng luôn là lượt riêng (chống nhồi lệnh vào system prompt/ngữ cảnh); đầu ra qua deny-list + che định danh; không function calling; audit không chứa nội dung; dữ liệu cá nhân không rời tiến trình nếu bộ điều hợp không cục bộ và chưa bật `AI_EXTERNAL_TRANSMISSION_APPROVED`. Bộ điều hợp xác định bị env từ chối ở staging/production.

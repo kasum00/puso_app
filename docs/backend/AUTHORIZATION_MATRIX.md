@@ -277,3 +277,9 @@ Tài nguyên mới trong `RESOURCES` (đều `granteeWrite:false`, BD-46): `aler
 | `goal`, `program_enrollment` | `summary` | chỉ chủ (đăng ký chương trình: chỉ chính người đó) |
 | Báo cáo gia đình (từng mục) | scope của mục (`vitals`, `meds`, `appointments`, `records`, `summary`) | snapshot chỉ chủ; mỗi lần đọc lọc lại theo quyền hiện tại |
 | Link báo cáo | không cần đăng nhập (token 256-bit) | chỉ chủ tạo/thu hồi; chỉ báo cáo `personal` |
+
+## Phase 27 — tài nguyên mới
+| Tài nguyên | Đọc | Ghi |
+|---|---|---|
+| `ai_assistant` (dùng dữ liệu làm ngữ cảnh) | chủ; người khác cần scope `insights` **và** `vitals`, cộng consent `ai_analysis` của subject (kiểm lại mỗi tin) | hội thoại thuộc người tạo; không ai khác đọc/xóa |
+| `insight` | chủ; scope `insights` (+ `vitals`) | không có (template duyệt ngoài API) |

@@ -451,3 +451,6 @@ Trạng thái giao diện: *đang tải/trống/thiếu/cũ/bị từ chối/val
 ## Phase 26 — quy ước bổ sung
 - 31 operation `x-implemented` (tổng 120). Mã lỗi dùng: `SLOT_TAKEN` 409, `SLOT_UNAVAILABLE` 422, `SHARE_EXPIRED` 410, `RANGE_TOO_LARGE` 422, `LIMIT_REACHED` 409, `CONSENT_REQUIRED` 403, `INVALID_STATE_TRANSITION` 409.
 - `GET /reports/shared/{token}` là **công khai** (`security: []`), `Cache-Control: no-store`, giới hạn tốc độ theo IP; `POST /reports/{id}/shares` **không** dùng `Idempotency-Key` (bí mật trả một lần).
+
+## Phase 27 — AI
+5 operation (tổng 125). `POST /ai/conversations` → 503 `AI_UNAVAILABLE` khi không có nhà cung cấp; tin nhắn dùng `Idempotency-Key`, 429 `RATE_LIMITED` (30/giờ), 409 `LIMIT_REACHED` (200 tin/hội thoại); `AiMessage` có thêm `generator {kind: static_safety|llm|test_adapter, version}` để UI không nhầm văn bản cố định với AI. Danh sách tin nhắn: mới nhất trước, phân trang con trỏ.

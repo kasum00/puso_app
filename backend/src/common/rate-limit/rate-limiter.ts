@@ -109,6 +109,8 @@ export const RATE_LIMITS = {
   publicPerIp: { name: 'public_ip', limit: 60, windowMs: MIN },
   /** Phase 26: reading a shared report by token. A guessed token must not be brute-forceable from one address. */
   reportShareViewPerIp: { name: 'report_share_view_ip', limit: 30, windowMs: MIN },
+  /** Phase 27: 30 assistant messages per hour per user (cost control, AI_INTEGRATION_ARCHITECTURE §5). */
+  aiMessagesPerUser: { name: 'ai_messages_user', limit: 30, windowMs: 60 * MIN },
   userPerMinute: { name: 'user', limit: 300, windowMs: MIN },
 } satisfies Record<string, RateLimitRule>
 

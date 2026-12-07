@@ -64,6 +64,11 @@ export async function purgeNotifications(prisma: PrismaService, now = new Date()
   return count
 }
 
+/** Assistant conversations live 90 days (AI_INTEGRATION_ARCHITECTURE §5). Messages go with them (cascade). Returns how many conversations. */
+export async function purgeExpiredAiConversations(prisma: PrismaService, now = new Date()): Promise<number> {
+  return prisma.$executeRaw`DELETE FROM ai_conversations WHERE expires_at <= ${now}`
+}
+
 /**
  * An ended SOS keeps no coordinates beyond 30 days: the location columns are cleared, the event and its timeline stay.
  * (The trigger-free UPDATE is allowed: only location columns change.)

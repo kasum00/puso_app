@@ -158,3 +158,7 @@
 ## Phase 26 — mối đe dọa đã xử lý / còn lại
 - **Đã xử lý:** đoán/lộ token link (256-bit, hash, rate limit, 404 đồng nhất); báo cáo cũ lộ dữ liệu sau khi thu hồi quyền (lọc lại mỗi lần đọc); đặt trùng slot (unique một phần); dữ liệu giả lập lọt vào production (cờ + kiểm tra môi trường); chương trình bị sửa sau khi duyệt (trigger); lộ URL link qua sổ idempotency (bỏ `Idempotency-Key`).
 - **Còn lại:** người cầm link đọc được bản chụp tới khi hết hạn/thu hồi (chủ ý — chỉ thu hồi được từ phía PUSO); snapshot chứa dữ liệu đã đồng ý tại thời điểm tạo (lọc lại giảm nhưng không thể "quên" dữ liệu của chính chủ); không có phía cơ sở nên chưa có mối đe dọa từ principal cơ sở (sẽ cần mô hình danh tính khi tích hợp).
+
+## Phase 27 — AI
+- **Đã xử lý (kiểm chứng bằng bộ điều hợp xác định/thù địch):** nhồi lệnh qua tin nhắn; hỏi dữ liệu người khác; mô hình rò id/SĐT/email; đầu ra xác suất/chẩn đoán/liều/ngừng thuốc; rút consent hoặc thu hồi quyền giữa chừng; nhà cung cấp lỗi/timeout; hội thoại hết hạn.
+- **Còn lại / không kiểm chứng:** hành vi của **mô hình thật** (deny-list là nỗ lực tốt nhất; diễn đạt vòng như "huyết áp có thể cao nguy hiểm" không bị bắt); từ khóa khẩn cấp chưa được duyệt (có thể thiếu/thừa); rò thông tin qua chính văn bản hợp lệ của dữ liệu người dùng; chi phí/lạm dụng ngoài 30 tin/giờ; truyền dữ liệu cho nhà cung cấp ngoài (cần L2/L3, chưa có).

@@ -545,3 +545,14 @@ Mỗi bước: bật `httpServices` cho nhóm đó, chạy lại bộ test hiệ
 - **Báo cáo**: `excluded[]` liệt kê mục bị lọc vì thiếu quyền (hiển thị, không giấu); `id = 00000000-…` + `snapshot:false` là báo cáo live. Link chia sẻ: `url` **chỉ trả một lần** khi tạo (danh sách trả `null`); chỉ báo cáo cá nhân, chỉ dạng link; hết hạn ⇒ 410.
 - **Chương trình**: danh mục rỗng cho tới khi có nội dung được duyệt lâm sàng; đăng ký cần `consentConfirmed:true`.
 - Khác biệt so với frontend: ghi chú (`note`) của check-in, `reason` khi đổi/hủy lịch được kiểm tra nhưng **không lưu** (hợp đồng gốc không có trường).
+
+## Phase 27 — Insight và trợ lý (màn 04, 12, 08, 08a)
+
+> **Sẵn sàng hợp đồng ≠ đã kết nối giao diện.** Frontend vẫn dùng mock (`ee7f3eb`); nối API là Phase 29.
+
+| Thao tác | Màn hình | Trạng thái trả về |
+|---|---|---|
+| `GET /members/{id}/insights/latest` | 04, 12 | `consent_required` / `not_available` (ẩn thẻ) / `insufficient_data` / `available` (+ `basedOn`, `generator`) |
+| `POST /ai/conversations` | 08 | 201, hoặc **503 `AI_UNAVAILABLE`** (mặc định hiện nay — UI đã có trạng thái "AI tạm thời không khả dụng"), 403 `CONSENT_REQUIRED` |
+| `GET/POST /ai/conversations/{id}/messages`, `DELETE …` | 08, 08a | `safety.flag`: `none`/`refused`/`emergency_redirect`/`redacted`; `generator.kind` cho biết có phải AI hay văn bản cố định |
+- Mock hiện cho điểm nguy cơ ở 07/07a và câu trả lời giả ở 08: **không** được chuyển vào backend. Danh sách tin nhắn trả mới nhất trước (UI đảo thứ tự khi hiển thị).

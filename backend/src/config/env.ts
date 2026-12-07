@@ -100,6 +100,13 @@ const EnvSchema = z.object({
   CATALOG_FIXTURE_MODE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   // Public base of the report share link returned once at creation (e.g. https://app.example/api/v1). Unset: a path relative to the API root.
   REPORT_SHARE_BASE_URL: z.string().url().optional(),
+  // Phase 27. `none` = no LLM: the assistant answers 503 AI_UNAVAILABLE (truthful). `test_deterministic` is a canned test adapter, NOT AI inference: refused in staging/production.
+  LLM_PROVIDER: z.enum(['none', 'test_deterministic']).default('none'),
+  LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(20_000),
+  // Personal health data may leave the process only after the legal assessment (L2/L3) is done and this is switched on deliberately. No external adapter exists yet.
+  AI_EXTERNAL_TRANSMISSION_APPROVED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // 90-day retention of assistant conversations (AI_INTEGRATION_ARCHITECTURE §5); expired conversations are unreadable regardless of this job.
+  PURGE_AI_CONVERSATIONS_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
 }).superRefine((env, ctx) => {
   if (env.S3_ENDPOINT && (!env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY)) {
     ctx.addIssue({ code: 'custom', path: ['S3_ACCESS_KEY_ID'], message: 'S3_ENDPOINT requires S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY' })
@@ -109,6 +116,9 @@ const EnvSchema = z.object({
   }
   if (env.CATALOG_FIXTURE_MODE && (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production')) {
     ctx.addIssue({ code: 'custom', path: ['CATALOG_FIXTURE_MODE'], message: 'synthetic directory/program fixtures are allowed only in development/test' })
+  }
+  if (env.LLM_PROVIDER === 'test_deterministic' && (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production')) {
+    ctx.addIssue({ code: 'custom', path: ['LLM_PROVIDER'], message: 'the deterministic adapter returns canned text, not AI inference; it is allowed only in development/test' })
   }
   if (env.SMS_PROVIDER === 'log' && (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production')) {
     ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'the log adapter delivers nothing and is allowed only in development/test; no real SMS provider is integrated yet' })

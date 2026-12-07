@@ -139,6 +139,7 @@
 - **Tiêu chí chấp nhận:** 100 % ca red-team đạt.
 - **Rủi ro:** không chọn được nhà cung cấp hợp lệ → giữ `AI_UNAVAILABLE` (UI đã hỗ trợ).
 - **DoD:** DoD chung.
+- **Kết quả (Phase 27, cục bộ có giới hạn):** `PHASE_27_REPORT.md`; BD-70…BD-74; 5 operation (tổng 125); migration `20261211000000_ai_assistant_insights`. Khác kế hoạch: không có nhà cung cấp thật nên không có bộ điều hợp LLM thật — chỉ `NoLlmGateway` (mặc định, 503) và bộ điều hợp xác định chỉ dev/test; "100 % red-team" đạt trên guardrail + bộ điều hợp xác định, **không** chứng minh an toàn của mô hình thật.
 
 ## Phase 28 — Risk Integration (khung)
 - **Phụ thuộc:** 22; **mô hình đã thẩm định [EXT]** cho phần tính toán thật.

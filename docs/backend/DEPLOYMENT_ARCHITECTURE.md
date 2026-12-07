@@ -181,3 +181,6 @@ flowchart TB
 ## Phase 26 — cấu hình và CI
 - Biến mới: `CATALOG_FIXTURE_MODE` (mặc định `false`; **bị từ chối** ở staging/production), `REPORT_SHARE_BASE_URL` (tùy chọn; mặc định `/api/v1`).
 - CI (`backend-ci.yml`) nay khởi chạy MinIO và ClamAV (cùng digest với `docker-compose.yml`) trước `npm run test:int` để các suite tệp chạy trên dịch vụ thật. **Workflow này CHƯA được chạy trên runner GitHub** (repo chưa push) — chưa có bằng chứng CI xanh.
+
+## Phase 27 — cấu hình AI
+`LLM_PROVIDER` (`none` mặc định; `test_deterministic` bị từ chối ở staging/production), `LLM_TIMEOUT_MS` (20000), `AI_EXTERNAL_TRANSMISSION_APPROVED` (false), `PURGE_AI_CONVERSATIONS_ENABLED` (true). Không cần khóa API hay dịch vụ trả phí.

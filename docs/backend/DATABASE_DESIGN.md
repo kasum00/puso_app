@@ -1111,3 +1111,6 @@ Migration chỉ-tiến, 7 bảng, **không seed** (không danh mục thuốc, kh
 - **Lịch hẹn:** `appointments` (+ `appointment_events`, `follow_up_instructions`); unique một phần `appointments_no_double_booking (doctor_id, starts_at)` và `appointments_no_duplicate_request (patient, provider, starts_at)` cho `pending/confirmed`; trigger `appointment_state_guard`.
 - **Báo cáo:** `health_reports` (bất biến: puso_app SELECT/INSERT), `report_shares` (`link_token_hash` unique — chỉ SHA-256; ≤ 90 ngày; `view_count`).
 - **Chương trình/mục tiêu:** `program_enrollments` (tự đăng ký; unique một phần một `active`/chương trình/người), `enrollment_actions`, `health_goals`, `goal_check_ins`. Không có DELETE nào cho `puso_app`.
+
+## Phase 27 — hội thoại AI và insight template (migration `20261211000000`, 3 bảng, không seed)
+`ai_conversations` (chủ, subject, `expires_at` ≤ 90 ngày CHECK), `ai_messages` (`safety_flag`, `sources[]`, `generator_kind` — CHECK: tin trợ lý bắt buộc có nguồn sinh), `insight_templates` (`code,version` duy nhất; `approved/retired` cần `clinical_owner`+`approved_at`; trigger `insight_template_guard`). `puso_app`: SELECT/INSERT/DELETE hội thoại và tin nhắn (xóa thật), chỉ SELECT template.

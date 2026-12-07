@@ -110,8 +110,11 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 - **Đã làm (cục bộ):** 31 operation `x-implemented` mới (tổng 120); migration `20261210000000_directory_appointments_reports_programs` (migration thứ 13; 14 bảng, không seed); danh bạ + lịch trống `source: none`; lịch hẹn là yêu cầu `pending` (đặt trùng slot ⇒ `SLOT_TAKEN`); báo cáo cá nhân/gia đình + snapshot bất biến lọc lại theo quyền hiện tại; link chia sẻ (hash, hết hạn/thu hồi); chương trình duyệt-bất-biến + tiến độ; mục tiêu + check-in; `GET /me/provider-connections` + intake yêu cầu dữ liệu phía PUSO; CI có MinIO + ClamAV; BD-64…BD-69. Báo cáo: `PHASE_26_REPORT.md`. Ánh xạ màn hình 14–17b, 18c, 69, 70, 72–75: `FRONTEND_API_MAPPING.md`.
 - **Chưa làm / chặn ngoài:** nguồn danh bạ/lịch đối tác thật; nội dung chương trình được duyệt lâm sàng; phía cơ sở (xác nhận lịch, follow-up, đọc dữ liệu); chia sẻ báo cáo cho `user`/`provider`; mọi chặn production cũ (17 phát hiện OS của image, CI GitHub chưa chạy, v.v.); frontend chưa nối API (Phase 29).
 
-### Phase 27 — AI Assistant & Insights
-- **Chặn:** nhà cung cấp LLM hợp lệ + đánh giá pháp lý (L2, L3); khi chưa có, giữ `AI_UNAVAILABLE`.
+### Phase 27 — AI Assistant & Insights — 🟡 xong cục bộ có giới hạn, **chưa sẵn sàng production**
+- **Chặn ngoài:** nhà cung cấp LLM hợp lệ + đánh giá pháp lý (L2, L3) — **chưa có**; mặc định giữ `AI_UNAVAILABLE`.
+- **Đã làm (cục bộ):** 5 operation `x-implemented` mới (tổng 125): `insights/latest`, 4 operation `ai/conversations`; migration `20261211000000_ai_assistant_insights` (migration thứ 14; 3 bảng, không seed); cổng `LlmGateway` + `NoLlmGateway` (mặc định) + bộ điều hợp xác định chỉ dev/test; ngữ cảnh tối thiểu kiểm lại quyền/consent mỗi tin; guardrail khẩn cấp/đầu ra/che định danh; hội thoại 90 ngày + xóa + purge; insight template có version (`not_available` khi chưa có ngưỡng duyệt); BD-70…BD-74. Báo cáo: `PHASE_27_REPORT.md`.
+- **Không kiểm chứng:** không có mô hình thật nào được gọi hay đánh giá; red-team chạy trên guardrail và bộ điều hợp xác định.
+- **Chưa làm:** nhà cung cấp LLM thật; danh sách từ khóa khẩn cấp và ngưỡng insight được clinical owner duyệt; `risk-assessment` (Phase 28); mọi chặn production cũ.
 
 ### Phase 28 — Risk Integration (khung)
 - **Chặn (phần tính toán):** mô hình đã thẩm định; khung trả `not_available`.

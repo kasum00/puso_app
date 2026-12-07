@@ -447,3 +447,26 @@ Chủ dự án đã duyệt 10 điểm dưới đây; Phase 25 **đối chiếu 
 ## BD-69 — Yêu cầu dữ liệu của cơ sở do PUSO quản lý (Phase 26)
 - Không tích hợp bệnh viện, không principal cơ sở, không đăng nhập vận hành ⇒ **không có endpoint HTTP** nhận yêu cầu từ cơ sở (sẽ cần mô hình danh tính vận hành mà sản phẩm chưa quyết). Đường duy nhất là `DataRequestsService.createByOperator` (công cụ nhân viên/seed): kiểm tra cơ sở nằm trong danh bạ hiển thị được, chủ thể là tài khoản `active`, scope hợp lệ; audit `actorType='system'`.
 - Chỉ chính chủ thể liệt kê/trả lời (người lạ 404); duyệt cần consent `provider_sharing` (đã có từ Phase 21). `GET /me/provider-connections` liệt kê cơ sở đang được chia sẻ (grant còn hiệu lực + consent còn hiệu lực), không cho phép cơ sở đọc gì. Cơ sở **không có đường đọc dữ liệu** nào ở Phase 26.
+
+## BD-70 — Trợ lý AI: cổng LlmGateway và trạng thái không khả dụng trung thực (Phase 27)
+- Trợ lý chỉ phụ thuộc cổng `LlmGateway` (không function calling). Mặc định `LLM_PROVIDER=none` ⇒ `POST /ai/conversations` và tin nhắn trả **503 `AI_UNAVAILABLE`** sau khi kiểm quyền; không lưu gì, không bịa câu trả lời.
+- Bộ điều hợp **xác định** (`test_deterministic`) chỉ để kiểm thử: văn bản cố định, mọi tin lưu `generator.kind=test_adapter`; **env từ chối bật ở staging/production**. Không bao giờ trình bày như suy luận AI. Không có nhà cung cấp thật nào được tích hợp hay kiểm chứng trong Phase 27 (cần L2/L3 + lựa chọn nhà cung cấp, [EXT]).
+- Dữ liệu cá nhân chỉ rời tiến trình khi bộ điều hợp **không cục bộ** *và* `AI_EXTERNAL_TRANSMISSION_APPROVED=true` (mặc định false); chưa có bộ điều hợp ngoài nào.
+
+## BD-71 — Ngữ cảnh tối thiểu, kiểm lại quyền và consent mỗi tin (Phase 27)
+- Ngữ cảnh dựng **cho từng tin nhắn**, qua cùng đường `ReadsService.latest` (AccessPolicy scope `vitals`, có audit khi đọc dữ liệu người khác) + scope `insights` (tài nguyên `ai_assistant`) + consent `ai_analysis` **của subject**. Nội dung: giá trị mới nhất từng chỉ số kèm nguồn/chất lượng/độ cũ, danh sách chỉ số **thiếu dữ liệu**, không tên/SĐT/id/tệp/thuốc/lịch hẹn/người khác.
+- Kiểm quyền+consent **trước** khi gọi mô hình và **lại sau** khi mô hình trả lời, trước khi lưu/hiển thị: rút consent hoặc thu hồi grant (kể cả giữa cuộc gọi) thắng. Lịch sử gửi mô hình tối đa 6 lượt gần nhất của chính hội thoại.
+- Tin nhắn người dùng luôn là lượt `user` riêng, không nối vào system prompt hay ngữ cảnh; system prompt có phiên bản (`assistant-v1`).
+
+## BD-72 — Guardrail đầu vào/đầu ra và giới hạn trung thực (Phase 27)
+- **Khẩn cấp:** danh sách từ khóa **tạm thời, chưa được clinical owner duyệt** ([CẦN XÁC NHẬN] ở AI §5); chỉ leo thang (hướng dẫn gọi 115 + SOS) bằng **văn bản cố định**, không gọi mô hình, không dùng dữ liệu, hoạt động cả khi không có nhà cung cấp; `generator.kind=static_safety`.
+- **Đầu ra:** deny-list (xác suất/% nguy cơ, chẩn đoán khẳng định, liều thuốc, tăng/giảm liều, khuyên ngừng thuốc) ⇒ thay bằng câu từ chối cố định, `safety.flag=refused`, bản gốc **không lưu**; SĐT/email/UUID bị che (`redacted`). Đây là **lớp phòng thủ nỗ lực tốt nhất, không phải bằng chứng an toàn y tế**; mô hình thật cần đánh giá riêng (Phase 28/30).
+- Giới hạn 30 tin/giờ/người (`RATE_LIMITED`), 200 tin/hội thoại (`LIMIT_REACHED`), timeout `LLM_TIMEOUT_MS` (20 s) ⇒ `AI_UNAVAILABLE`. Audit ghi *đã trả lời* + cờ an toàn, **không** ghi nội dung.
+
+## BD-73 — Lưu trữ hội thoại 90 ngày (Phase 27)
+- `expires_at` ≤ 90 ngày (CHECK). Hết hạn ⇒ 404 ngay (kể cả khi job chưa chạy); job `purge-ai-conversations` (bật mặc định, `PURGE_AI_CONVERSATIONS_ENABLED`) xóa thật cùng tin nhắn. Chủ xóa được bất cứ lúc nào (`DELETE`, xóa thật). Không dùng để huấn luyện. Rút consent **không** xóa lịch sử cũ (chỉ chặn tin mới) — chủ vẫn đọc/xóa được của mình.
+
+## BD-74 — Insight: template có version, chỉ dùng ngưỡng đã duyệt (Phase 27)
+- `insight_templates` (khởi đầu **rỗng**): `approved/retired` bắt buộc `clinical_owner`+`approved_at`, nội dung bất biến (trigger), chỉ `approved→retired`. Quy tắc = trung bình cửa sổ N ngày cao hơn **baseline cá nhân** (Phase 22) ít nhất `deltaThreshold` — tham số do clinical owner duyệt, **không có mặc định trong mã**.
+- Không có template duyệt ⇒ `not_available`; thiếu ngày dữ liệu hoặc baseline ⇒ `insufficient_data`; chưa đạt ngưỡng ⇒ `not_available`; chưa consent ⇒ `consent_required`. Văn bản chỉ là template đã duyệt điền số của người đó; không mô hình viết, không chẩn đoán/xác suất. `generator={kind:template,version:code@n}`, `basedOn[]` nêu dữ liệu đã dùng. Fixture chỉ hiện khi `CATALOG_FIXTURE_MODE`.
+- `GET /members/{id}/risk-assessment` **không** thuộc Phase 27 (Phase 28).

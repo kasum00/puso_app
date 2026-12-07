@@ -100,3 +100,6 @@ Template có version + điều kiện kích hoạt kỹ thuật (vd. "huyết á
 2. Mô hình hoặc công cụ đánh giá nguy cơ đã công bố/được phép sử dụng, kèm điều kiện áp dụng cho người Việt Nam.
 3. Danh mục yếu tố nguy cơ và văn bản giải thích đã duyệt.
 4. Đánh giá phân loại thiết bị y tế (SECURITY §10 L4).
+
+## 9. Trạng thái triển khai (Phase 27, cục bộ)
+Đã có: cổng `LlmGateway` (mặc định `none` ⇒ `503 AI_UNAVAILABLE`), ngữ cảnh lọc quyền + consent `ai_analysis` kiểm lại mỗi tin, guardrail vào/ra, hội thoại 90 ngày, insight template (`not_available` khi chưa có ngưỡng duyệt), bộ red-team. **Chưa có:** nhà cung cấp LLM thật (L2/L3), từ khóa khẩn cấp và ngưỡng insight được duyệt, `risk-assessment` (Phase 28). Chi tiết: BD-70…BD-74, `PHASE_27_REPORT.md`.

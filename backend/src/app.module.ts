@@ -28,6 +28,7 @@ import { AccessModule } from './modules/access'
 import { AlertsModule } from './modules/alerts'
 import { EmergencyModule } from './modules/emergency'
 import { NotificationsModule } from './modules/notifications'
+import { AiModule } from './modules/ai'
 import { AppointmentsModule } from './modules/appointments'
 import { DirectoryModule } from './modules/directory'
 import { MedicationsModule } from './modules/medications'
@@ -79,7 +80,7 @@ export class AppModule {
   static forRoot(env: Env, extra: AppExtras = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule, HealthProfileModule, ConsentModule, AuditReadModule, AccessModule, HealthDataModule, AlertsModule, NotificationsModule, EmergencyModule, StorageModule, MedicationsModule, RecordsModule, DirectoryModule, AppointmentsModule, ReportsModule, ProgramsModule],
+      imports: [LoggerModule.forRoot(loggerParams(env)), CoreModule.forRoot(env), AuthModule, UsersModule, HealthProfileModule, ConsentModule, AuditReadModule, AccessModule, HealthDataModule, AlertsModule, NotificationsModule, EmergencyModule, StorageModule, MedicationsModule, RecordsModule, DirectoryModule, AppointmentsModule, ReportsModule, ProgramsModule, AiModule],
       controllers: [HealthController, ...(extra.controllers ?? [])],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },

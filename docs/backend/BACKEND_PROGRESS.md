@@ -222,3 +222,16 @@ Unit 170, integration 461 (25 suite, gồm 16 test Phase 26), frontend 142/142, 
 
 ### Chưa làm / giới hạn
 Không có phía cơ sở (xác nhận lịch, follow-up thật, đọc dữ liệu); nguồn danh bạ/lịch và nội dung chương trình được duyệt lâm sàng chưa có; chia sẻ báo cáo cho `user`/`provider` chưa hỗ trợ; mọi chặn production cũ giữ nguyên (17 phát hiện OS của image, CI GitHub chưa chạy, `npm audit` đầy đủ 20 moderate, frontend chưa nối API — Phase 29). Bài test Phase 25 `medications.spec` phụ thuộc kích thước DB test dùng chung (đã nới timeout 30 s; cách ly DB test là Phase 31).
+
+## Phase 27 — Trợ lý AI và Insight — 🟡 Xong cục bộ có giới hạn, **chưa sẵn sàng production**
+
+Chi tiết, truy vết, kết quả gate, ranh giới an toàn, phạm vi Phase 28: [`PHASE_27_REPORT.md`](PHASE_27_REPORT.md). Quyết định: BD-70…BD-74.
+
+### Đã làm
+5 operation (tổng 125); migration `20261211000000_ai_assistant_insights` (thứ 14; 3 bảng; không seed); cổng `LlmGateway` (mặc định **không có nhà cung cấp ⇒ 503 `AI_UNAVAILABLE`**); ngữ cảnh tối thiểu kiểm lại quyền + consent mỗi tin (trước và sau khi gọi mô hình); guardrail khẩn cấp/đầu ra/che định danh; hội thoại 90 ngày có xóa và purge; insight template có version (`not_available` khi chưa có ngưỡng duyệt).
+
+### Đã kiểm chứng (chạy thật)
+Unit 209, integration 488 (27 suite), frontend 142/142, lint/tsc/build/prisma validate/db:* xanh, `npm audit --omit=dev` 0, Trivy `--ignore-unfixed` 0, Gitleaks sạch (trừ `.env` dev cục bộ). **Chỉ dùng bộ điều hợp xác định: không có mô hình thật nào được gọi hay đánh giá.**
+
+### Chưa làm / giới hạn
+Nhà cung cấp LLM thật + đánh giá pháp lý (L2/L3); từ khóa khẩn cấp và ngưỡng insight chưa được clinical owner duyệt; deny-list đầu ra là nỗ lực tốt nhất; `risk-assessment` thuộc Phase 28; mọi chặn production cũ giữ nguyên.

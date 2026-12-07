@@ -253,6 +253,25 @@ describe('reports, snapshots and share links', () => {
     await api.del(v, `/reports/shares/${made.id}`).expect(404)
   })
 
+  it('share creation is deliberately NOT idempotent: a retry makes a second, independent, individually revocable link (Phase 26 review carry-over)', async () => {
+    const u = await signUp()
+    const snap = (await api.keyed(u, '/reports', { kind: 'personal', ...range() }).expect(201)).body
+    const exp = future(DAY).toISOString()
+    const key = randomUUID()
+    const one = await api.keyed(u, `/reports/${snap.id}/shares`, { recipientType: 'link', expiresAt: exp }, key).expect(201)
+    const two = await api.keyed(u, `/reports/${snap.id}/shares`, { recipientType: 'link', expiresAt: exp }, key).expect(201) // same Idempotency-Key is ignored on purpose
+    expect(two.body.id).not.toBe(one.body.id)
+    expect(two.body.url).not.toBe(one.body.url)
+    expect(await row<{ n: number }>(`SELECT count(*)::int AS n FROM idempotency_keys WHERE response_body::text LIKE '%reports/shared%'`)).toEqual({ n: 0 }) // no URL in the ledger
+    const listed = (await api.get(u, '/reports/shares').expect(200)).body.items as { id: string; url: string | null; status: string }[]
+    expect(listed.filter((x) => [one.body.id, two.body.id].includes(x.id))).toHaveLength(2)
+    expect(listed.every((x) => x.url === null)).toBe(true) // a lost response cannot be recovered: revoke the orphan from the list instead
+    await api.del(u, `/reports/shares/${two.body.id}`).expect(204)
+    const tok = (b: { url: string }) => b.url.split('/reports/shared/')[1] as string
+    await request(app.getHttpServer()).get(`/api/v1/reports/shared/${tok(two.body)}`).expect(404)
+    await request(app.getHttpServer()).get(`/api/v1/reports/shared/${tok(one.body)}`).expect(200)
+  })
+
   it('a shared link never shows data the owner no longer shares, and dies with a suspended owner', async () => {
     const u = await signUp()
     const snap = (await api.keyed(u, '/reports', { kind: 'personal', ...range() }).expect(201)).body

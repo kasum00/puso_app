@@ -6615,26 +6615,36 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '403':
           description: PERMISSION_DENIED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /ai/conversations:
     post:
       tags:
       - ai
       summary: Mở hội thoại trợ lý
       operationId: postAiConversations
-      description: '**Authorization:** chính user; memberId khác cần `vitals`+`insights`.
+      description: 'Chỉ khi có nhà cung cấp LLM (mặc định **không có** ⇒ 503 `AI_UNAVAILABLE`). Kiểm quyền (`insights` + `vitals` nếu là người khác) và consent `ai_analysis` của subject **mỗi lần** (ở đây và ở mỗi tin nhắn). Hội thoại giữ 90 ngày.
+
+
+        **Authorization:** chính user; memberId khác cần `vitals`+`insights`.
 
 
         **Screens:** 08'
@@ -6656,13 +6666,32 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '403':
           description: PERMISSION_DENIED | CONSENT_REQUIRED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: AI_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /ai/conversations/{conversationId}/messages:
     get:
       tags:
@@ -6705,19 +6734,29 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     post:
       tags:
       - ai
       summary: Gửi tin nhắn, nhận trả lời (guardrail)
       operationId: postAiConversationsConversationIdMessages
-      description: '**Authorization:** chủ hội thoại.
+      description: 'Dấu hiệu khẩn cấp ⇒ trả lời cố định (`safety.flag=emergency_redirect`, `generator.kind=static_safety`), không gọi mô hình. Đầu ra bị chặn nếu chứa xác suất/chẩn đoán/liều/khuyên ngừng thuốc (`safety.flag=refused`). `generator.kind=test_adapter` là văn bản thử nghiệm cố định, **không phải** suy luận AI (chỉ dev/test).
+
+
+        **Authorization:** chủ hội thoại.
 
 
         **Screens:** 08, 08a'
@@ -6747,31 +6786,47 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '422':
-          description: VALIDATION_FAILED
+          description: VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '429':
           description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '503':
           description: AI_UNAVAILABLE
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED | CONSENT_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: LIMIT_REACHED | IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /ai/conversations/{conversationId}:
     delete:
       tags:
@@ -6797,13 +6852,20 @@ paths:
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
         '404':
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/risk-assessment:
     get:
       tags:
@@ -11376,11 +11438,15 @@ components:
       - status
     ConversationCreate:
       type: object
-      additionalProperties: false
       properties:
         memberId:
-          type: string
-          description: Whose data may be used as context; default me
+          anyOf:
+          - type: string
+            const: me
+          - type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
+      additionalProperties: false
     Conversation:
       type: object
       additionalProperties: false
@@ -11404,7 +11470,6 @@ components:
       - expiresAt
     MessageCreate:
       type: object
-      additionalProperties: false
       properties:
         text:
           type: string
@@ -11412,6 +11477,7 @@ components:
           maxLength: 2000
       required:
       - text
+      additionalProperties: false
     AiMessage:
       type: object
       additionalProperties: false
@@ -11448,6 +11514,23 @@ components:
           type: array
           items:
             type: string
+        generator:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            properties:
+              kind:
+                type: string
+                enum:
+                - static_safety
+                - llm
+                - test_adapter
+              version:
+                type: string
+            required:
+            - kind
+            - version
+          - type: "null"
       required:
       - id
       - role
