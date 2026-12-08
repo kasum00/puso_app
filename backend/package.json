@@ -23,7 +23,8 @@
     "db:status": "node scripts/prisma-as-migrator.js migrate status",
     "db:drift": "node scripts/check-drift.js",
     "db:immutable": "node scripts/check-migrations-immutable.js",
-    "openapi:sync": "ts-node --transpile-only scripts/openapi-sync.ts"
+    "openapi:sync": "ts-node --transpile-only scripts/openapi-sync.ts",
+    "perf:serve": "jest --selectProjects integration --runInBand --testMatch \"<rootDir>/test/perf/serve.perf.ts\" serve.perf"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",

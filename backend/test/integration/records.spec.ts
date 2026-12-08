@@ -589,3 +589,21 @@ describe('regression: records and files do not change other modules', () => {
     expect((await api.get(A, '/notifications').expect(200)).body.items.filter((n: { type: string }) => n.type.startsWith('record'))).toEqual([])
   })
 })
+
+describe('Phase 30: ticket reuse after the scan (TOCTOU)', () => {
+  it('re-using the presigned PUT after the file was scanned clean cannot change what is downloaded; the served object is the scanned copy under a new key', async () => {
+    const U = await signUp('Ông Tâm')
+    const clean = PDF('clean-original')
+    const x = await cleanRecord(U, clean)
+    const after = await status(x.ticket.fileId)
+    expect(after.key).not.toBe(`quarantine/${x.ticket.fileId}`) // clean copy lives under its own key
+    // the attacker still holds the (unexpired) ticket and overwrites the quarantine key with EICAR of the same length
+    const evil = Buffer.from(EICAR.padEnd(clean.length, ' ')).subarray(0, clean.length)
+    expect((await put({ ...x.ticket, headers: { ...x.ticket.headers } }, evil)).status).toBe(200)
+    const dl = await link(U, x.record.id).expect(200)
+    const bytes = Buffer.from(await (await fetch(dl.body.url)).arrayBuffer())
+    expect(bytes.equals(clean)).toBe(true) // the scanned bytes, not the overwrite
+    expect(bytes.toString('latin1')).not.toContain('EICAR')
+    expect(await scanFile(deps, x.ticket.fileId)).not.toBe('infected') // the record is not re-scanned/changed by a stale ticket
+  })
+})

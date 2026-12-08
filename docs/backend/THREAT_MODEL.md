@@ -119,7 +119,7 @@
 | Phát lại/gửi trùng/đua | `Idempotency-Key`, `measurement_keys` toàn cục, `ingestion_batches`, khóa tư vấn, test đồng thời | — |
 | Làm sai số liệu tổng hợp (đếm đôi, mất dữ liệu đến muộn) | Rollup tính lại từ số đo thô; so sánh với phép tính độc lập | — |
 | Giá trị độc (NaN/Infinity/đơn vị lạ/BP phi lý/thời gian tương lai) | `validateRecord` + CHECK DB; từ chối không lưu | — |
-| Khuếch đại/DoS qua truy vấn lớn | Giới hạn khoảng/độ phân giải/điểm, lô 500, rate limit, `LIMIT` | Tải thật: Phase 30 |
+| Khuếch đại/DoS qua truy vấn lớn | Giới hạn khoảng/độ phân giải/điểm, lô 500, rate limit, `LIMIT` | Phase 30: k6 cục bộ đạt p95 < 300 ms ở 240 VU, không 5xx; chưa có tải production |
 | Rò rỉ giá trị qua audit/log/lỗi | Audit và phản hồi từ chối không chứa giá trị (test) | Log hạ tầng chưa kiểm toán đầy đủ |
 | Mất dữ liệu do thiếu partition | Partition DEFAULT + job hằng ngày + hàm chuyển dòng | Cần cảnh báo vận hành khi DEFAULT có dòng (Phase 31) |
 | Lưu giữ vô thời hạn dữ liệu sức khỏe | — | **Chưa có chính sách lưu giữ/xóa (pháp lý, câu hỏi mở 10)** |

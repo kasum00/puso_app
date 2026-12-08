@@ -10,7 +10,7 @@ import { REDIS } from '../../src/infra/redis/redis'
 import { processSmsJob, SmsDispatcher, type SmsJob } from '../../src/infra/sms/sms-queue'
 import { AccountAccessService } from '../../src/modules/auth'
 import { OtpService } from '../../src/modules/auth/otp.service'
-import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
+import { CapturingSmsSender, resetRedis, startTestApp, uniquePhone } from './helpers'
 
 /**
  * Phase 19.1 hardening: account state and revocation (M-7), passwordless login (M-6), queued SMS
@@ -27,7 +27,7 @@ const PASSWORD = 'đi chợ sáng mai 2026'
 const NEW_PASSWORD = 'mùa thu lá vàng rơi'
 const COOKIE = '__Host-puso_rt'
 const XRW = { 'X-Requested-With': 'puso' }
-const phone = () => `+849${String(randomInt(0, 100_000_000)).padStart(8, '0')}`
+const phone = () => uniquePhone()
 const ip = () => `203.0.113.${randomInt(1, 255)}`
 const bearer = (t: string) => ({ Authorization: `Bearer ${t}` })
 const withCookie = (token: string) => ({ Cookie: `${COOKIE}=${token}`, ...XRW })

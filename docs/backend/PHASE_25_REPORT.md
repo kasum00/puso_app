@@ -113,6 +113,7 @@ Sau khi đổi digest ClamAV: `docker compose up -d --force-recreate clamav`, `h
 - Chưa có cảnh báo vận hành khi hàng đợi chậm.
 
 ### Mục chuyển giao
+> **Cập nhật Phase 30:** mất liều khi worker ngừng > 14 ngày và chi phí quét toàn cục — **đã xử lý (BD-86)**; lỗi OTP chập chờn — **nguyên nhân xác định (BD-88)**; clamd RAM/đồng thời, 15 MiB, hạn mức dung lượng — **còn lại** (`PHASE_30_REPORT.md` §6).
 - **Phase 30 (hiệu năng/bảo mật):** chi phí job sinh liều/`missed` toàn cục khi nhiều người dùng; mất liều khi worker ngừng > 14 ngày; theo dõi lỗi OTP nhạy tải (không chắc chắn); clamd RAM/đồng thời; tải 15 MiB; hạn mức dung lượng/người; pentest tải lên; teardown `migrations.spec`.
 - **Phase 31 (vận hành):** cảnh báo/ngưỡng cho tuổi job hàng đợi (quét tệp, thông báo, khẩn cấp); giám sát tuổi chữ ký ClamAV, dung lượng bucket, hàng quét kẹt; sao lưu/khôi phục DB + bucket cùng nhau, PITR thật; SSE/versioning/lifecycle bucket; quyết định hạn lưu giữ y tế.
 

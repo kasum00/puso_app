@@ -55,6 +55,8 @@ const EnvSchema = z.object({
   REFRESH_GRACE_SECONDS: z.coerce.number().int().min(0).max(10).default(3),
   /** HMAC key for OTP codes. */
   OTP_PEPPER: z.string().min(32),
+  /** Phase 30: dedicated key for deriving refresh-token successors (BD-85). Optional in development/test (falls back to an HKDF of OTP_PEPPER); REQUIRED and distinct in staging/production. */
+  REFRESH_DERIVATION_KEY: z.string().min(32).optional(),
   /** HMAC key for IP / identifier hashes written to logs, audit and rate-limit keys. */
   LOG_HASH_PEPPER: z.string().min(32),
   /** Only the development log adapter exists; no real SMS provider is integrated yet. */
@@ -141,6 +143,12 @@ const EnvSchema = z.object({
   }
   if (env.SMS_PROVIDER === 'log' && (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production')) {
     ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'the log adapter delivers nothing and is allowed only in development/test; no real SMS provider is integrated yet' })
+  }
+  if ((env.NODE_ENV === 'staging' || env.NODE_ENV === 'production') && !env.REFRESH_DERIVATION_KEY) {
+    ctx.addIssue({ code: 'custom', path: ['REFRESH_DERIVATION_KEY'], message: 'required in staging/production (key separation from OTP_PEPPER)' })
+  }
+  if (env.REFRESH_DERIVATION_KEY && [env.OTP_PEPPER, env.LOG_HASH_PEPPER].includes(env.REFRESH_DERIVATION_KEY)) {
+    ctx.addIssue({ code: 'custom', path: ['REFRESH_DERIVATION_KEY'], message: 'must differ from OTP_PEPPER and LOG_HASH_PEPPER' })
   }
   if (env.OTP_PEPPER === env.LOG_HASH_PEPPER) {
     ctx.addIssue({ code: 'custom', path: ['LOG_HASH_PEPPER'], message: 'must differ from OTP_PEPPER' })

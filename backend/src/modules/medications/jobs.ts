@@ -16,7 +16,13 @@ export interface MedicationJobDeps {
 
 /** Tops up the next days of occurrences for every active medication. Idempotent (see `generateDoses`); safe to run twice at once. */
 export async function generateAllDoses(d: MedicationJobDeps): Promise<number> {
-  const meds = await d.prisma.$queryRaw<{ id: string }[]>`SELECT m.id::text FROM medications m JOIN users u ON u.id = m.subject_user_id AND u.status = 'active' WHERE m.active ORDER BY m.id`
+  const meds = await d.prisma.$queryRaw<{ id: string }[]>`SELECT m.id::text FROM medications m JOIN users u ON u.id = m.subject_user_id AND u.status = 'active'
+    WHERE m.active
+      AND (m.ended_on IS NULL OR m.ended_on >= (${d.now()}::timestamptz AT TIME ZONE m.time_zone)::date - 1)
+      AND (m.started_on IS NULL OR m.started_on <= (${d.now()}::timestamptz AT TIME ZONE m.time_zone)::date + ${d.generateDays}::int)
+      -- only medications whose generated horizon is behind (new, edited, or after an outage): an up-to-date one has a dose on/after the horizon edge
+      AND COALESCE((SELECT max(e.scheduled_for) FROM dose_events e WHERE e.medication_id = m.id), '-infinity'::timestamptz) < ${new Date(d.now().getTime() + (d.generateDays - 1) * 86_400_000)}
+    ORDER BY m.id`
   let created = 0
   for (const m of meds) created += await d.prisma.$transaction((tx) => generateDoses(tx, m.id, d.now(), d.generateDays))
   return created

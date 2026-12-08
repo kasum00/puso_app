@@ -162,6 +162,7 @@
 - **Kết quả (Phase 29.1, cục bộ):** `PHASE_29_1_REPORT.md`; BD-82…BD-85. 61/75 màn Real, 2 Partial, 2 Unavailable (backend không có), 7 hoãn hợp lệ (Phase 23), 3 cục bộ; BD-80 giải quyết (BD-85, grace 3 s); Jest timeout là lỗi cấu hình đã sửa.
 
 ## Phase 30 — Performance & Security Testing
+- **Kết quả (cục bộ):** `PHASE_30_REPORT.md`; BD-86…BD-89 (k6 đọc/ingest, quét authz/IDOR theo OpenAPI, sửa mất liều + chi phí quét toàn cục, tách khóa refresh, nguyên nhân lỗi OTP). Pentest [EXT] chưa làm.
 - **Công việc:** k6 load test (ingest, series, list); kiểm thử theo OWASP ASVS L2 checklist + API Top 10; pentest bên ngoài **[EXT, khuyến nghị]**; rà soát threat model; dependency + image scan.
 - **Tiêu chí chấp nhận:** p95 < 300 ms cho đọc chính ở tải mục tiêu; không còn lỗ hổng mức cao/nghiêm trọng mở.
 - **Rủi ro:** phát hiện cần thay đổi thiết kế → ghi decision mới.

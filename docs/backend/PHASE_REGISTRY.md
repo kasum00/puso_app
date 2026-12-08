@@ -33,7 +33,7 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 | 27 | AI Assistant & Insights | ⛔ (nhà cung cấp LLM + pháp lý) | — | 22 + EXT |
 | 28 | Risk Integration (khung) | ⏳ (tính toán thật: ⛔ mô hình thẩm định) | — | 22 + EXT |
 | 29 | Frontend Integration | ⏳ | — | 19–26 |
-| 30 | Performance & Security Testing | ⏳ | — | 29 |
+| 30 | Performance & Security Testing | ✅ cục bộ | `PHASE_30_REPORT.md` | 29 |
 | 31 | Operations Readiness | ⛔ (hosting BD-15, pháp lý) | — | 30 |
 
 ## 2. Chi tiết từng phase
@@ -130,6 +130,7 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 
 ### Phase 30 — Performance & Security Testing
 - **Phạm vi:** k6, OWASP ASVS L2, pentest bên ngoài (khuyến nghị).
+- **Kết quả (cục bộ):** `PHASE_30_REPORT.md`; BD-86…BD-89. Pentest bên ngoài vẫn chưa làm [EXT]; CVE OS chưa vá vẫn chặn production.
 
 ### Phase 31 — Operations Readiness
 - **Chặn:** hosting (BD-15) sau đánh giá pháp lý; diễn tập PITR thật (19.1 chỉ kiểm chứng backup/restore logic bằng `pg_dump`).

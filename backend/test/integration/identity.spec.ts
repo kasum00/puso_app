@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { PrismaClient } from '@prisma/client'
 import { Redis } from 'ioredis'
@@ -11,7 +11,7 @@ import { Clock } from '../../src/common/time/clock'
 import { loadEnv } from '../../src/config/env'
 import { PrismaService } from '../../src/infra/prisma/prisma.service'
 import { ConsentService } from '../../src/modules/consent'
-import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
+import { CapturingSmsSender, resetRedis, startTestApp, uniquePhone } from './helpers'
 
 /**
  * Phase 20: identity, health profile, medical history, consent ledger, access log and the account
@@ -27,7 +27,7 @@ const redis = new Redis(process.env.REDIS_URL as string)
 const PASSWORD = 'đi chợ sáng mai 2026'
 const COOKIE = '__Host-puso_rt'
 const XRW = { 'X-Requested-With': 'puso' }
-const phone = () => `+849${String(randomInt(0, 100_000_000)).padStart(8, '0')}`
+const phone = () => uniquePhone()
 const bearer = (t: string) => ({ Authorization: `Bearer ${t}` })
 
 beforeAll(async () => {

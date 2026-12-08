@@ -1,10 +1,9 @@
-import { randomInt } from 'node:crypto'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { PrismaClient } from '@prisma/client'
 import { Redis } from 'ioredis'
 import request from 'supertest'
 import { sha256Hex } from '../../src/common/crypto/hashing'
-import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
+import { CapturingSmsSender, resetRedis, startTestApp, uniquePhone } from './helpers'
 
 /**
  * BD-85: refresh recovery window. The grace is 1 s here (the minimum non-zero value) so expiry is testable in real time.
@@ -19,7 +18,7 @@ const COOKIE = '__Host-puso_rt'
 const XRW = { 'X-Requested-With': 'puso' }
 const PASSWORD = 'đi chợ sáng mai 2026'
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const phone = () => `+849${String(randomInt(0, 100_000_000)).padStart(8, '0')}`
+const phone = () => uniquePhone()
 
 beforeAll(async () => { app = await startTestApp({ sms, env: { REFRESH_GRACE_SECONDS: 1 } }); http = app.getHttpServer() })
 afterAll(async () => { await app.close(); await db.$disconnect(); redis.disconnect() })

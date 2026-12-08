@@ -9,7 +9,7 @@ import { createNotification, retryFailedDeliveries, type ChannelAdapter, type Ne
 import { purgeEmergencyLocations, purgeNotifications } from '../../src/worker/maintenance'
 import { startWorker } from '../../src/worker'
 import { harness, PASSWORD, type User } from './access-helpers'
-import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
+import { CapturingSmsSender, resetRedis, startTestApp, uniquePhone } from './helpers'
 
 /**
  * Phase 24 (3/3): the notification pipeline. Creation, delivery and acknowledgement are three separate facts, the inbox is persisted
@@ -214,7 +214,7 @@ describe('refresh-token reuse notification (deferred M-4 from Phase 19)', () => 
   it('tells the account owner exactly once, with no token and no session detail, and never anyone else', async () => {
     const http = app.getHttpServer()
     const other = await signUp('Người khác')
-    const p = `+849${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`
+    const p = uniquePhone()
     const reg = await request(http).post('/api/v1/auth/register').send({ fullName: 'Chủ tài khoản', phone: p, password: PASSWORD }).expect(202)
     const verified = await request(http).post('/api/v1/auth/otp/verify').send({ challengeId: reg.body.challengeId, code: await sms.codeFor(p) }).expect(200)
     const userId = verified.body.user.id as string

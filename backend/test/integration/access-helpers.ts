@@ -1,11 +1,11 @@
-import { randomInt, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import request from 'supertest'
-import type { CapturingSmsSender } from './helpers'
+import { uniquePhone, type CapturingSmsSender } from './helpers'
 
 export const PASSWORD = 'đi chợ sáng mai 2026'
 const COOKIE = '__Host-puso_rt'
-export const phone = () => `+849${String(randomInt(0, 100_000_000)).padStart(8, '0')}`
+export const phone = () => uniquePhone()
 export const bearer = (t: string) => ({ Authorization: `Bearer ${t}` })
 
 export interface User { phone: string; access: string; userId: string; name: string }

@@ -6,9 +6,10 @@ It never logs request bodies (they are health features).
 """
 import hmac
 import os
-from typing import Dict, List
+from typing import Annotated, Dict, List
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 if os.environ.get("APP_ENV", "development") == "production":
@@ -22,6 +23,17 @@ ENVIRONMENT = "staging" if os.environ.get("APP_ENV") == "staging" else "developm
 app = FastAPI(title="PUSO risk engine (skeleton)", docs_url=None, redoc_url=None, openapi_url=None)
 
 
+MAX_BODY_BYTES = 256 * 1024  # a 90-day window of daily means is a few KiB; refuse anything near a memory-exhaustion size
+
+
+@app.middleware("http")
+async def limit_body(request: Request, call_next):
+    declared = request.headers.get("content-length")
+    if declared is not None and (not declared.isdigit() or int(declared) > MAX_BODY_BYTES):
+        return JSONResponse(status_code=413, content={"detail": "payload too large"})
+    return await call_next(request)
+
+
 def auth(authorization: str = Header(default="")) -> None:
     if not hmac.compare_digest(authorization, f"Bearer {TOKEN}"):
         raise HTTPException(status_code=401, detail="unauthorized")
@@ -29,22 +41,22 @@ def auth(authorization: str = Header(default="")) -> None:
 
 class Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    code: str
-    version: str
+    code: str = Field(max_length=64)
+    version: str = Field(max_length=64)
 
 
 class Point(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    date: str
-    mean: float
+    date: str = Field(max_length=32)
+    mean: float = Field(allow_inf_nan=False)
 
 
 class AssessRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model: Model
     windowDays: int = Field(ge=1, le=90)
-    featureHash: str
-    features: Dict[str, List[Point]]
+    featureHash: str = Field(max_length=128)
+    features: Dict[Annotated[str, Field(max_length=64)], Annotated[List[Point], Field(max_length=400)]] = Field(max_length=32)
 
 
 @app.get("/healthz")

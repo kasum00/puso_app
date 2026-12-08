@@ -182,7 +182,11 @@ export class CapturingSmsSender extends SmsSender {
   }
   lastCodeFor(phone: string): string {
     const m = [...this.sent].reverse().find((s) => s.phone === phone && s.message.kind === 'otp')
-    if (!m || m.message.kind !== 'otp') throw new Error(`no OTP sent to ${phone}`)
+    if (!m || m.message.kind !== 'otp') {
+      // Say what WAS delivered: `account_exists` means the random test number collided with an existing account (a decoy, not a lost SMS).
+      const got = this.calls.filter((c) => c.phone === phone).map((c) => c.message.kind)
+      throw new Error(`no OTP sent to ${phone} (provider calls for this number: ${got.length ? got.join(',') : 'none'})`)
+    }
     return m.message.code
   }
   /** The latest code delivered to `phone`, after the queue has drained. */
@@ -197,4 +201,18 @@ export class CapturingSmsSender extends SmsSender {
     this.throwNext = 0
     this.delayMs = 0
   }
+}
+
+let phoneLast = -1
+/**
+ * A number that is unique across runs, not just random: the shared test database accumulates accounts, and a random
+ * draw from 10^8 numbers collides with one of them (the register then returns the `account_exists` decoy and no OTP
+ * is ever sent — the cause of the intermittent "no OTP sent" failures). Numbers come from the `+846…` range (no legacy
+ * random account lives there) and are the centisecond clock, bumped when two calls land in the same tick, so they
+ * never repeat within ~11 days of runs and cannot meet an older account. Test runs are sequential (`--runInBand`);
+ * two test processes started at once against one database would share a clock and could collide.
+ */
+export function uniquePhone(): string {
+  phoneLast = Math.max(phoneLast + 1, Math.floor(Date.now() / 10) % 100_000_000)
+  return `+846${String(phoneLast % 100_000_000).padStart(8, '0')}`
 }

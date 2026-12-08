@@ -24,6 +24,7 @@
 | Access token | JWT ký **EdDSA (Ed25519)**, TTL **10 phút**; claims `iss`, `aud=puso-api`, `sub`, `sid`, `role`, `iat`, `exp`, `jti`; header `kid` để xoay khóa |
 | Refresh token | Opaque 256-bit; DB lưu SHA-256; TTL trượt 30 ngày, tuổi phiên tối đa tuyệt đối 30 ngày (sau đó đăng nhập lại) |
 | Rotation | Mỗi lần refresh: token cũ `used_at`, phát token mới `replaced_by`. **Token đã dùng xuất hiện lại → reuse detection: thu hồi cả phiên**, audit `auth.refresh_token.reuse_detected`, thông báo người dùng |
+| Khóa dẫn xuất kế nhiệm refresh (Phase 30, BD-87) | `REFRESH_DERIVATION_KEY` (≥ 32 ký tự) tách khỏi `OTP_PEPPER`/`LOG_HASH_PEPPER`; bắt buộc ở staging/production; dev/test mặc định dùng `OTP_PEPPER` |
 | Phục hồi sau mất phản hồi (BD-85) | Token **liền trước** được chấp nhận lại tối đa `REFRESH_GRACE_SECONDS` (mặc định 3; 0 = tắt) sau lần xoay, chỉ khi phiên còn sống và kế nhiệm chưa dùng; trả lại **đúng cùng kế nhiệm** (HMAC dẫn xuất từ băm token trước, không lưu plaintext), không xoay thêm, không gia hạn. Ngoài cửa sổ hoặc token cũ hơn = reuse. Rủi ro phát lại còn lại: xem BD-85 |
 | Lưu trữ phía client (web hiện tại) | Refresh token trong cookie `__Host-puso_rt` — `HttpOnly; Secure; SameSite=Strict; Path=/` *(prefix `__Host-` buộc Path=/ — endpoint refresh chỉ chấp nhận cookie này)*; access token chỉ trong bộ nhớ (không localStorage/sessionStorage) |
 | Native app (tương lai) | Keychain/Keystore; refresh qua body; gắn với `client_label` |

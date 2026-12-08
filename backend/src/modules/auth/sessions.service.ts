@@ -90,7 +90,7 @@ export class SessionsService {
       throw new AppError('SESSION_REVOKED')
     }
 
-    const next = refreshSuccessor(this.env.OTP_PEPPER, row.tokenHash)
+    const next = refreshSuccessor(this.env.REFRESH_DERIVATION_KEY ?? this.env.OTP_PEPPER, row.tokenHash)
     const nextExpiry = new Date(Math.min(now.getTime() + this.env.REFRESH_TOKEN_TTL_DAYS * 86_400_000, session.expiresAt.getTime()))
     const rotated = await this.prisma.$transaction(async (tx) => {
       // Re-check the session under a row lock: a revocation (logout, suspension, reuse) that
@@ -128,7 +128,7 @@ export class SessionsService {
     if (session.revokedAt) throw new AppError('SESSION_REVOKED')
     const graceMs = this.env.REFRESH_GRACE_SECONDS * 1000
     if (graceMs <= 0 || !row.usedAt || now.getTime() - row.usedAt.getTime() > graceMs) return reuse()
-    const expected = refreshSuccessor(this.env.OTP_PEPPER, sha256Hex(presented))
+    const expected = refreshSuccessor(this.env.REFRESH_DERIVATION_KEY ?? this.env.OTP_PEPPER, sha256Hex(presented))
     if (!replacement || replacement.sessionId !== session.id || replacement.usedAt || replacement.tokenHash !== sha256Hex(expected)) return reuse()
     if (session.expiresAt <= now || replacement.expiresAt <= now) throw new AppError('UNAUTHENTICATED')
     if (session.user.status !== 'active') {

@@ -41,7 +41,10 @@ const time = async <T>(fn: () => Promise<T>): Promise<{ ms: number; out: T }> =>
 async function repeat(n: number, fn: () => Promise<unknown>): Promise<number[]> { const out: number[] = []; for (let i = 0; i < n; i++) out.push((await time(fn)).ms); return out }
 
 async function cleanBackground(): Promise<void> {
-  await migrator.$executeRaw`DELETE FROM users WHERE phone_e164 LIKE '+8470%'` // cascades to health data, keys, rollups
+  // Users that hold consent records cannot be erased (append-only ledger): clear their health data only.
+  const kept = await migrator.$queryRaw<{ id: string }[]>`SELECT id::text FROM users u WHERE phone_e164 LIKE '+8470%' AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id)`
+  for (const k of kept) await wipeHealth(k.id)
+  await migrator.$executeRaw`DELETE FROM users u WHERE phone_e164 LIKE '+8470%' AND NOT EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id)` // cascades to health data, keys, rollups
 }
 
 /** Users with consent records cannot be erased (append-only ledger, account deletion is Phase 20/21 work): remove only their health data. */

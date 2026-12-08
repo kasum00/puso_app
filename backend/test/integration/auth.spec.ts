@@ -1,4 +1,3 @@
-import { randomInt } from 'node:crypto'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { PrismaClient } from '@prisma/client'
 import { Redis } from 'ioredis'
@@ -6,7 +5,7 @@ import request from 'supertest'
 import { AccessTokenService } from '../../src/common/auth/jwt'
 import { sha256Hex } from '../../src/common/crypto/hashing'
 import { PasswordHasher } from '../../src/modules/auth/password'
-import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
+import { CapturingSmsSender, resetRedis, startTestApp, uniquePhone } from './helpers'
 
 /**
  * Phase 19 security tests against real Postgres + Redis (SECURITY_ARCHITECTURE §1–2).
@@ -23,7 +22,7 @@ const NEW_PASSWORD = 'mùa thu lá vàng rơi'
 const COOKIE = '__Host-puso_rt'
 const XRW = { 'X-Requested-With': 'puso' }
 
-const phone = () => `+849${String(randomInt(0, 100_000_000)).padStart(8, '0')}`
+const phone = () => uniquePhone()
 
 beforeAll(async () => {
   app = await startTestApp({ sms, env: { REFRESH_GRACE_SECONDS: 0 } })
