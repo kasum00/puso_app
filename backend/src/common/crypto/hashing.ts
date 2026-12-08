@@ -20,6 +20,18 @@ export function hexEquals(a: string, b: string): boolean {
   return ba.length === bb.length && ba.length > 0 && timingSafeEqual(ba, bb)
 }
 
+const SUCCESSOR_INFO = 'puso/refresh-successor/v1'
+
+/**
+ * Deterministic refresh-token successor (BD-85). The successor of a token is HMAC-SHA256 of the predecessor's hash under a key HKDF-derived from
+ * OTP_PEPPER, so a recovery inside the grace window can hand back the SAME successor without ever storing a plaintext refresh token. Unpredictable
+ * without the server key; possession of the predecessor alone does not reveal it.
+ */
+export function refreshSuccessor(pepper: string, predecessorHash: string): string {
+  const key = Buffer.from(hkdfSync('sha256', Buffer.from(pepper, 'utf8'), Buffer.alloc(0), SUCCESSOR_INFO, 32))
+  return createHmac('sha256', key).update(predecessorHash, 'utf8').digest('base64url')
+}
+
 /** 256-bit opaque token, base64url. */
 export function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString('base64url')

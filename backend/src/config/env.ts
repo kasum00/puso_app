@@ -51,6 +51,8 @@ const EnvSchema = z.object({
   JWT_SIGNING_KEYS: SigningKeysSchema,
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(600),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(30),
+  /** Recovery window for the immediately previous refresh token (BD-85). 0 disables recovery (strict reuse detection). */
+  REFRESH_GRACE_SECONDS: z.coerce.number().int().min(0).max(10).default(3),
   /** HMAC key for OTP codes. */
   OTP_PEPPER: z.string().min(32),
   /** HMAC key for IP / identifier hashes written to logs, audit and rate-limit keys. */

@@ -7,9 +7,8 @@ import { PASSWORD, auth, e164, grantConsent, pageToken, registerViaApi, register
 /** Phase 29.1 — real frontend → real backend journeys for the screens connected in this phase. Synthetic users only. */
 test.beforeEach(async () => { await resetRateLimits() })
 
-// BD-80 is NOT resolved (BD-82): even with `keepalive`, reloading at ~40–340 ms intervals still ends in SESSION_REVOKED in some runs (observed: 1 pass, 5 fails of 6).
-// Fixing it needs a server-side grace window for the previous refresh token, which weakens reuse detection and so needs explicit approval. Kept as fixme so the evidence stays in the suite.
-test.fixme('tải lại NGAY khi đang làm mới phiên (không chờ network idle): phiên không bị mất (BD-80)', async ({ page }) => {
+// BD-80 / BD-85: reloading at 40–340 ms offsets (inside the refresh round trip) must never lose the session; recovered server-side within the 3 s grace.
+test('tải lại NGAY khi đang làm mới phiên (không chờ network idle): phiên không bị mất (BD-80)', async ({ page }) => {
   await registerViaUi(page)
   for (let i = 0; i < 6; i++) {
     await page.goto('/home', { waitUntil: 'commit' })

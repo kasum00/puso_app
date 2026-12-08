@@ -34,7 +34,7 @@ const smsAdapter = new FlakyAdapter('sms')
 
 let prisma: PrismaService
 beforeAll(async () => {
-  app = await startTestApp({ sms })
+  app = await startTestApp({ sms, env: { REFRESH_GRACE_SECONDS: 0 } })
   prisma = app.get(PrismaService)
 })
 afterAll(async () => { await app.close(); await migrator.$disconnect(); redis.disconnect() })

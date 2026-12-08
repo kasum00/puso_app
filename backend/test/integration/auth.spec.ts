@@ -26,7 +26,7 @@ const XRW = { 'X-Requested-With': 'puso' }
 const phone = () => `+849${String(randomInt(0, 100_000_000)).padStart(8, '0')}`
 
 beforeAll(async () => {
-  app = await startTestApp({ sms })
+  app = await startTestApp({ sms, env: { REFRESH_GRACE_SECONDS: 0 } })
   http = app.getHttpServer()
 })
 afterAll(async () => {

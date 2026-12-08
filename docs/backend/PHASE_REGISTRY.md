@@ -125,7 +125,7 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 ### Phase 29 — Frontend Integration — 🟡 xong cục bộ (Phase 29 + 29.1), **chưa sẵn sàng production**
 - **Phạm vi:** nối frontend với API; refresh single-flight (FRONTEND_API_MAPPING §5, audit M-5); thay đổi hành vi C1–C14.
 - **Phase 29:** `apiClient` tập trung, 10 nhóm service, trạng thái trung thực rủi ro/AI/SOS, 7 E2E thật.
-- **Phase 29.1 (hoàn thiện, `PHASE_29_1_REPORT.md`):** nối thêm `user, health, family (mời/quyền/yêu cầu), appointment, program, record, report`; ma trận 75 màn: R 21→61, P 6→2, U 4→2, D 33→0, D23 7, L 4→3; BD-80 giảm nhẹ, CHƯA giải quyết (BD-82, cần phê duyệt); Jest timeout (BD-83); 7 E2E thật mới (tổng 14); kiểm tra tràn ngang 4 khổ.
+- **Phase 29.1 (hoàn thiện, `PHASE_29_1_REPORT.md`):** nối thêm `user, health, family (mời/quyền/yêu cầu), appointment, program, record, report`; ma trận 75 màn: R 21→61, P 6→2, U 4→2, D 33→0, D23 7, L 4→3; BD-80 giải quyết bằng cửa sổ phục hồi refresh phía máy chủ (BD-85); Jest timeout (BD-83); 7 E2E thật mới (tổng 14); kiểm tra tràn ngang 4 khổ.
 - **Còn lại:** BD-84 (care-task, thanh toán, `/resources/.../owner`, nội dung chương trình, danh mục cơ sở), Phase 23 hoãn, và mọi chặn production cũ.
 
 ### Phase 30 — Performance & Security Testing

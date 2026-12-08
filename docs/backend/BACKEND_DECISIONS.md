@@ -492,18 +492,14 @@ Chủ dự án đã duyệt 10 điểm dưới đây; Phase 25 **đối chiếu 
 - `VITE_API_MODE=http` dùng `httpServices` cho các nhóm đã nối; lỗi API là lỗi hiển thị (`ApiError`/`NetworkError`), không thay bằng dữ liệu mẫu. Nhóm chưa nối: build production ở chế độ http **không khởi động** trừ khi `VITE_ALLOW_MOCK_GROUPS=true` (bản review, có banner); phương thức `family` chưa nối ném `NotConnectedError`.
 - Token truy cập chỉ ở bộ nhớ; refresh single-flight trong tab (promise dùng chung) và giữa tab (Web Locks `puso-refresh` + `BroadcastChannel('puso-auth')`); chỉ phát lại GET/PUT/DELETE hoặc POST có `Idempotency-Key`, còn lại báo `RETRY_REQUIRED`; `SESSION_REVOKED` ⇒ đăng xuất cục bộ ngay, xóa cache truy vấn/chat. API phải cùng origin (cookie `__Host-` + `APP_ORIGIN`): dev/preview dùng proxy `/api`.
 
-## BD-80 — Rủi ro đã biết: tải lại trang giữa lúc refresh đang bay làm mất phiên (Phase 29; **vẫn chưa giải quyết ở 29.1**, xem BD-82)
+## BD-80 — Rủi ro đã biết: tải lại trang giữa lúc refresh đang bay làm mất phiên (Phase 29; **giải quyết bằng BD-85 ở Phase 29.1**)
 - Backend xoay refresh token ngay khi nhận; nếu trình duyệt hủy phản hồi (tải lại/đóng tab) thì cookie mới không được lưu và lần refresh sau dùng token cũ ⇒ bị coi là tái sử dụng ⇒ `SESSION_REVOKED` (người dùng phải đăng nhập lại). Phát hiện bằng E2E thật (`page.reload()` ngay sau `goto`). Test chờ `networkidle` trước khi tải lại; **không** nới lỏng phát hiện tái sử dụng. Hướng xử lý (cửa sổ ân hạn ngắn cho đúng token vừa xoay, cần review bảo mật) để Phase 30.
 
 ## BD-81 — Mô phỏng ≠ thật ở màn SOS/AI/nguy cơ (Phase 29)
 - SOS thật: `simulated=false`, nội dung nói rõ PUSO không tự gọi cấp cứu, nhắc gọi 115, không địa chỉ mẫu; AI: `AI_UNAVAILABLE` hiện thông báo trung thực + 115; nguy cơ: chỉ hiển thị khi `status=available` (hiện **không bao giờ** xảy ra vì không có mô hình).
 
-## BD-82 — BD-80 chỉ giảm nhẹ, **chưa giải quyết**; cần phê duyệt tường minh để sửa ở máy chủ (Phase 29.1)
-- **Nguyên nhân (đã tái hiện):** tải lại/điều hướng trong lúc `POST /auth/refresh` đang bay; máy chủ đã xoay token nhưng cookie mới không tới trình duyệt/hai request cùng dùng một cookie → lần refresh sau bị (đúng) coi là tái sử dụng → `SESSION_REVOKED`.
-- **Đã làm (giảm nhẹ):** refresh gửi `keepalive: true`. **Đã thử và gỡ:** dấu "refresh đang bay" trong `localStorage` + chờ 3 s ở trang mới — không cải thiện (vẫn `SESSION_REVOKED`, vòng tải lại thứ 5).
-- **Bằng chứng:** tải lại ở các độ trễ 40–340 ms, không `networkidle`: khi gỡ `keepalive` thất bại; khi có `keepalive` có lần đạt, nhưng chạy lặp thì thất bại (quan sát 1 đạt / 5 thất bại trên 6 lần). Test được giữ là `test.fixme` trong `e2e-real/phase291.spec.ts`.
-- **Cách sửa còn lại (cần phê duyệt vì làm yếu phát hiện tái sử dụng):** cửa sổ ân hạn ngắn ở máy chủ cho token liền trước (trả lại token kế nhiệm một lần), hoặc chuyển refresh sang Service Worker. Không tự áp dụng.
-- Phiên **không** bị mất khi tải lại bình thường (E2E đăng ký → tải lại → đăng xuất đạt; các màn được kiểm tra 4 khổ đạt khi chờ `networkidle`).
+## BD-82 — BD-80: phương án client không đủ → sửa ở máy chủ bằng BD-85 (Phase 29.1)
+- Client-only (`keepalive`, dấu in-flight) chỉ giảm nhẹ: 1 đạt/5 thất bại trên 6 lần. **Đã được phê duyệt** sửa ở máy chủ: xem BD-85 (`keepalive` vẫn giữ). Trạng thái: **đã giải quyết bằng BD-85**.
 
 ## BD-83 — Jest `testTimeout` theo project không có hiệu lực (Phase 29.1)
 - **Nguyên nhân (đã xác nhận bằng spec thăm dò):** Jest chỉ đọc `testTimeout` ở cấu hình gốc; giá trị 30 s khai báo trong project `integration` bị bỏ qua → mặc định 5 s, nên `afterAll`/khởi động worker/chờ OTP chập chờn bị timeout (đều đạt khi chạy riêng).
@@ -516,3 +512,11 @@ Chủ dự án đã duyệt 10 điểm dưới đây; Phase 25 **đối chiếu 
 - **Báo cáo gia đình** không chia sẻ bằng liên kết (API chỉ cho báo cáo cá nhân).
 - **Chương trình phòng ngừa** rỗng tới khi có nội dung được duyệt lâm sàng; **danh mục cơ sở/bác sĩ** rỗng tới khi có nguồn đối tác thật.
 - **Hoãn hợp lệ:** Phase 23 (thiết bị/wearable), LLM, mô hình nguy cơ, tích hợp bệnh viện, SMS/push, điều phối cấp cứu.
+
+## BD-85 — Cửa sổ phục hồi refresh token (grace) — quyết định bảo mật (Phase 29.1)
+- **Quy tắc:** token đã dùng được chấp nhận lại **chỉ như phục hồi** khi đồng thời: (1) trong `REFRESH_GRACE_SECONDS` (mặc định **3**, 0–10; **0 = tắt**, quay về phát hiện tái sử dụng nghiêm ngặt) kể từ lúc xoay; (2) phiên còn hiệu lực (chưa thu hồi/hết hạn/đăng xuất, người dùng `active`); (3) **token kế nhiệm chưa được dùng** (tức đây đúng là token liền trước); (4) kế nhiệm khớp băm. Ngoài các điều kiện này → `reuse_detected`, thu hồi cả phiên như cũ.
+- **Trả đúng cùng một kế nhiệm:** kế nhiệm = `HMAC-SHA256(khóa HKDF từ OTP_PEPPER, băm token liền trước)` (tất định). Nhờ vậy phục hồi tính lại được cùng token mà **không lưu plaintext** (DB chỉ giữ SHA-256) và không ghi log. Không xoay thêm, không nhánh song song, **không gia hạn cửa sổ** (`usedAt` giữ nguyên). Chỉ biết token liền trước không đủ để tính kế nhiệm nếu không có khóa máy chủ.
+- **Nguyên tử/đồng thời:** xoay vẫn là một giao dịch có cập nhật có điều kiện (`usedAt IS NULL`); request thua cuộc đua giờ đọc lại hàng đã commit và đi vào phục hồi thay vì bị coi là trộm. N request đồng thời với một token → N phản hồi 200 cùng một cookie kế nhiệm. Kiểm tra sống của phiên khi phục hồi bằng `updateMany(revokedAt IS NULL)`.
+- **Ghi vết:** `auth.refresh_token.recovered` (audit, chỉ `elapsedMs`; không token).
+- **Rủi ro còn lại (tường minh):** kẻ có token liền trước (đánh cắp) và phát lại **trong ≤3 s sau lần xoay hợp lệ, trước khi kế nhiệm được dùng** sẽ nhận cùng kế nhiệm + access token mới. Giảm thiểu: cửa sổ ngắn; đóng ngay khi kế nhiệm được dùng; sau đó mọi phát lại là tái sử dụng → thu hồi cả phiên; hai bên cùng giữ một kế nhiệm thì lần dùng thứ hai sau cửa sổ bị phát hiện. Token cũ hơn một bậc không bao giờ phục hồi. Khóa dẫn xuất lộ + token liền trước lộ cho phép tính kế nhiệm (cần chiếm cả khóa máy chủ).
+- **Kiểm chứng:** `test/integration/auth-refresh-recovery.spec.ts` (9 test: phục hồi cùng kế nhiệm, đồng thời ×3, hết hạn cửa sổ, token cũ hơn, kế nhiệm đã dùng, đăng xuất/thu hồi/hết hạn phiên, cách ly phiên, không lưu plaintext); `auth.spec.ts` chạy với grace=0 để giữ nguyên các test nghiêm ngặt; E2E thật tải lại ở 40–340 ms: trước thất bại, sau **3/3 đạt**.
