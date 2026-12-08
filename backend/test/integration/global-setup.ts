@@ -14,6 +14,11 @@ export default async function globalSetup(): Promise<void> {
   const adminUrl = testUrl.replace('/puso_test', '/puso')
   const admin = new PrismaClient({ datasourceUrl: adminUrl })
   try {
+    // Isolation/cleanup (Phase 31): databases a killed run left behind (migration specs, restore drills) are dropped; TEST_DB_FRESH=1 also
+    // recreates puso_test, so a run starts from an empty schema instead of the accumulated data of earlier runs (`npm run test:int:fresh`).
+    const stale = await admin.$queryRaw<{ datname: string }[]>`SELECT datname FROM pg_database WHERE datname LIKE 'puso\_mig\_%' OR datname LIKE 'puso\_verify\_%'`
+    for (const d of stale) await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${d.datname}" WITH (FORCE)`)
+    if (process.env.TEST_DB_FRESH === '1') await admin.$executeRawUnsafe('DROP DATABASE IF EXISTS puso_test WITH (FORCE)')
     const exists = await admin.$queryRaw<{ n: number }[]>`SELECT 1 AS n FROM pg_database WHERE datname = 'puso_test'`
     if (exists.length === 0) await admin.$executeRawUnsafe('CREATE DATABASE puso_test')
   } finally {

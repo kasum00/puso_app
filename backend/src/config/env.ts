@@ -92,6 +92,8 @@ const EnvSchema = z.object({
   FILE_SCAN_LEASE_SECONDS: z.coerce.number().int().min(10).max(3600).default(300),
   /** Temporary uploads never adopted by a record are cleaned up after this long (NOT a medical-record retention period). */
   FILE_ABANDONED_UPLOAD_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+  /** Total bytes one data owner may hold in files (pending + stored, not deleted). Phase 31 resource limit; 1 GiB until product sets a quota. */
+  FILE_USER_QUOTA_BYTES: z.coerce.number().int().min(15 * 1024 * 1024).max(100 * 1024 ** 3).default(1024 ** 3),
   FILE_PENDING_UPLOADS_PER_HOUR: z.coerce.number().int().min(1).max(200).default(20),
   /** Product parameters pending owner confirmation (DATABASE_DESIGN §3.11): a dose is marked `missed` this long after it was due. */
   MEDICATION_MISSED_AFTER_MINUTES: z.coerce.number().int().min(10).max(1440).default(120),

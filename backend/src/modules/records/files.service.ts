@@ -48,6 +48,8 @@ export class FilesService {
       await this.policy.authorize({ actorId, subjectId, action: 'write', resourceType: 'record_file' }, ctx, tx)
       const [r] = await tx.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM file_objects WHERE owner_user_id = ${subjectId}::uuid AND scan_status = 'pending_upload' AND created_at > ${new Date(now.getTime() - 3_600_000)}`
       if ((r?.n ?? 0) >= this.env.FILE_PENDING_UPLOADS_PER_HOUR) throw new AppError('RATE_LIMITED', 'Too many uploads were started and not completed.', { retryAfter: 600 })
+      const [used] = await tx.$queryRaw<{ b: bigint }[]>`SELECT COALESCE(sum(size_bytes), 0)::bigint AS b FROM file_objects WHERE owner_user_id = ${subjectId}::uuid AND deleted_at IS NULL AND scan_status NOT IN ('infected', 'failed')`
+      if (Number(used?.b ?? 0) + body.size > this.env.FILE_USER_QUOTA_BYTES) throw new AppError('LIMIT_REACHED', 'The storage quota for this account is used up; delete a file first.')
       await tx.$executeRaw`
         INSERT INTO file_objects (id, owner_user_id, storage_key, original_name, declared_mime, size_bytes, upload_expires_at, complete_by)
         VALUES (${id}::uuid, ${subjectId}::uuid, ${key}, ${name}, ${body.mime}, ${body.size}, ${expires}, ${new Date(now.getTime() + this.env.FILE_COMPLETE_WINDOW_MINUTES * 60_000)})`

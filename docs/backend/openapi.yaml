@@ -5531,6 +5531,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        '409':
+          description: LIMIT_REACHED (per-owner storage quota)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: PAYLOAD_TOO_LARGE
           content:

@@ -187,3 +187,6 @@ flowchart TB
 
 ## Phase 28 — cấu hình risk engine
 `RISK_ENGINE_PROVIDER` (`none` mặc định ⇒ `not_available`; `fastapi`), `RISK_ENGINE_URL` (mạng riêng), `RISK_ENGINE_TOKEN` (≥ 16 ký tự, secret), `RISK_ENGINE_TIMEOUT_MS` (5000). Khung `risk-engine/` (Dockerfile) chỉ cho dev/staging; chưa có model nên **không triển khai ở production**. Không cần dịch vụ trả phí.
+
+## Phase 31 — vận hành cục bộ
+Cảnh báo vận hành (worker `/internal/ops-status`), sao lưu/khôi phục (`npm run ops:backup|verify|restore`), xác thực env (`ops:validate-env`), runbook trong `runbooks/`, checklist `RELEASE_READINESS.md`, bàn giao `HANDOVER.md`. Chỉ cục bộ; hosting/IaC/secret manager/PITR/pager chưa có (BD-15).

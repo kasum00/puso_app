@@ -169,6 +169,7 @@
 - **DoD:** báo cáo kiểm thử + danh sách rủi ro còn lại được chủ sản phẩm chấp nhận.
 
 ## Phase 31 — Operations Readiness
+- **Kết quả (cục bộ):** `PHASE_31_REPORT.md`; BD-90…BD-94. Làm được cục bộ: cảnh báo vận hành, độ tươi chữ ký ClamAV, sao lưu/khôi phục có kiểm chứng, xác thực env, cô lập DB test, khóa xóa dữ liệu, runbook, checklist, bàn giao. **Không làm được (phụ thuộc ngoài):** hosting (BD-15), IaC, secret manager, PITR thật, pager/dashboard, on-call, game day có người, CI từ xa, pentest.
 - **Công việc:** chọn hosting (BD-15) sau đánh giá pháp lý; IaC; secret manager; PITR + diễn tập khôi phục; runbook sự cố; on-call; dashboard + cảnh báo; quy trình break-glass; chính sách lưu giữ chạy tự động; xuất audit sang storage bất biến.
 - **Tiêu chí chấp nhận:** diễn tập khôi phục đạt RTO/RPO mục tiêu; runbook được thử bằng game day.
 - **Rủi ro:** yêu cầu lưu trữ trong nước (L2) giới hạn lựa chọn nhà cung cấp.

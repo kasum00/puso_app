@@ -61,7 +61,7 @@ async function seed(): Promise<void> {
   await migrator.$executeRawUnsafe(`
     INSERT INTO consent_records (user_id, purpose, purpose_version, granted, source)
     SELECT uuid_in(md5('perf-subject-' || i)::cstring), 'family_sharing', 0, true, 'settings' FROM generate_series(1, ${total}) AS i`)
-  await migrator.$executeRawUnsafe('ANALYZE access_grants; ANALYZE care_relationships; ANALYZE consent_records; ANALYZE users;')
+  for (const t of ['access_grants', 'care_relationships', 'consent_records', 'users']) await migrator.$executeRawUnsafe(`ANALYZE ${t}`) // one statement per call: a prepared statement cannot hold several
 }
 
 /** A policy wired to a Prisma client that records every SQL statement. */

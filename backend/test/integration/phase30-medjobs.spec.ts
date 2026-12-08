@@ -54,3 +54,21 @@ it('outage longer than 14 days: occurrences since the last generated dose are ge
   expect(Number((await migrator.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM dose_events WHERE medication_id = ${created.id}::uuid AND status = 'scheduled' AND scheduled_for < now() - interval '3 hours'`)[0]?.n)).toBe(0)
   void Clock
 })
+
+it('Phase 31: a very long outage is bounded (≤ 90 days back), idempotent, and everything created is closed as missed', async () => {
+  const A = await signUp('Bà Gián Đoạn Dài')
+  const created = (await api.keyed(A, '/members/me/medications', { name: 'Thuốc năm lần', times: ['06:00', '09:00', '12:00', '15:00', '18:00'] }, randomUUID()).expect(201)).body as { id: string }
+  const prisma = app.get(PrismaService)
+  await migrator.$executeRaw`UPDATE medication_schedules SET effective_from = now() - interval '400 days' WHERE medication_id = ${created.id}::uuid`
+  await migrator.$executeRaw`DELETE FROM dose_events WHERE medication_id = ${created.id}::uuid`
+  const deps: MedicationJobDeps = { prisma, adapters: [], now: () => new Date(), generateDays: 7, missedAfterMinutes: 120, reminders: false }
+  const t = performance.now(); await generateAllDoses(deps); const ms = Math.round(performance.now() - t)
+  const [r] = await migrator.$queryRaw<{ n: bigint; oldest_days: number }[]>`SELECT count(*) AS n, extract(epoch FROM now() - min(scheduled_for)) / 86400 AS oldest_days FROM dose_events WHERE medication_id = ${created.id}::uuid`
+  log('medjobs_long_outage', { events: Number(r?.n), oldestDays: Math.round(Number(r?.oldest_days ?? 0)), ms })
+  expect(Number(r?.n)).toBeLessThanOrEqual((90 + 7 + 2) * 5)
+  expect(Number(r?.n)).toBeGreaterThanOrEqual(90 * 5)
+  expect(Number(r?.oldest_days ?? 999)).toBeLessThanOrEqual(91)
+  expect(await generateAllDoses(deps)).toBe(0) // idempotent: nothing duplicated
+  await markMissedDoses(prisma, 120, new Date())
+  expect(Number((await migrator.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM dose_events WHERE medication_id = ${created.id}::uuid AND status = 'scheduled' AND scheduled_for < now() - interval '3 hours'`)[0]?.n)).toBe(0)
+})

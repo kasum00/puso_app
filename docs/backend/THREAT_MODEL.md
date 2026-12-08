@@ -150,7 +150,7 @@
 | Lộ URL tải | TTL 60 s, không log URL, attachment | Không thu hồi được trong ≤60 s; URL chuyển tiếp dùng được (BD-59) |
 | Path traversal / thay khóa đối tượng | Khóa do server sinh + `assertSafeKey`; tên tệp làm sạch | — |
 | Thay tệp sau khi tải (TOCTOU) | HEAD kiểm kích thước; quét sau hoàn tất; hash ghi lại; `clean/` là bản sao đã quét | — |
-| Lạm dụng tải lên/DoS lưu trữ | 15 MiB, 3 loại, 20 upload chưa xong/giờ, dọn upload bỏ dở 24 giờ | Chưa có hạn mức dung lượng/người; chưa kiểm thử tải (Phase 30) |
+| Lạm dụng tải lên/DoS lưu trữ | 15 MiB, 3 loại, 20 upload chưa xong/giờ, dọn upload bỏ dở 24 giờ, **hạn mức dung lượng/chủ dữ liệu (BD-91, Phase 31)**; 15 MiB và 8 lượt quét song song đã đo (clamd ≈ 950 MiB RAM) | Hạn mức 1 GiB là mặc định kỹ thuật chưa được sản phẩm duyệt; chưa có tải nhiều node/nhiều người dùng thật; PDF có nội dung chủ động chỉ dựa vào ClamAV + `attachment` |
 | Sai lệch DB ↔ bucket | Thứ tự ghi `clean/` → DB → xóa quarantine; thiếu object ⇒ 409; sao lưu cùng nhau | Rác trong bucket sau crash (không phục vụ) |
 | Tuân thủ giả (thuốc) | `missed` ≠ bằng chứng; công thức công khai; hiệu chỉnh có ghi vết; không ngưỡng tốt/xấu | Người dùng có thể xác nhận sai (tự khai); không xác minh |
 | Rò dữ liệu thuốc qua audit/thông báo | Audit không chứa tên/liều; nhắc dựng lúc đọc | — |

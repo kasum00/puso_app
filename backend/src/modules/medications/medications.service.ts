@@ -38,6 +38,9 @@ export const MAX_ACTIVE_MEDICATIONS = 50
  * It never creates an occurrence before the schedule row's own `effective_from` (no invented history), outside the medication's
  * start/end dates, or at/after the row's `effective_until` (a replaced schedule stops producing doses at the instant it was replaced).
  */
+/** After a long worker outage, doses older than this are not created retroactively (bounds one transaction at ~90 days x times-per-day per schedule; Phase 31). Older gaps stay empty, never fabricated as taken. */
+export const MAX_BACKFILL_DAYS = 90
+
 export async function generateDoses(tx: Tx, medicationId: string, now: Date, horizonDays: number): Promise<number> {
   const [m] = await tx.$queryRaw<MedRow[]>`SELECT ${COLS} FROM medications m JOIN users u ON u.id = m.subject_user_id AND u.status = 'active' WHERE m.id = ${medicationId}::uuid AND m.active`
   if (!m) return 0
@@ -54,7 +57,7 @@ export async function generateDoses(tx: Tx, medicationId: string, now: Date, hor
   const horizon = addDays(localDateOf(now, tz), horizonDays)
   const sched: string[] = []; const at: Date[] = []; const dates: string[] = []
   for (const s of schedules) {
-    const from = new Date(Math.max(s.effective_from.getTime(), s.last ? s.last.getTime() - 86_400_000 : 0))
+    const from = new Date(Math.max(s.effective_from.getTime(), s.last ? s.last.getTime() - 86_400_000 : 0, now.getTime() - MAX_BACKFILL_DAYS * 86_400_000))
     for (let day = localDateOf(from, tz); day <= horizon; day = addDays(day, 1)) {
       if (startOn && day < startOn) continue
       if (endOn && day > endOn) break

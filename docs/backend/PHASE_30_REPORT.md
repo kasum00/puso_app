@@ -44,3 +44,6 @@ Backend: openapi:sync, lint, typecheck, build, unit (211), prisma validate, db:s
 
 ## 8. Phạm vi chính xác của Phase 31 (không bắt đầu)
 Operations Readiness: chọn hosting (BD-15) sau đánh giá pháp lý; IaC; secret manager; PITR + diễn tập khôi phục; runbook/on-call; dashboard + cảnh báo (tuổi hàng đợi SMS/quét/thông báo/khẩn cấp, chữ ký ClamAV, dung lượng bucket, hàng quét kẹt, job sinh liều); sao lưu DB + bucket cùng nhau; cô lập/dọn DB test và lỗi teardown `migrations.spec`; chính sách lưu giữ/xóa; quyết định image nền Debian (CVE chưa vá); chuyển `REFRESH_DERIVATION_KEY` và các bí mật vào secret manager; quyết định hạn mức dung lượng/người dùng; giám sát lượt xem link chia sẻ.
+
+## 9. Cập nhật Phase 31 (các mục còn lại ở §6)
+15 MiB và quét ClamAV song song đã đo; hạn mức dung lượng/chủ dữ liệu đã thêm (BD-91); kiểm tra env refresh-key chạy được bằng test; backfill liều có chặn trên (BD-90); 429 báo riêng khỏi thông lượng thành công; E2E mock/thật chạy lại. Xem `PHASE_31_REPORT.md`.

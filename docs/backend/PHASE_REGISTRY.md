@@ -34,7 +34,7 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 | 28 | Risk Integration (khung) | ⏳ (tính toán thật: ⛔ mô hình thẩm định) | — | 22 + EXT |
 | 29 | Frontend Integration | ⏳ | — | 19–26 |
 | 30 | Performance & Security Testing | ✅ cục bộ | `PHASE_30_REPORT.md` | 29 |
-| 31 | Operations Readiness | ⛔ (hosting BD-15, pháp lý) | — | 30 |
+| 31 | Operations Readiness | 🟡 cục bộ (staging/production chưa đạt: hosting BD-15, pháp lý, pentest) | `PHASE_31_REPORT.md` | 30 |
 
 ## 2. Chi tiết từng phase
 
@@ -133,6 +133,7 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 - **Kết quả (cục bộ):** `PHASE_30_REPORT.md`; BD-86…BD-89. Pentest bên ngoài vẫn chưa làm [EXT]; CVE OS chưa vá vẫn chặn production.
 
 ### Phase 31 — Operations Readiness
+- **Kết quả (cục bộ):** `PHASE_31_REPORT.md`; BD-90…BD-94; `RELEASE_READINESS.md`, `HANDOVER.md`, `RETENTION_POLICY.md`, `runbooks/`. Chỉ đạt mức **sẵn sàng cục bộ**; staging/production **chưa đạt** (phụ thuộc ngoài, xem checklist).
 - **Chặn:** hosting (BD-15) sau đánh giá pháp lý; diễn tập PITR thật (19.1 chỉ kiểm chứng backup/restore logic bằng `pg_dump`).
 
 ## 3. Phát hiện được hoãn có chủ đích

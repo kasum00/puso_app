@@ -20,6 +20,7 @@ import { onAlertCreated, onMeasurementsChanged, PRODUCTION_EVALUATORS, type Rule
 import { onEmergencyActivated, onEmergencyEnded } from './modules/emergency'
 import { defaultChannelAdapters, onSessionReuseDetected, retryFailedDeliveries, type ChannelAdapter } from './modules/notifications'
 import { collectQueueStats } from './worker/queue-monitor'
+import { collectOpsStatus } from './worker/ops-status'
 import { generateAllDoses, markMissedDoses, sendDoseReminders, type MedicationJobDeps } from './modules/medications'
 import { purgeAbandonedUploads, recoverStuckScans, scanFile, type ScanDeps } from './modules/records'
 import { OutboxService } from './common/outbox/outbox.service'
@@ -110,6 +111,8 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
     if (job.name === JOB_QUEUE_STATS) {
       const stats = await collectQueueStats(prisma, [eventsQueue, emergencyQueue])
       log.info({ stats }, 'queue stats')
+      const ops = await collectOpsStatus({ prisma, queues: [eventsQueue, emergencyQueue], store: scanDeps.store, scanner: scanDeps.scanner })
+      for (const a of ops.alerts) log.warn({ alert: a.code, severity: a.severity, detail: a.detail }, 'ops alert')
       return stats.queues.length
     }
     if (job.name === JOB_AUDIT_PARTITIONS) return ensureAuditPartitions(prisma)
@@ -155,6 +158,10 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
     if (req.url === '/internal/queue-stats') {
       // Loopback only (the server binds 127.0.0.1). Counts and ages, never content.
       collectQueueStats(prisma, [eventsQueue, emergencyQueue]).then((st) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(st)), () => res.writeHead(503).end())
+      return
+    }
+    if (req.url === '/internal/ops-status') {
+      collectOpsStatus({ prisma, queues: [eventsQueue, emergencyQueue], store: scanDeps.store, scanner: scanDeps.scanner }).then((st) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(st)), () => res.writeHead(503).end())
       return
     }
     const alive = req.url === '/healthz' && Date.now() - lastBeat < 60_000 && eventsWorker.isRunning() && emergencyWorker.isRunning()

@@ -538,3 +538,23 @@ Chủ dự án đã duyệt 10 điểm dưới đây; Phase 25 **đối chiếu 
 
 ## BD-89 — Giới hạn tài nguyên của risk-engine (Phase 30)
 - `features`: ≤ 32 khóa, ≤ 400 điểm/khóa, chuỗi có độ dài tối đa, `mean` không NaN/Inf; thân yêu cầu > 256 KiB → 413. Trước đó danh sách không giới hạn (chỉ có xác thực bearer, mạng nội bộ). Engine vẫn là khung (luôn `withheld_low_confidence`).
+
+## BD-90 — Backfill liều giới hạn 90 ngày (sửa BD-86) (Phase 31)
+- BD-86 bỏ trần 14 ngày nhưng để mở: một lịch bị bỏ rất lâu có thể sinh hàng chục nghìn hàng trong một giao dịch. Nay `MAX_BACKFILL_DAYS = 90`: liều cũ hơn 90 ngày so với `now` **không** được tạo bù (khoảng trống đó để trống, không bịa là "đã uống"); trong 90 ngày vẫn được bù và `markMissed` đóng thành `missed`.
+- Đo: lịch 5 lần/ngày, hiệu lực từ 400 ngày trước, không có liều → **490 hàng**, cũ nhất 90 ngày, 185 ms, lần chạy thứ hai tạo 0 (idempotent), sau `markMissed` không còn liều `scheduled` quá hạn (`phase30-medjobs.spec.ts`). Đánh đổi (mất liều > 90 ngày) cần chủ sản phẩm chấp nhận; đổi hằng số nếu cần.
+
+## BD-91 — Hạn mức dung lượng tệp theo chủ dữ liệu (Phase 31)
+- `FILE_USER_QUOTA_BYTES` (mặc định 1 GiB, 15 MiB–100 GiB): tổng `size_bytes` của tệp chưa xóa, không tính `infected`/`failed`; vượt ⇒ `409 LIMIT_REACHED` khi khởi tạo upload (kiểm trong cùng giao dịch với giới hạn "20 upload chưa xong/giờ"). Con số 1 GiB là **mặc định kỹ thuật chống lạm dụng, chưa phải quyết định sản phẩm**. Chưa có quota theo gói hay quota theo người thân; tệp đã xóa mềm không tính.
+- Kiểm: `phase31.spec.ts` (đúng ngưỡng cho phép, vượt bị 409, người dùng khác không ảnh hưởng); `openapi.yaml` ghi 409.
+
+## BD-92 — Cảnh báo vận hành nằm trong worker; chưa có kênh gọi người (Phase 31)
+- `evaluateOpsAlerts` (hàm thuần) + `collectOpsStatus` đánh giá: tuổi/thất bại hàng đợi (SOS ngưỡng 30 s, critical), outbox kẹt, scanner không trả lời PING (critical, fail closed), tuổi CSDL chữ ký ClamAV (`zVERSION`, > 3 ngày = warning), kho đối tượng không với tới (critical), tệp chờ quét > 15 phút. Worker ghi `ops alert` (warn) mỗi phút và phục vụ `/internal/ops-status` (loopback). Mỗi probe có timeout 3 s; lỗi/timeout = "down" (không treo). Không đọc dữ liệu cá nhân hay lâm sàng.
+- **Không có** pager/dashboard (chưa chọn nhà cung cấp, không dịch vụ trả phí): tiêu chí "cảnh báo tới người trực" chưa đạt. Ngưỡng là điểm khởi đầu, không phải SLA.
+
+## BD-93 — Công cụ sao lưu/khôi phục cục bộ và cô lập DB kiểm thử (Phase 31)
+- `ops:backup`/`ops:verify`/`ops:restore`: pg_dump + tar volume MinIO + manifest SHA-256; verify khôi phục vào DB và MinIO **tạm**, so số hàng và băm từng tệp; restore chỉ vào DB mới. Bản sao đối tượng là sao chép tệp (crash-consistent; nhất quán khi dừng api/worker). Phát hiện kèm: hàng `clean` mà object vắng trong kho được liệt kê (lệch DB↔bucket).
+- `test:int:fresh` + dọn DB mồ côi trong `global-setup`: giảm trôi dữ liệu giữa các lượt chạy; `test:int` thường vẫn dùng DB tích lũy (cố ý, cho các phép đo). Hai lượt `test:int` đồng thời là sai quy trình.
+- Không thay thế PITR; chưa mã hóa/ngoài máy.
+
+## BD-94 — Không xóa tự động mới; công tắc xóa bị chặn ở staging/production (Phase 31)
+- Không thêm job xóa dữ liệu. `RETENTION_POLICY.md` liệt kê xóa kỹ thuật đang chạy và 3 xóa không thể hoàn tác đang TẮT; `ops:validate-env` từ chối bật chúng ở staging/production; test đơn vị khóa danh sách bảng bị xóa và cấm `DELETE FROM` lên dữ liệu lâm sàng/đồng thuận/audit.
