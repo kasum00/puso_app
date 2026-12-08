@@ -629,3 +629,11 @@ Ký hiệu: **R** = Real API (đã chạy với backend thật); **P** = Partial
 **Tổng 75 màn — Phase 29.1 (đếm tự động từ bảng): R 61 · P 2 · U 2 · D 0 · D23 7 · L 3.** Trước 29.1 (Phase 29): R 21 · P 6 · U 4 · D 33 · D23 7 · L 4. D = 0: không còn màn nào bị hoãn tùy tiện; D23 (7 màn) là hoãn hợp lệ (Phase 23, không có thiết bị/wearable thật); U (2) = backend không có (care-task BD-11; thanh toán).
 
 **R nghĩa là adapter thật + trạng thái rỗng/lỗi trung thực.** Có E2E thật riêng (`e2e-real/real.spec.ts`, `e2e-real/phase291.spec.ts`): 02, 02a, 02b, 02f, 07, 08, 12b, 12c, 13, 15d/15e, 18, 18a, 18b, 18c, 20 (mật khẩu), 21a, 66–68, 71 và phiên khi tải lại. Các màn R còn lại được nối qua adapter + kiểm thử đơn vị/kiểu nhưng **chưa có hành trình E2E riêng**.
+
+## Phase 32 — Lifestyle (màn bổ sung L1–L3, ngoài ma trận 75 màn)
+| Màn | Service | API | Trạng thái |
+|---|---|---|---|
+| L1 `/lifestyle` | `lifestyle.overview` | `GET /members/me/lifestyle/overview` | R (6 trụ cột; 4 chưa phát hành → "Chưa khả dụng") |
+| L2 `/lifestyle/:pillar` | `summary`, `listEntries`, `deleteEntry` | `GET …/lifestyle/summary`, `GET …/lifestyle/entries`, `DELETE /lifestyle/entries/{id}` | R (activity, sleep) |
+| L3 `/lifestyle/:pillar/log` | `consentGranted`, `grantConsent`, `addActivity`, `addSleep` | `GET|PUT /me/consents/lifestyle_self_report`, `POST /members/me/lifestyle/entries` (`Idempotency-Key`) | R (activity, sleep) |
+Lối vào: thẻ ở 04 và 05 (chỉ hồ sơ của mình); liên kết "Ghi nhận tự khai" ở 06d/06e (chế độ http). Mock chỉ giữ bộ nhớ tạm rỗng, không số liệu minh họa.

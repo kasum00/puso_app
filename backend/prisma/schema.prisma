@@ -154,6 +154,8 @@ model User {
   aiConversationsAbout    AiConversation[]          @relation("AiSubject")
   riskAssessments         RiskAssessment[]
   emergencyContactOf      EmergencyContact[]        @relation("EmContactLinked")
+  lifestyleEntries        LifestyleEntry[]          @relation("LifestyleSubject")
+  lifestyleAuthored       LifestyleEntry[]          @relation("LifestyleAuthor")
 
   @@map("users")
 }
@@ -1230,4 +1232,26 @@ model RiskAssessment {
 
   @@index([subjectUserId, computedAt(sort: Desc)], map: "risk_assessments_subject_idx")
   @@map("risk_assessments")
+}
+
+model LifestyleEntry {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectUserId  String    @map("subject_user_id") @db.Uuid
+  pillar         String
+  kind           String
+  localDate      DateTime  @map("local_date") @db.Date
+  occurredAt     DateTime  @map("occurred_at") @db.Timestamptz(6)
+  timeZone       String    @map("time_zone")
+  data           Json      @default("{}")
+  source         String    @default("self_report")
+  measurementIds String[]  @default([]) @map("measurement_ids") @db.Uuid
+  createdBy      String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime? @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+  subject        User      @relation("LifestyleSubject", fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  author         User      @relation("LifestyleAuthor", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([subjectUserId, pillar, localDate(sort: Desc), createdAt(sort: Desc), id(sort: Desc)], map: "lifestyle_entries_subject_idx")
+  @@map("lifestyle_entries")
 }

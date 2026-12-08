@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { latencyMs } from '@/services/mocks'
+import { useMockDb } from '@/services/mocks/db'
+import { useUi } from '@/stores/ui'
+import { PRESETS, SCOPES } from '@/services/access/policy'
+import { EXTRA_SCREENS, SCREENS } from '@/app/router/screens'
+import LifestyleDashboard from '@/features/lifestyle/pages/LifestyleDashboard'
+import LifestyleLog from '@/features/lifestyle/pages/LifestyleLog'
+import PillarDetail from '@/features/lifestyle/pages/PillarDetail'
+
+const wrap = (ui: ReactNode, path: string, pattern = '*') => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={[path]}><Routes><Route path={pattern} element={ui} /></Routes></MemoryRouter>
+  </QueryClientProvider>)
+beforeEach(() => { latencyMs.value = 0; useMockDb.getState().reset(); useUi.setState({ activeMemberId: 'self', demoState: 'default' } as never) })
+
+describe('Lối sống (Phase 32) — tự khai, không điểm', () => {
+  it('scope `lifestyle` tồn tại nhưng KHÔNG nằm trong mức nào, kể cả "Toàn bộ"', () => {
+    expect(SCOPES.some((s) => s.id === 'lifestyle')).toBe(true)
+    for (const p of PRESETS) expect(p.scopes).not.toContain('lifestyle')
+  })
+
+  it('màn bổ sung không làm đổi registry 75 màn', () => {
+    expect(SCREENS).toHaveLength(75)
+    expect(EXTRA_SCREENS.map((s) => s.id)).toEqual(['L1', 'L2', 'L3'])
+    expect(EXTRA_SCREENS.every((s) => !SCREENS.some((x) => x.path === s.path))).toBe(true)
+  })
+
+  it('dashboard: 6 trụ cột, 4 trụ cột chưa phát hành nói "Chưa khả dụng", không điểm/nhận định', async () => {
+    wrap(<LifestyleDashboard />, '/lifestyle')
+    for (const n of ['Dinh dưỡng', 'Vận động', 'Giấc ngủ', 'Quản lý căng thẳng', 'Tránh chất có hại', 'Kết nối xã hội']) expect(await screen.findByText(n)).toBeInTheDocument()
+    expect(screen.getAllByText(/Chưa khả dụng/)).toHaveLength(4)
+    expect(screen.getAllByText(/Chưa có ghi nhận trong 7 ngày/)).toHaveLength(2) // vận động, giấc ngủ: không có số 0 bịa
+    for (const id of ['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social']) expect(screen.getByTestId(`pillar-${id}`).textContent).not.toMatch(/điểm|nguy cơ|\bTốt\b|\bỔn định\b|\d+\/100/i)
+    expect(screen.getByText(/Dữ liệu do bạn tự ghi/)).toBeInTheDocument()
+  })
+
+  it('trụ cột chưa phát hành: chi tiết và form ghi nhận đều nói chưa khả dụng, không form', async () => {
+    wrap(<PillarDetail />, '/lifestyle/stress', '/lifestyle/:pillar')
+    expect(await screen.findByText('Chưa khả dụng')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Ghi nhận/ })).toBeNull()
+  })
+
+  it('ghi nhận vận động: kiểm tra đầu vào, lưu, rồi chi tiết hiện tổng hợp từ đúng những gì đã ghi', async () => {
+    const u = userEvent.setup()
+    const form = wrap(<LifestyleLog />, '/lifestyle/activity/log', '/lifestyle/:pillar/log')
+    await u.click(await screen.findByRole('button', { name: 'Lưu ghi nhận' }))
+    expect(await screen.findByText('Nhập số bước hoặc số phút vận động.')).toBeInTheDocument()
+    await u.type(screen.getByLabelText('Số bước'), '3000'); await u.type(screen.getByLabelText('Số phút vận động'), '25')
+    await u.click(screen.getByRole('radio', { name: 'Đi bộ' }))
+    await u.click(screen.getByRole('button', { name: 'Lưu ghi nhận' }))
+    await waitFor(() => expect(useUi.getState().toast).toBeTruthy())
+    form.unmount()
+    wrap(<PillarDetail />, '/lifestyle/activity', '/lifestyle/:pillar')
+    expect(await screen.findByTestId('lifestyle-summary')).toHaveTextContent('3.000')
+    expect(screen.getByTestId('lifestyle-summary')).toHaveTextContent('25 phút')
+    expect(screen.getAllByTestId('lifestyle-entry')).toHaveLength(1)
+    expect(screen.getByText(/Tự khai/)).toBeInTheDocument()
+  })
+
+  it('giấc ngủ: giờ dậy phải sau giờ ngủ; thời gian ngủ chỉ là phép trừ hai giờ người dùng nhập', async () => {
+    const u = userEvent.setup()
+    wrap(<LifestyleLog />, '/lifestyle/sleep/log', '/lifestyle/:pillar/log')
+    const bed = await screen.findByLabelText('Giờ đi ngủ'); const wake = screen.getByLabelText('Giờ thức dậy')
+    await u.type(bed, '2026-12-07T23:00'); await u.type(wake, '2026-12-07T22:00')
+    await u.click(screen.getByRole('button', { name: 'Lưu ghi nhận' }))
+    expect(await screen.findByText(/Giờ dậy phải sau giờ ngủ/)).toBeInTheDocument()
+    await u.clear(wake); await u.type(wake, '2026-12-08T06:30')
+    expect(await screen.findByText(/Thời gian ngủ theo giờ bạn nhập: 7 giờ 30 phút/)).toBeInTheDocument()
+  })
+})

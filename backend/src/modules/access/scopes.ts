@@ -1,5 +1,5 @@
-/** The ten data scopes (frontend `SCOPES`, AUTHORIZATION_MATRIX §1). No wildcard exists. */
-export const SCOPES = ['summary', 'vitals', 'insights', 'alerts', 'meds', 'appointments', 'records', 'sos', 'device', 'contact'] as const
+/** The eleven data scopes (frontend `SCOPES`, AUTHORIZATION_MATRIX §1). No wildcard exists. */
+export const SCOPES = ['summary', 'vitals', 'insights', 'alerts', 'meds', 'appointments', 'records', 'sos', 'device', 'contact', 'lifestyle'] as const
 export type Scope = (typeof SCOPES)[number]
 export const isScope = (v: unknown): v is Scope => typeof v === 'string' && (SCOPES as readonly string[]).includes(v)
 
@@ -12,7 +12,8 @@ export type PresetId = (typeof PRESET_IDS)[number]
  * this table, so editing it changes what FUTURE applications grant and nothing that already exists.
  */
 export const PRESETS: Readonly<Record<PresetId, readonly Scope[]>> = Object.freeze({
-  full: SCOPES,
+  // `lifestyle` is in NO preset (BD-95): it is granted explicitly, person by person.
+  full: SCOPES.filter((s) => s !== 'lifestyle'),
   summary: ['summary', 'alerts', 'sos', 'contact', 'device'],
   alerts: ['alerts', 'sos', 'contact'],
   emergency: ['sos', 'contact'],
@@ -60,5 +61,7 @@ export const RESOURCES = {
   insight: { scope: 'insights', category: 'insight', granteeWrite: false },
   // Phase 28. Risk assessments need `insights` (+ `vitals` for the data behind them); the subject's `ai_analysis` consent is checked on top.
   risk_assessment: { scope: 'insights', category: 'risk_assessment', granteeWrite: false },
+  // Phase 32. Self-reported lifestyle entries: relatives read with `lifestyle`; only the subject writes (BD-46 / BD-96).
+  lifestyle_entry: { scope: 'lifestyle', category: 'lifestyle_entry', granteeWrite: false },
 } as const satisfies Record<string, { scope: Scope; category: string; granteeWrite: boolean }>
 export type ResourceType = keyof typeof RESOURCES

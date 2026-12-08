@@ -7170,6 +7170,355 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
       x-implemented: true
+  /members/{memberId}/lifestyle/overview:
+    get:
+      tags:
+      - lifestyle
+      summary: Tổng quan 6 trụ cột lối sống (tự khai)
+      operationId: getMembersMemberIdLifestyleOverview
+      description: |-
+        **Authorization:** self hoặc `lifestyle`. Đọc dữ liệu người khác ghi `audit_logs`.
+
+        **Screens:** L1–L3 (Lifestyle, Phase 32)
+      parameters:
+      - name: memberId
+        in: path
+        required: true
+        schema:
+          type: string
+          description: UUID of the data subject, or 'me'
+          pattern: ^(me|[0-9a-fA-F-]{36})$
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleOverview"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+  /members/{memberId}/lifestyle/summary:
+    get:
+      tags:
+      - lifestyle
+      summary: Tóm tắt tất định (đếm/tổng/trung bình, không điểm)
+      operationId: getMembersMemberIdLifestyleSummary
+      description: |-
+        **Authorization:** self hoặc `lifestyle`.
+
+        **Screens:** L1–L3 (Lifestyle, Phase 32)
+      parameters:
+      - name: memberId
+        in: path
+        required: true
+        schema:
+          type: string
+          description: UUID of the data subject, or 'me'
+          pattern: ^(me|[0-9a-fA-F-]{36})$
+      - name: pillar
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - activity
+          - sleep
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          enum:
+          - 7
+          - 14
+          - 28
+          default: 7
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleSummary"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+  /members/{memberId}/lifestyle/entries:
+    get:
+      tags:
+      - lifestyle
+      summary: Danh sách ghi nhận lối sống
+      operationId: getMembersMemberIdLifestyleEntries
+      description: |-
+        **Authorization:** self hoặc `lifestyle`.
+
+        **Screens:** L1–L3 (Lifestyle, Phase 32)
+      parameters:
+      - &a10
+        name: memberId
+        in: path
+        required: true
+        schema:
+          type: string
+          description: UUID of the data subject, or 'me'
+          pattern: ^(me|[0-9a-fA-F-]{36})$
+      - name: pillar
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - nutrition
+          - activity
+          - sleep
+          - stress
+          - substances
+          - social
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleEntryPage"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+    post:
+      tags:
+      - lifestyle
+      summary: Ghi nhận vận động hoặc giấc ngủ (tự khai)
+      operationId: postMembersMemberIdLifestyleEntries
+      description: |-
+        **Authorization:** chỉ chính chủ (không ghi thay, BD-46/BD-96); cần đồng thuận `lifestyle_self_report`. Số bước/phút/thời gian ngủ được ghi vào `health_measurements` (manual) trong cùng giao dịch.
+
+        **Screens:** L1–L3 (Lifestyle, Phase 32)
+      parameters:
+      - *a10
+      - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LifestyleEntryCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleEntry"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED | CONSENT_REQUIRED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: LIMIT_REACHED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED | OUT_OF_TECHNICAL_RANGE | IDEMPOTENCY_KEY_REUSED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+  /lifestyle/entries/{entryId}:
+    patch:
+      tags:
+      - lifestyle
+      summary: "Sửa trường mô tả của một ghi nhận (số lượng: xóa và ghi lại)"
+      operationId: patchLifestyleEntriesEntryId
+      description: |-
+        **Authorization:** chỉ chính chủ.
+
+        **Screens:** L1–L3 (Lifestyle, Phase 32)
+      parameters:
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LifestyleEntryPatch"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleEntry"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+    delete:
+      tags:
+      - lifestyle
+      summary: Xóa mềm một ghi nhận (và số đo đi kèm)
+      operationId: deleteLifestyleEntriesEntryId
+      description: |-
+        **Authorization:** chỉ chính chủ.
+
+        **Screens:** L1–L3 (Lifestyle, Phase 32)
+      parameters:
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
 components:
   securitySchemes:
     bearerAuth:
@@ -7273,6 +7622,7 @@ components:
       - sos
       - device
       - contact
+      - lifestyle
     Preset:
       type: string
       enum:
@@ -7305,6 +7655,7 @@ components:
       - provider_sharing
       - emergency_location
       - notifications
+      - lifestyle_self_report
     PageInfo:
       type: object
       additionalProperties: false
@@ -9006,6 +9357,8 @@ components:
               type: boolean
             contact:
               type: boolean
+            lifestyle:
+              type: boolean
           required:
           - summary
           - vitals
@@ -9017,6 +9370,7 @@ components:
           - sos
           - device
           - contact
+          - lifestyle
         level:
           anyOf:
           - type: string
@@ -9098,7 +9452,7 @@ components:
       properties:
         scopes:
           minItems: 1
-          maxItems: 10
+          maxItems: 11
           type: array
           items:
             type: string
@@ -9113,6 +9467,7 @@ components:
             - sos
             - device
             - contact
+            - lifestyle
         level:
           type: string
           enum:
@@ -9152,7 +9507,7 @@ components:
       properties:
         scopes:
           minItems: 1
-          maxItems: 10
+          maxItems: 11
           type: array
           items:
             type: string
@@ -9167,6 +9522,7 @@ components:
             - sos
             - device
             - contact
+            - lifestyle
         message:
           type: string
           maxLength: 200
@@ -9228,7 +9584,7 @@ components:
       properties:
         scopes:
           minItems: 1
-          maxItems: 10
+          maxItems: 11
           type: array
           items:
             type: string
@@ -9243,6 +9599,7 @@ components:
             - sos
             - device
             - contact
+            - lifestyle
         expiresAt:
           anyOf:
           - type: string
@@ -9316,7 +9673,7 @@ components:
           - decline
         scopes:
           minItems: 1
-          maxItems: 10
+          maxItems: 11
           type: array
           items:
             type: string
@@ -9331,6 +9688,7 @@ components:
             - sos
             - device
             - contact
+            - lifestyle
         expiresAt:
           anyOf:
           - type: string
@@ -11707,4 +12065,324 @@ components:
           maxLength: 128
       required:
       - currentPassword
+      additionalProperties: false
+    LifestyleEntry:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - memberId
+      - pillar
+      - kind
+      - localDate
+      - occurredAt
+      - source
+      - steps
+      - activeMinutes
+      - workoutType
+      - sleepMinutes
+      - bedtime
+      - wakeTime
+      - awakenings
+      - note
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        memberId:
+          type: string
+          format: uuid
+        pillar:
+          type: string
+          enum:
+          - nutrition
+          - activity
+          - sleep
+          - stress
+          - substances
+          - social
+        kind:
+          type: string
+          enum:
+          - workout
+          - sleep_diary
+        localDate:
+          type: string
+          format: date
+        occurredAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+          enum:
+          - self_report
+        steps: &a11
+          type:
+          - integer
+          - "null"
+        activeMinutes: *a11
+        workoutType: &a12
+          type:
+          - string
+          - "null"
+        sleepMinutes: *a11
+        bedtime: *a12
+        wakeTime: *a12
+        awakenings: *a11
+        note: *a12
+        createdAt:
+          type: string
+          format: date-time
+    LifestyleEntryPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LifestyleEntry"
+        page:
+          $ref: "#/components/schemas/PageInfo"
+    PillarOverview:
+      type: object
+      additionalProperties: false
+      required:
+      - pillar
+      - status
+      - daysWithData7d
+      - lastRecordedAt
+      - sources
+      properties:
+        pillar:
+          type: string
+          enum:
+          - nutrition
+          - activity
+          - sleep
+          - stress
+          - substances
+          - social
+        status:
+          type: string
+          enum:
+          - available
+          - no_data
+          - not_available
+          description: "`not_available` = trụ cột chưa được phát hành; `no_data` = chưa có ghi nhận trong 7 ngày."
+        daysWithData7d:
+          type:
+          - integer
+          - "null"
+        lastRecordedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        sources:
+          type: array
+          items:
+            type: string
+            enum:
+            - self_report
+            - device
+    LifestyleOverview:
+      type: object
+      additionalProperties: false
+      required:
+      - memberId
+      - generatedAt
+      - pillars
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        generatedAt:
+          type: string
+          format: date-time
+        pillars:
+          type: array
+          items:
+            $ref: "#/components/schemas/PillarOverview"
+    LifestyleSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - memberId
+      - pillar
+      - from
+      - to
+      - days
+      - status
+      - daysWithData
+      - sources
+      - activity
+      - sleep
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        pillar:
+          type: string
+          enum:
+          - activity
+          - sleep
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        days:
+          type: integer
+        status:
+          type: string
+          enum:
+          - available
+          - no_data
+        daysWithData:
+          type: integer
+        sources:
+          type: array
+          items:
+            type: string
+            enum:
+            - self_report
+            - device
+        activity:
+          oneOf:
+          - type: "null"
+          - type: object
+            additionalProperties: false
+            required:
+            - totalSteps
+            - totalActiveMinutes
+            - workouts
+            properties:
+              totalSteps:
+                type:
+                - number
+                - "null"
+              totalActiveMinutes:
+                type:
+                - number
+                - "null"
+              workouts:
+                type: integer
+        sleep:
+          oneOf:
+          - type: "null"
+          - type: object
+            additionalProperties: false
+            required:
+            - nights
+            - averageSleepMinutes
+            - diaryNights
+            - averageAwakenings
+            properties:
+              nights:
+                type: integer
+              averageSleepMinutes:
+                type:
+                - integer
+                - "null"
+              diaryNights:
+                type: integer
+              averageAwakenings:
+                type:
+                - number
+                - "null"
+    LifestyleEntryCreate:
+      anyOf:
+      - type: object
+        properties:
+          pillar:
+            type: string
+            const: activity
+          occurredAt:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          steps:
+            type: integer
+            minimum: 1
+            maximum: 100000
+          activeMinutes:
+            type: integer
+            minimum: 1
+            maximum: 1440
+          workoutType:
+            type: string
+            enum:
+            - walking
+            - running
+            - cycling
+            - swimming
+            - strength
+            - yoga
+            - other
+          note:
+            type: string
+            minLength: 1
+            maxLength: 200
+        required:
+        - pillar
+        - occurredAt
+        additionalProperties: false
+      - type: object
+        properties:
+          pillar:
+            type: string
+            const: sleep
+          bedtime:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          wakeTime:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          awakenings:
+            type: integer
+            minimum: 0
+            maximum: 20
+          note:
+            type: string
+            minLength: 1
+            maxLength: 200
+        required:
+        - pillar
+        - bedtime
+        - wakeTime
+        additionalProperties: false
+    LifestyleEntryPatch:
+      type: object
+      properties:
+        workoutType:
+          anyOf:
+          - type: string
+            enum:
+            - walking
+            - running
+            - cycling
+            - swimming
+            - strength
+            - yoga
+            - other
+          - type: "null"
+        awakenings:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 20
+          - type: "null"
+        note:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 200
+          - type: "null"
       additionalProperties: false

@@ -92,6 +92,7 @@ export default function VitalDetail() {
             </ul>
             <Link to={`/health/manual?type=${mm}`} className="font-label text-label-lg text-primary-dark min-h-[44px] inline-flex items-center gap-1"><Icon name="edit_note" className="text-[1.25rem]" />Quản lý số đo nhập tay</Link>
           </Section>)}
+        {LIVE && (metric === 'sleep' || metric === 'activity') && id === 'self' && <Link to={`/lifestyle/${metric}/log`} className="font-label text-label-lg text-primary-dark min-h-[44px] inline-flex items-center gap-1"><Icon name="edit_note" className="text-[1.25rem]" />Ghi nhận tự khai ({metric === 'sleep' ? 'giấc ngủ' : 'vận động'})</Link>}
         {!LIVE && metric === 'heartRate' && <Section title="Phân bổ nhịp tim"><div className="grid grid-cols-2 gap-3">{[['Nhịp tim khi nghỉ', '69'], ['Nhịp tim khi đi bộ', '96']].map(([k, v]) => <Card key={k} className="p-4"><p className="font-label text-label-sm text-secondary-text">{k}</p><p className="font-metric text-metric-md tabular-nums">{v} <span className="font-label text-label-sm">bpm</span></p></Card>)}</div></Section>}
         {!LIVE && metric === 'sleep' && (
           <Section title="Chu kỳ giấc ngủ"><Card className="flex flex-col gap-3"><p className="font-label text-label-md text-secondary-text">4 chu kỳ • 22:45 – 06:09 • Hiệu suất ngủ 91%</p>

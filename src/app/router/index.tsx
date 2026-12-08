@@ -3,7 +3,7 @@ import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, redirect } from 'react-router-dom'
 import type { RouteObject } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
-import { SCREENS } from './screens'
+import { SCREENS, EXTRA_SCREENS } from './screens'
 import { SkeletonList } from '@/components/ui/States'
 import { SubHeader } from '@/components/layout/AppHeader'
 import { LinkButton } from '@/components/ui/Button'
@@ -43,7 +43,7 @@ const guard = (path: string) => async () => {
   return null
 }
 
-const children: RouteObject[] = SCREENS.map((s) => {
+const children: RouteObject[] = [...SCREENS, ...EXTRA_SCREENS].map((s) => {
   const loader = findLoader(s.module, s.file)
   const Page = loader ? lazy(loader) : () => <PendingScreen name={s.name} />
   const page = <Suspense fallback={<div className="p-page-margin"><SkeletonList /></div>}><Page /></Suspense>

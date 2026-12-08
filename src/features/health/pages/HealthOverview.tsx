@@ -17,6 +17,7 @@ import { isAccessDenied } from '@/services/access/policy'
 import { useSimpleMode } from '@/hooks/useSimpleMode'
 
 /** Chế độ máy chủ: không có nhận định lâm sàng do giao diện tự đặt ra ("Ổn định", "Tốt"…), chỉ giá trị, nguồn và thời điểm. */
+import { LifestyleEntryCard } from '@/features/lifestyle/EntryCard'
 const LIVE = apiMode === 'http'
 type Tab = 'overview' | 'trends' | 'records'
 
@@ -48,6 +49,7 @@ export default function HealthOverview() {
       <main className="px-page-margin flex flex-col gap-section">
         <PersonSwitcher />
         <SegmentedControl label="Phân mục sức khỏe" value={tab} onChange={setTab} options={[{ id: 'overview', label: 'Tổng quan' }, { id: 'trends', label: 'Xu hướng' }, { id: 'records', label: 'Hồ sơ' }]} />
+        {id === 'self' && <LifestyleEntryCard />}
         {demo === 'insufficientData' && <NoticeBanner tone="missing" icon="query_stats" title="Chưa đủ dữ liệu" body="Cần thêm ít nhất 3 ngày dữ liệu để so với mức nền cá nhân." />}
         {demo === 'poorSensor' && <NoticeBanner tone="attention" icon="sensors_off" title="Chất lượng cảm biến thấp" body="Hãy đeo đồng hồ sát cổ tay hơn để có số đo đáng tin cậy." to="/devices/diagnostics" cta="Chẩn đoán thiết bị" />}
 

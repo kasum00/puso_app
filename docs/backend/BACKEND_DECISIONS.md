@@ -558,3 +558,17 @@ Chủ dự án đã duyệt 10 điểm dưới đây; Phase 25 **đối chiếu 
 
 ## BD-94 — Không xóa tự động mới; công tắc xóa bị chặn ở staging/production (Phase 31)
 - Không thêm job xóa dữ liệu. `RETENTION_POLICY.md` liệt kê xóa kỹ thuật đang chạy và 3 xóa không thể hoàn tác đang TẮT; `ops:validate-env` từ chối bật chúng ở staging/production; test đơn vị khóa danh sách bảng bị xóa và cấm `DELETE FROM` lên dữ liệu lâm sàng/đồng thuận/audit.
+
+## BD-95…BD-99 — Lifestyle Medicine (Phase 32+) — **ĐÃ DUYỆT (chủ dự án) để bắt đầu Phase 32; BD-95/96 áp dụng ở Phase 32, BD-97–99 áp dụng ở phase tương ứng** (xem `LIFESTYLE_MEDICINE_PLAN.md`, `PHASE_32_REPORT.md`)
+- **BD-95 Phạm vi quyền:** thêm scope `lifestyle` (dinh dưỡng, vận động, giấc ngủ) ở Phase 32 và `lifestyle_sensitive` (căng thẳng, chất có hại, xã hội) ở Phase 34; không preset nào chứa chúng; grant cũ không tự mở rộng; `lifestyle_sensitive` mặc định loại khỏi ngữ cảnh AI, báo cáo gia đình, thẻ khẩn cấp, yêu cầu dữ liệu cơ sở, nội dung thông báo. *Phương án thay thế:* dùng lại `summary`/`vitals` (không khuyến nghị: lộ dữ liệu nhạy cảm theo scope rộng).
+- **BD-96 Chỉ tự khai, một nguồn sự thật:** `source` ∈ {`self_report`}; `device` bị DB từ chối tới khi Phase 23 mở. Số đo định lượng vào `health_measurements` (manual), thẻ/nhật ký vào `lifestyle_entries`, cùng giao dịch, không ghi đôi. Không dùng `stress_index` cho tự đánh giá. Người thân không ghi thay (BD-11/BD-46).
+- **BD-97 Care-task/nudge không phải ghi thay:** là yêu cầu gửi tới chủ dữ liệu, chỉ chủ hoàn thành/từ chối bằng lựa chọn cố định; nudge 3/ngày/cặp; chỉ trong ứng dụng. Quyết định ghi thay thật (BD-11) vẫn riêng và mở.
+- **BD-98 Không công thức lâm sàng:** không điểm mẫu hình ăn uống, không quy đổi đơn vị cồn, không ngưỡng/nhãn đánh giá, không so với dân số; chỉ đếm/tổng/trung bình. Thêm chúng cần clinical owner duyệt công thức bằng văn bản.
+- **BD-99 Nội dung cần duyệt:** từ ngữ thang căng thẳng 1 chạm, danh mục món/tác nhân, câu hỏi xã hội/cô đơn (`lifestyle_instruments`, bản quyền công cụ khảo sát nếu có), lựa chọn đáp check-in: `content_status` mặc định `draft`; tới khi duyệt, tính năng hiển thị "chưa khả dụng". Lưu giữ/xóa theo `RETENTION_POLICY.md` (không xóa tự động mới).
+
+### Áp dụng ở Phase 32 (BD-95/BD-96) — sai khác so với kế hoạch
+- Scope `lifestyle` đã thêm (11 scope); **không preset nào chứa nó** (`full` = 10 scope cũ). `lifestyle_sensitive` **chưa** thêm (Phase 34). Grant cũ không đổi.
+- Consent purpose `lifestyle_self_report` (v0 nháp); ghi cần consent của chính chủ (`CONSENT_REQUIRED`); đọc bởi người thân dùng `family_sharing` + scope như mọi dữ liệu khác.
+- `PATCH /lifestyle/entries/{id}` **chỉ sửa trường mô tả** (loại tập, số lần thức giấc, ghi chú); sửa số lượng = xóa rồi ghi lại — để giữ một nguồn sự thật (số đo không bị sửa ngầm). Xóa là xóa mềm, kéo theo xóa số đo đi kèm trong cùng giao dịch.
+- Màn bổ sung L1–L3 nằm ở `EXTRA_SCREENS`, **không** nằm trong registry 75 màn Stitch. Dashboard ở Phase 32 chỉ cho hồ sơ của chính mình (API đã hỗ trợ đọc theo thành viên; giao diện người thân ở Phase 37).
+- Người thân có scope `lifestyle` nhận 403 khi ghi/xóa/sửa (khớp cách xử lý số đo), người không liên quan nhận 404.

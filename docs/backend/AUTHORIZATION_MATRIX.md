@@ -288,3 +288,12 @@ Tài nguyên mới trong `RESOURCES` (đều `granteeWrite:false`, BD-46): `aler
 | Tài nguyên | Scope | Ghi | Ghi chú |
 |---|---|---|---|
 | `risk_assessment` | `insights` (+ `vitals_latest` cho dữ liệu nền) | không (chỉ hệ thống ghi qua dịch vụ) | consent `ai_analysis` của chủ thể; đọc của người khác ghi audit `data.risk_assessment.read`; người lạ 404, thiếu scope 403 |
+
+## Phase 32 — Lifestyle (đã triển khai)
+Tài nguyên `lifestyle_entry` → scope `lifestyle`; `granteeWrite=false` (BD-46/BD-96). `lifestyle` không nằm trong preset nào.
+
+| Endpoint | Scope | Chính chủ | Người thân có `lifestyle` | Người thân có scope khác | Quan hệ không scope | Người lạ |
+|---|---|---|---|---|---|---|
+| `GET /members/{id}/lifestyle/{overview,summary,entries}` | lifestyle | ✅ | ✅ đọc (ghi audit `data.lifestyle_entry.read`) | ❌403 | ❌403 | ❌404 |
+| `POST /members/{id}/lifestyle/entries` | — | ✅ cần consent `lifestyle_self_report` | ❌403 (kể cả `read_write`) | ❌403 | ❌403 | ❌404 |
+| `PATCH|DELETE /lifestyle/entries/{id}` | — | ✅ | ❌403 | ❌403 | ❌403 | ❌404 |

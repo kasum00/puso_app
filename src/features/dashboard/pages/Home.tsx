@@ -16,6 +16,7 @@ import { fmtSleep, fmtSync } from '@/utils/format'
 import { USER } from '@/constants/seed'
 import { useSimpleMode } from '@/hooks/useSimpleMode'
 import { ReadAloudButton } from '@/components/a11y/ReadAloudButton'
+import { LifestyleEntryCard } from '@/features/lifestyle/EntryCard'
 
 const LIVE = apiMode === 'http'
 const dateLabel = LIVE ? new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: 'long' }).format(new Date()) : 'Thứ Tư, 02 tháng 12'
@@ -73,6 +74,8 @@ export default function Home() {
             </div>
           </Card>
         </section>
+
+        {id === 'self' && <LifestyleEntryCard />}
 
         <Section title="Chỉ số nổi bật" action={<Link to="/health" className="inline-flex items-center gap-1 min-h-[48px] px-1 text-primary-dark hover:underline"><span className="font-label text-label-lg">Xem tất cả</span><Icon name="chevron_right" className="text-[1.25rem]" /></Link>}>
           <QueryBoundary q={vitals} skeleton={<div className="grid grid-cols-2 gap-3"><div className="skeleton h-28" /><div className="skeleton h-28" /><div className="skeleton h-28" /><div className="skeleton h-28" /></div>}>

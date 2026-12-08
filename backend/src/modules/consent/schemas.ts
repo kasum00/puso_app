@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { PageQuerySchema } from '../../common/pagination/cursor'
 
-export const CONSENT_PURPOSES = ['device_data', 'ai_analysis', 'family_sharing', 'provider_sharing', 'emergency_location', 'notifications'] as const
+export const CONSENT_PURPOSES = ['device_data', 'ai_analysis', 'family_sharing', 'provider_sharing', 'emergency_location', 'notifications', 'lifestyle_self_report'] as const
 export const PurposeParamSchema = z.enum(CONSENT_PURPOSES)
 export type ConsentPurposeCode = z.infer<typeof PurposeParamSchema>
 

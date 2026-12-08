@@ -97,7 +97,7 @@ describe('manual entry: validation, ownership and provenance', () => {
     await bad({ metric: 'weight', value: 61.45 }, 'VALIDATION_FAILED') // too many decimals
     await bad({ metric: 'heart_rate', value: 70.5 }, 'VALIDATION_FAILED')
     await bad({ metric: 'hrv', value: 40 }, 'VALIDATION_FAILED') // device-only
-    await bad({ metric: 'steps', value: 4000 }, 'VALIDATION_FAILED')
+    await bad({ metric: 'steps', value: 4000.5 }, 'VALIDATION_FAILED') // steps may be entered by hand since Phase 32, but only as whole numbers
     await bad({ metric: 'stress_index', value: 40 }, 'VALIDATION_FAILED')
     await bad({ metric: 'heart_rate', value: 70, pulse: 70 }, 'VALIDATION_FAILED')
     await bad({ metric: 'heart_rate', value: 70, context: 'fasting' }, 'VALIDATION_FAILED')

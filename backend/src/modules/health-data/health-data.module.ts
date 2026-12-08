@@ -11,6 +11,6 @@ import { ReadsService } from './reads.service'
   imports: [AccessModule, ConsentModule],
   controllers: [MemberHealthController, MeasurementsController, IngestController],
   providers: [MetricCatalog, RollupWriter, MeasurementsService, IngestService, ReadsService],
-  exports: [MetricCatalog, RollupWriter, ReadsService],
+  exports: [MetricCatalog, RollupWriter, ReadsService, MeasurementsService],
 })
 export class HealthDataModule {}

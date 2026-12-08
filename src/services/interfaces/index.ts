@@ -6,6 +6,7 @@ import type {
   Alert, Appointment, CareTask, Consent, DataAccessLogEntry, Device, Doctor, FamilyMember, FamilyPermission, HealthGoal,
   HealthInsight, HealthProfile, HealthRecord, HealthReport, HealthcareProvider, Medication, MedicationAdherence, DoseLog,
   DataRequest, MemberId, MetricKey, MetricPoint, Notification, PreventionProgram, Range, RiskAssessment, User, DoseStatus, EmergencyEvent,
+  LifestylePillar, PillarState, LifestyleEntryInfo, LifestyleSummaryInfo, ActivityLogInput, SleepLogInput,
   AccessScope, AccessRequest, ManualMeasurement, ManualMetric, InvitationRow, GrantRow, IncomingAccessRequest, ProgramInfo, EnrollmentInfo, GoalInfo,
 } from '@/types/domain'
 import type { ManualInput } from '@/utils/manualMetrics'
@@ -170,9 +171,21 @@ export interface NotificationService {
   markAllRead(): Promise<void>
 }
 
+/** Lối sống tự khai (Phase 32). Chỉ chính chủ ghi; người thân có scope `lifestyle` chỉ đọc. Không điểm/ngưỡng/nhận định. */
+export interface LifestyleService {
+  overview(memberId: MemberId): Promise<PillarState[]>
+  summary(memberId: MemberId, pillar: 'activity' | 'sleep', days: 7 | 14 | 28): Promise<LifestyleSummaryInfo>
+  listEntries(memberId: MemberId, pillar?: LifestylePillar): Promise<LifestyleEntryInfo[]>
+  /** Đã có đồng thuận `lifestyle_self_report` chưa (cần trước khi ghi). */
+  consentGranted(): Promise<boolean>
+  grantConsent(): Promise<void>
+  addActivity(input: ActivityLogInput): Promise<LifestyleEntryInfo>
+  addSleep(input: SleepLogInput): Promise<LifestyleEntryInfo>
+  deleteEntry(id: string): Promise<void>
+}
 export interface Services {
   auth: AuthService; access: AccessService; user: UserService; health: HealthService; device: DeviceService; family: FamilyService
   risk: RiskService; ai: AIService; alert: AlertService; emergency: EmergencyService; appointment: AppointmentService
   medication: MedicationService; record: RecordService; report: ReportService; consent: ConsentService
-  notification: NotificationService; program: ProgramService
+  notification: NotificationService; program: ProgramService; lifestyle: LifestyleService
 }

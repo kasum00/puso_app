@@ -11,6 +11,7 @@ import { ApiError, api, memberIds, refreshAccessToken, session } from './client'
 import { health, user } from './health'
 import { familyMore } from './family'
 import { appointment, program } from './care'
+import { lifestyle } from './lifestyle'
 import { record, report } from './records'
 
 export class NotConnectedError extends Error {
@@ -243,7 +244,7 @@ export function resetHttpState(): void { challengeId = null; conversationId = nu
 /** Devices stay deferred (Phase 23): no wearable exists behind the API, so the list is truthfully empty and every action says it is unavailable. */
 const deviceGone = () => Promise.reject(new FeatureUnavailableError('DEVICE_UNAVAILABLE', 'Kết nối thiết bị chưa khả dụng ở phiên bản này.'))
 const device: Services['device'] = { list: async () => [], connect: deviceGone, disconnect: deviceGone, startFirmwareUpdate: deviceGone, pairNew: deviceGone, calibrate: deviceGone }
-const connected = { device, auth, consent, access, family, risk, ai, alert, notification, emergency, medication, user, health, appointment, program, record, report } as unknown as Record<keyof Services, object>
+const connected = { device, auth, consent, access, family, risk, ai, alert, notification, emergency, medication, user, health, appointment, program, lifestyle, record, report } as unknown as Record<keyof Services, object>
 
 function strict<T extends object>(group: string, impl: T, shape: T): T {
   return new Proxy(impl, {

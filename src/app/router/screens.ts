@@ -104,3 +104,14 @@ export const SCREENS: ScreenDef[] = [
   S('75', 'Theo dõi sau khám', '75._theo_d_i_sau_kh_m_post_appointment_follow_up', 'appointments', '/appointments/:appointmentId/follow-up', 'FollowUp', 'care'),
 ]
 export const INTERACTIVE_STATES_SCREEN = { id: 'm', name: 'Trạng thái tương tác', src: 'm._tr_ng_th_i_t_ng_t_c_interactive_states', path: '/dev/states' }
+
+/**
+ * Màn hình bổ sung ngoài 75 màn Stitch (kế hoạch LIFESTYLE_MEDICINE_PLAN, Phase 32+). Không có thiết kế Stitch: dùng lại design system.
+ * Tách khỏi `SCREENS` để registry 75 màn (và các bài kiểm tra thị giác đã đóng băng) không đổi.
+ */
+const X = (id: string, name: string, path: string, file: string): ScreenDef => ({ id, name, src: '(không có — mở rộng Lifestyle Medicine)', module: 'lifestyle', path, file, tab: 'health' })
+export const EXTRA_SCREENS: ScreenDef[] = [
+  X('L1', 'Lối sống (6 trụ cột)', '/lifestyle', 'LifestyleDashboard'),
+  X('L2', 'Chi tiết trụ cột lối sống', '/lifestyle/:pillar', 'PillarDetail'),
+  X('L3', 'Ghi nhận lối sống', '/lifestyle/:pillar/log', 'LifestyleLog'),
+]

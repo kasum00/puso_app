@@ -145,7 +145,12 @@ export class MeasurementsService {
   }
 
   async createManual(actorId: string, subjectId: string, body: ManualMeasurementCreateBody, idempotencyKey: string, ctx: RequestContext): Promise<MeasurementView> {
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction((tx) => this.createManualIn(tx, actorId, subjectId, body, idempotencyKey, ctx))
+  }
+
+  /** Same as `createManual` inside the CALLER's transaction (Phase 32: a lifestyle entry and its measurement commit or fail together). */
+  async createManualIn(tx: Tx, actorId: string, subjectId: string, body: ManualMeasurementCreateBody, idempotencyKey: string, ctx: RequestContext): Promise<MeasurementView> {
+    {
       await this.authorizeWrite(actorId, subjectId, undefined, ctx, tx)
       const now = this.clock.now()
       const def = await this.catalog.get(body.metric)
@@ -183,7 +188,7 @@ export class MeasurementsService {
       await this.rollups.afterWrite(tx, subjectId, changes)
       await this.audited(tx, 'health.measurement.created', actorId, subjectId, row.publicId, ctx, { metric: c.metric, source: 'manual', withPulse: pulseDef !== null })
       return this.one(tx, row.publicId, actorId)
-    })
+    }
   }
 
   private async one(tx: Tx, publicId: string, viewerId: string): Promise<MeasurementView> {
@@ -304,7 +309,11 @@ export class MeasurementsService {
 
   /** Soft delete: the row stays (evidence), disappears from every read, and rollups are recomputed without it. */
   async deleteManual(actorId: string, publicId: string, ctx: RequestContext): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction((tx) => this.deleteManualIn(tx, actorId, publicId, ctx))
+  }
+
+  async deleteManualIn(tx: Tx, actorId: string, publicId: string, ctx: RequestContext): Promise<void> {
+    {
       const r = await this.resolveOwned(tx, actorId, publicId, ctx)
       const def = await this.catalog.get(r.metric)
       const now = this.clock.now()
@@ -320,6 +329,6 @@ export class MeasurementsService {
       }
       await this.rollups.afterWrite(tx, actorId, touched)
       await this.audited(tx, 'health.measurement.deleted', actorId, actorId, publicId, ctx, { metric: r.metric })
-    })
+    }
   }
 }

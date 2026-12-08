@@ -35,6 +35,7 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 | 29 | Frontend Integration | ⏳ | — | 19–26 |
 | 30 | Performance & Security Testing | ✅ cục bộ | `PHASE_30_REPORT.md` | 29 |
 | 31 | Operations Readiness | 🟡 cục bộ (staging/production chưa đạt: hosting BD-15, pháp lý, pentest) | `PHASE_31_REPORT.md` | 30 |
+| 32–38 | **Lifestyle Medicine** (đề xuất, `LIFESTYLE_MEDICINE_PLAN.md`): 32 nền tảng + vận động + giấc ngủ + dashboard · 33 dinh dưỡng · 34 căng thẳng + chất có hại · 35 kết nối xã hội + care-task/nudge · 36 mục tiêu/nhắc nhở · 37 báo cáo + dashboard · 38 tích hợp & QA | 32 🟡 xong cục bộ; 33–38 ⏳ chưa bắt đầu | `PHASE_32_REPORT.md` | 31 (cảm biến/AI vẫn chờ Phase 23) |
 
 ## 2. Chi tiết từng phase
 
@@ -135,6 +136,11 @@ Sổ đăng ký mọi phase của PUSO, đã xong và đã lên kế hoạch, t�
 ### Phase 31 — Operations Readiness
 - **Kết quả (cục bộ):** `PHASE_31_REPORT.md`; BD-90…BD-94; `RELEASE_READINESS.md`, `HANDOVER.md`, `RETENTION_POLICY.md`, `runbooks/`. Chỉ đạt mức **sẵn sàng cục bộ**; staging/production **chưa đạt** (phụ thuộc ngoài, xem checklist).
 - **Chặn:** hosting (BD-15) sau đánh giá pháp lý; diễn tập PITR thật (19.1 chỉ kiểm chứng backup/restore logic bằng `pg_dump`).
+
+### Phase 32–38 — Lifestyle Medicine (32 xong cục bộ; 33–38 chỉ là kế hoạch)
+- **Phase 32 (`PHASE_32_REPORT.md`):** migration #16, scope `lifestyle`, consent `lifestyle_self_report`, module `lifestyle` (6 operation), vận động + giấc ngủ tự khai, 3 màn bổ sung (L1–L3), BD-95/96. Không cảm biến/AI; chặn production cũ giữ nguyên.
+- **Nguồn:** `PUSO_Hardware_BOM_IMU_Radar_Rev4.xlsx` › `Lifestyle_Pillars`. **Phạm vi:** chỉ phần mềm, tự khai; 6 trụ cột; +6 route (75→81); hoàn thiện care-task/nudge qua Kết nối xã hội (không ghi thay). Chi tiết, truy vết, phụ thuộc, riêng tư, kiểm thử và **phạm vi chính xác Phase 32**: `LIFESTYLE_MEDICINE_PLAN.md`.
+- **Hoãn/giữ nguyên:** Phase 23, cảm biến, CV, LLM, mô hình nguy cơ, điểm/ngưỡng lâm sàng; mọi chặn production cũ.
 
 ## 3. Phát hiện được hoãn có chủ đích
 

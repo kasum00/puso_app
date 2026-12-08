@@ -56,7 +56,7 @@ export interface FamilyMember {
  * Phạm vi dữ liệu có thể chia sẻ trong gia đình. Danh mục này là hợp đồng giữa UI và (tương lai) backend.
  * Frontend chỉ MÔ PHỎNG việc thực thi — backend phải tự kiểm tra quyền ở phía máy chủ.
  */
-export type AccessScope = 'summary' | 'vitals' | 'insights' | 'alerts' | 'meds' | 'appointments' | 'records' | 'sos' | 'device' | 'contact'
+export type AccessScope = 'summary' | 'vitals' | 'insights' | 'alerts' | 'meds' | 'appointments' | 'records' | 'sos' | 'device' | 'contact' | 'lifestyle'
 /** Máy chủ: lời mời kết nối gia đình. */
 export interface InvitationRow { id: string; direction: 'sent' | 'received'; relationLabel: string; counterpart: string; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; expiresLabel: string }
 /** Máy chủ: quyền chủ dữ liệu đã cấp cho một người xem (người thân). */
@@ -354,3 +354,19 @@ export interface ReportSection {
   statusLabel?: string
   excluded?: AccessScope[]
 }
+
+/* ───────── Lối sống (Phase 32): chỉ dữ liệu TỰ KHAI — không giá trị cảm biến, không điểm, không ngưỡng ───────── */
+export type LifestylePillar = 'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances' | 'social'
+export interface PillarState { pillar: LifestylePillar; status: 'available' | 'no_data' | 'not_available'; daysWithData7d: number | null; lastRecordedAt: string | null; sources: ('self_report' | 'device')[] }
+export interface LifestyleEntryInfo {
+  id: string; pillar: LifestylePillar; localDate: string; occurredAt: string; source: 'self_report'
+  steps: number | null; activeMinutes: number | null; workoutType: string | null
+  sleepMinutes: number | null; bedtime: string | null; wakeTime: string | null; awakenings: number | null; note: string | null
+}
+export interface LifestyleSummaryInfo {
+  status: 'available' | 'no_data'; from: string; to: string; days: number; daysWithData: number
+  activity: { totalSteps: number | null; totalActiveMinutes: number | null; workouts: number } | null
+  sleep: { nights: number; averageSleepMinutes: number | null; diaryNights: number; averageAwakenings: number | null } | null
+}
+export interface ActivityLogInput { steps?: number; activeMinutes?: number; workoutType?: string; note?: string }
+export interface SleepLogInput { bedtime: string; wakeTime: string; awakenings?: number; note?: string }

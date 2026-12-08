@@ -171,7 +171,7 @@ it('upgrades a Phase 19.1 database (migration 20261204000100 applied) to Phase 2
     sessions: await db.$queryRaw`SELECT id, revoke_reason FROM auth_sessions ORDER BY id`,
     audit: await db.$queryRaw`SELECT action, subject_user_id FROM audit_logs ORDER BY action`,
   }).toEqual(before)
-  expect(await db.$queryRaw`SELECT code, version, published_at FROM consent_purposes ORDER BY code`).toEqual(purposesBefore)
+  expect(await db.$queryRaw`SELECT code, version, published_at FROM consent_purposes WHERE code <> 'lifestyle_self_report' ORDER BY code`).toEqual(purposesBefore) // Phase 32 adds one purpose; the Phase 20 upgrade itself must not touch the others
   // Existing profile is "not onboarded" (NULL), not silently completed.
   expect((await db.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM user_profiles WHERE onboarding_completed_at IS NOT NULL`)[0]?.n).toBe(0)
   for (const t of ['health_profiles', 'medical_history_items', 'consent_records', 'deletion_requests']) {

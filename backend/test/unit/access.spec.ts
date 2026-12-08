@@ -9,24 +9,27 @@ const walk = (dir: string): string[] =>
   fs.readdirSync(path.join(SRC, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]))
 
 describe('scopes and presets', () => {
-  it('has exactly the ten documented scopes and no wildcard', () => {
-    expect([...SCOPES].sort()).toEqual(['alerts', 'appointments', 'contact', 'device', 'insights', 'meds', 'records', 'sos', 'summary', 'vitals'])
+  it('has exactly the eleven documented scopes and no wildcard', () => {
+    expect([...SCOPES].sort()).toEqual(['alerts', 'appointments', 'contact', 'device', 'insights', 'lifestyle', 'meds', 'records', 'sos', 'summary', 'vitals'])
     expect(isScope('*')).toBe(false)
     expect(isScope('all')).toBe(false)
     expect(isScope('')).toBe(false)
     expect(isScope(undefined)).toBe(false)
   })
 
-  it('every preset is a subset of the scopes, `full` is all of them, and the table is immutable', () => {
+  it('every preset is a subset of the scopes, `full` is every scope EXCEPT `lifestyle` (BD-95: granted explicitly, in no preset), and the table is immutable', () => {
     for (const id of PRESET_IDS) expect(PRESETS[id].every(isScope)).toBe(true)
-    expect([...PRESETS.full].sort()).toEqual([...SCOPES].sort())
+    expect([...PRESETS.full].sort()).toEqual([...SCOPES].filter((x) => x !== 'lifestyle').sort())
+    for (const id of PRESET_IDS) expect(PRESETS[id]).not.toContain('lifestyle')
     expect(PRESETS.emergency).toEqual(['sos', 'contact'])
     expect(Object.isFrozen(PRESETS)).toBe(true)
   })
 
   it('the SQL CHECK constraints list the same scopes and presets as the code', () => {
     const sql = fs.readFileSync(path.join(__dirname, '..', '..', 'prisma', 'migrations', '20261206000100_access_family', 'migration.sql'), 'utf8')
-    for (const s of SCOPES) expect(sql).toContain(`'${s}'`)
+    const sql32 = fs.readFileSync(path.join(__dirname, '..', '..', 'prisma', 'migrations', '20261213000000_lifestyle_foundation', 'migration.sql'), 'utf8')
+    for (const s of SCOPES) expect(sql + sql32).toContain(`'${s}'`)
+    expect(sql32).toContain("'lifestyle'") // the Phase 32 migration widens the three scope CHECKs
     for (const p of PRESET_IDS) expect(sql).toContain(`'${p}'`)
   })
 
