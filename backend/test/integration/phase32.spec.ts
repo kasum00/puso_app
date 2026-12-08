@@ -101,12 +101,12 @@ describe('writing', () => {
 })
 
 describe('reading, summaries, editing', () => {
-  it('overview: only activity and sleep are released; no data says no_data, never a made-up zero', async () => {
+  it('overview: nutrition, activity and sleep are released (Phase 33); no data says no_data, never a made-up zero', async () => {
     const u = await withConsent()
     const empty = (await api.get(u, '/members/me/lifestyle/overview').expect(200)).body
     expect(empty.pillars.map((p: { pillar: string }) => p.pillar)).toEqual(['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social'])
     const st = (b: typeof empty) => Object.fromEntries(b.pillars.map((p: { pillar: string; status: string }) => [p.pillar, p.status]))
-    expect(st(empty)).toEqual({ nutrition: 'not_available', activity: 'no_data', sleep: 'no_data', stress: 'not_available', substances: 'not_available', social: 'not_available' })
+    expect(st(empty)).toEqual({ nutrition: 'no_data', activity: 'no_data', sleep: 'no_data', stress: 'not_available', substances: 'not_available', social: 'not_available' })
     expect(empty.pillars[1]).toMatchObject({ daysWithData7d: 0, lastRecordedAt: null, sources: [] })
     await log(u, activity()).expect(201)
     const after = (await api.get(u, '/members/me/lifestyle/overview').expect(200)).body

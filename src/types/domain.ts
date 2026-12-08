@@ -362,11 +362,23 @@ export interface LifestyleEntryInfo {
   id: string; pillar: LifestylePillar; localDate: string; occurredAt: string; source: 'self_report'
   steps: number | null; activeMinutes: number | null; workoutType: string | null
   sleepMinutes: number | null; bedtime: string | null; wakeTime: string | null; awakenings: number | null; note: string | null
+  /** Dinh dưỡng (Phase 33): nhãn người dùng tự chọn. `null` = chưa khai (KHÔNG phải 0); 0 = người dùng khai "không". */
+  kind?: 'workout' | 'sleep_diary' | 'meal' | 'diet_habit'
+  mealType?: string | null; foodGroups?: string[]; description?: string | null; portion?: string | null
+  vegetableTimes?: number | null; fruitTimes?: number | null; sugaryDrinkTimes?: number | null; saltyFoodTimes?: number | null
 }
 export interface LifestyleSummaryInfo {
   status: 'available' | 'no_data'; from: string; to: string; days: number; daysWithData: number
   activity: { totalSteps: number | null; totalActiveMinutes: number | null; workouts: number } | null
   sleep: { nights: number; averageSleepMinutes: number | null; diaryNights: number; averageAwakenings: number | null } | null
+  /** Chỉ đếm/tổng từ những gì đã khai. Mục chưa từng khai vắng mặt trong `habits` (không phải 0). */
+  nutrition?: { mealsLogged: number; daysWithMeals: number; byMealType: Record<string, number>; mealsWithGroup: Record<string, number>; habits: Partial<Record<HabitField, { daysReported: number; total: number; daysNone: number }>> } | null
 }
+export type HabitField = 'vegetableTimes' | 'fruitTimes' | 'sugaryDrinkTimes' | 'saltyFoodTimes'
+export interface MealLogInput { occurredAt: string; mealType: string; foodGroups?: string[]; description?: string; portion?: string }
+export interface HabitLogInput { date: string; vegetableTimes?: number; fruitTimes?: number; sugaryDrinkTimes?: number; saltyFoodTimes?: number }
+/** `null` xóa trường tùy chọn; không gửi = giữ nguyên. */
+export interface EntryPatchInput { occurredAt?: string; mealType?: string; foodGroups?: string[]; description?: string | null; portion?: string | null; note?: string | null
+  vegetableTimes?: number | null; fruitTimes?: number | null; sugaryDrinkTimes?: number | null; saltyFoodTimes?: number | null }
 export interface ActivityLogInput { steps?: number; activeMinutes?: number; workoutType?: string; note?: string }
 export interface SleepLogInput { bedtime: string; wakeTime: string; awakenings?: number; note?: string }

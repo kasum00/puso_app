@@ -7238,6 +7238,7 @@ paths:
         schema:
           type: string
           enum:
+          - nutrition
           - activity
           - sleep
       - name: days
@@ -12079,6 +12080,14 @@ components:
       - source
       - steps
       - activeMinutes
+      - mealType
+      - foodGroups
+      - description
+      - portion
+      - vegetableTimes
+      - fruitTimes
+      - sugaryDrinkTimes
+      - saltyFoodTimes
       - workoutType
       - sleepMinutes
       - bedtime
@@ -12107,6 +12116,8 @@ components:
           enum:
           - workout
           - sleep_diary
+          - meal
+          - diet_habit
         localDate:
           type: string
           format: date
@@ -12134,6 +12145,63 @@ components:
         createdAt:
           type: string
           format: date-time
+        mealType:
+          type:
+          - string
+          - "null"
+          enum:
+          - breakfast
+          - lunch
+          - dinner
+          - snack
+          - null
+          description: Nhãn người dùng chọn; null = không khai
+        foodGroups:
+          type: array
+          items:
+            type: string
+            enum:
+            - vegetables
+            - fruit
+            - grains_starch
+            - protein
+            - dairy
+            - salty_or_processed
+            - sugary_drink
+            - fried_or_fatty
+            - other
+          description: Rỗng = không khai nhóm nào (không phải "không ăn")
+        description:
+          type:
+          - string
+          - "null"
+        portion:
+          type:
+          - string
+          - "null"
+          enum:
+          - small
+          - medium
+          - large
+          - null
+          description: Tương đối so với bữa thường ngày của người dùng; không phải gam/kcal
+        vegetableTimes:
+          type:
+          - integer
+          - "null"
+          description: null = chưa khai; 0 = người dùng khai "không"
+        fruitTimes:
+          type:
+          - integer
+          - "null"
+        sugaryDrinkTimes:
+          type:
+          - integer
+          - "null"
+        saltyFoodTimes:
+          type:
+          - integer
+          - "null"
     LifestyleEntryPage:
       type: object
       additionalProperties: false
@@ -12221,6 +12289,7 @@ components:
       - sources
       - activity
       - sleep
+      - nutrition
       properties:
         memberId:
           type: string
@@ -12228,6 +12297,7 @@ components:
         pillar:
           type: string
           enum:
+          - nutrition
           - activity
           - sleep
         from:
@@ -12295,6 +12365,53 @@ components:
                 type:
                 - number
                 - "null"
+        nutrition:
+          oneOf:
+          - type: "null"
+          - type: object
+            additionalProperties: false
+            required:
+            - mealsLogged
+            - daysWithMeals
+            - byMealType
+            - mealsWithGroup
+            - habits
+            properties:
+              mealsLogged:
+                type: integer
+              daysWithMeals:
+                type: integer
+              byMealType:
+                type: object
+                additionalProperties:
+                  type: integer
+              mealsWithGroup:
+                type: object
+                additionalProperties:
+                  type: integer
+              habits:
+                type: object
+                description: Chỉ có khóa của mục đã từng được khai; mục chưa khai vắng mặt (không phải 0)
+                properties:
+                  vegetableTimes: &a13
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - daysReported
+                    - total
+                    - daysNone
+                    properties:
+                      daysReported:
+                        type: integer
+                      total:
+                        type: integer
+                      daysNone:
+                        type: integer
+                        description: Số ngày người dùng khai rõ là 0
+                  fruitTimes: *a13
+                  sugaryDrinkTimes: *a13
+                  saltyFoodTimes: *a13
+                additionalProperties: false
     LifestyleEntryCreate:
       anyOf:
       - type: object
@@ -12358,6 +12475,88 @@ components:
         - bedtime
         - wakeTime
         additionalProperties: false
+      - type: object
+        properties:
+          pillar:
+            type: string
+            const: nutrition
+          kind:
+            type: string
+            const: meal
+          occurredAt:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          mealType:
+            type: string
+            enum:
+            - breakfast
+            - lunch
+            - dinner
+            - snack
+          foodGroups:
+            maxItems: 9
+            type: array
+            items:
+              type: string
+              enum:
+              - vegetables
+              - fruit
+              - grains_starch
+              - protein
+              - dairy
+              - salty_or_processed
+              - sugary_drink
+              - fried_or_fatty
+              - other
+          description:
+            type: string
+            minLength: 1
+            maxLength: 200
+          portion:
+            type: string
+            enum:
+            - small
+            - medium
+            - large
+        required:
+        - pillar
+        - kind
+        - occurredAt
+        - mealType
+        additionalProperties: false
+      - type: object
+        properties:
+          pillar:
+            type: string
+            const: nutrition
+          kind:
+            type: string
+            const: diet_habit
+          date:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          vegetableTimes:
+            type: integer
+            minimum: 0
+            maximum: 20
+          fruitTimes:
+            type: integer
+            minimum: 0
+            maximum: 20
+          sugaryDrinkTimes:
+            type: integer
+            minimum: 0
+            maximum: 20
+          saltyFoodTimes:
+            type: integer
+            minimum: 0
+            maximum: 20
+        required:
+        - pillar
+        - kind
+        - date
+        additionalProperties: false
     LifestyleEntryPatch:
       type: object
       properties:
@@ -12384,5 +12583,69 @@ components:
           - type: string
             minLength: 1
             maxLength: 200
+          - type: "null"
+        occurredAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        mealType:
+          type: string
+          enum:
+          - breakfast
+          - lunch
+          - dinner
+          - snack
+        foodGroups:
+          maxItems: 9
+          type: array
+          items:
+            type: string
+            enum:
+            - vegetables
+            - fruit
+            - grains_starch
+            - protein
+            - dairy
+            - salty_or_processed
+            - sugary_drink
+            - fried_or_fatty
+            - other
+        description:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 200
+          - type: "null"
+        portion:
+          anyOf:
+          - type: string
+            enum:
+            - small
+            - medium
+            - large
+          - type: "null"
+        vegetableTimes:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 20
+          - type: "null"
+        fruitTimes:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 20
+          - type: "null"
+        sugaryDrinkTimes:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 20
+          - type: "null"
+        saltyFoodTimes:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 20
           - type: "null"
       additionalProperties: false

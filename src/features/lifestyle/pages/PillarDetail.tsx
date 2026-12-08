@@ -9,34 +9,45 @@ import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import type { LifestyleEntryInfo, LifestyleSummaryInfo } from '@/types/domain'
 import { cn } from '@/utils/format'
-import { fmtDate, fmtDateTime, fmtMinutes, isLogPillar, isPillar, pillarOf, workoutLabel } from '../shared'
+import { HABITS, fmtDate, fmtDateTime, fmtMinutes, groupLabel, isLogPillar, isPillar, mealTypeLabel, pillarOf, portionLabel, workoutLabel, type LogPillar } from '../shared'
 
 const Stat = ({ label, value }: { label: string; value: string }) => <div className="flex flex-col"><dt className="font-label text-label-md text-secondary-text">{label}</dt><dd className="font-metric text-metric-md tabular-nums">{value}</dd></div>
 
-function Summary({ pillar, s }: { pillar: 'activity' | 'sleep'; s: LifestyleSummaryInfo }) {
+function Summary({ pillar, s }: { pillar: LogPillar; s: LifestyleSummaryInfo }) {
   if (s.status === 'no_data') return <EmptyState icon="edit_note" title="Chưa có ghi nhận" body={`Chưa có ghi nhận nào trong ${s.days} ngày qua. Hãy ghi nhận khi bạn muốn — không bắt buộc.`} />
   const n = (v: number | null, u: string) => (v === null ? '—' : `${v.toLocaleString('vi-VN')} ${u}`.trim())
   return (
     <Card data-testid="lifestyle-summary">
       <dl className="grid grid-cols-2 gap-4">
         <Stat label="Số ngày có ghi nhận" value={`${s.daysWithData}/${s.days}`} />
+        {pillar === 'nutrition' && s.nutrition && <><Stat label="Số bữa đã ghi" value={String(s.nutrition.mealsLogged)} /><Stat label="Số ngày có ghi bữa ăn" value={`${s.nutrition.daysWithMeals}/${s.days}`} />
+          {Object.entries(s.nutrition.byMealType).map(([k, n]) => <Stat key={k} label={mealTypeLabel(k)} value={String(n)} />)}
+          {Object.entries(s.nutrition.mealsWithGroup).map(([k, n]) => <Stat key={k} label={`Bữa có: ${groupLabel(k)}`} value={String(n)} />)}</>}
         {pillar === 'activity' && s.activity && <><Stat label="Tổng số bước" value={n(s.activity.totalSteps, '')} /><Stat label="Tổng phút vận động" value={n(s.activity.totalActiveMinutes, 'phút')} /><Stat label="Số lần ghi" value={String(s.activity.workouts)} /></>}
         {pillar === 'sleep' && s.sleep && <><Stat label="Số đêm có ghi" value={String(s.sleep.nights)} /><Stat label="Trung bình mỗi đêm" value={s.sleep.averageSleepMinutes === null ? '—' : fmtMinutes(s.sleep.averageSleepMinutes)} />
           <Stat label="Lần thức giấc (TB)" value={s.sleep.averageAwakenings === null ? '—' : String(s.sleep.averageAwakenings).replace('.', ',')} /></>}
       </dl>
+      {pillar === 'nutrition' && s.nutrition && (
+        <div className="pt-3" data-testid="habit-summary">
+          <h3 className="font-title text-title-sm">Thói quen trong ngày</h3>
+          <ul className="font-body text-body-md">{HABITS.map((h) => { const x = s.nutrition?.habits[h.id]; return <li key={h.id}>{h.label}: {x ? `${x.total} lần trong ${x.daysReported} ngày có khai${x.daysNone ? ` (${x.daysNone} ngày khai 0)` : ''}` : 'chưa khai'}</li> })}</ul>
+        </div>)}
       <p className="font-label text-label-sm text-secondary-text pt-3">Tính từ {fmtDate(s.from)} đến {fmtDate(s.to)}, chỉ từ những gì bạn đã ghi. Không có điểm số hay so sánh.</p>
     </Card>
   )
 }
 
 function EntryRow({ e, onDelete, busy }: { e: LifestyleEntryInfo; onDelete: () => void; busy: boolean }) {
-  const parts = e.pillar === 'activity'
+  const meal = e.kind === 'meal'; const habit = e.kind === 'diet_habit'
+  const parts = meal ? [mealTypeLabel(e.mealType), e.description ?? '', (e.foodGroups ?? []).map(groupLabel).join(', '), portionLabel(e.portion)].filter(Boolean)
+    : habit ? HABITS.filter((h) => typeof e[h.id] === 'number').map((h) => `${h.label}: ${e[h.id]}`)
+    : e.pillar === 'activity'
     ? [e.steps !== null ? `${e.steps.toLocaleString('vi-VN')} bước` : '', e.activeMinutes !== null ? `${e.activeMinutes} phút` : '', workoutLabel(e.workoutType)].filter(Boolean)
     : [e.sleepMinutes !== null ? fmtMinutes(e.sleepMinutes) : '', e.awakenings !== null ? `${e.awakenings} lần thức giấc` : ''].filter(Boolean)
   return (
     <li className="flex items-center justify-between gap-3 py-3" data-testid="lifestyle-entry">
-      <div className="min-w-0"><p className="font-body text-body-lg text-dark-ink text-pretty">{parts.join(' • ')}</p><p className="font-label text-label-sm text-secondary-text">{e.pillar === 'sleep' && e.wakeTime ? `Dậy ${fmtDateTime(e.wakeTime)}` : fmtDateTime(e.occurredAt)} • Tự khai{e.note ? ` • ${e.note}` : ''}</p></div>
-      <Button variant="outline" disabled={busy} aria-label="Xóa ghi nhận này" onClick={onDelete}>Xóa</Button>
+      <div className="min-w-0"><p className="font-body text-body-lg text-dark-ink text-pretty">{parts.join(' • ')}</p><p className="font-label text-label-sm text-secondary-text">{e.pillar === 'sleep' && e.wakeTime ? `Dậy ${fmtDateTime(e.wakeTime)}` : habit ? `Ngày ${fmtDate(e.localDate)}` : fmtDateTime(e.occurredAt)} • Tự khai{e.note ? ` • ${e.note}` : ''}</p></div>
+      <div className="flex gap-2">{e.pillar === 'nutrition' && <Link to={`/lifestyle/nutrition/log?edit=${e.id}`} aria-label="Sửa ghi nhận này" className="inline-flex items-center justify-center min-h-[48px] rounded-md border border-border-subtle px-4 font-label text-label-lg">Sửa</Link>}<Button variant="outline" disabled={busy} aria-label="Xóa ghi nhận này" onClick={onDelete}>Xóa</Button></div>
     </li>
   )
 }
@@ -46,8 +57,8 @@ export default function PillarDetail() {
   const [days, setDays] = useState<7 | 14 | 28>(7)
   const del = useAct(services.lifestyle.deleteEntry, { success: 'Đã xóa ghi nhận' })
   const ok = isPillar(pillar) && isLogPillar(pillar)
-  const summary = useSvc(['lifestyle', 'summary', 'self', pillar, days], () => services.lifestyle.summary('self', pillar as 'activity' | 'sleep', days), { enabled: ok })
-  const entries = useSvc(['lifestyle', 'entries', 'self', pillar], () => services.lifestyle.listEntries('self', pillar as 'activity' | 'sleep'), { enabled: ok })
+  const summary = useSvc(['lifestyle', 'summary', 'self', pillar, days], () => services.lifestyle.summary('self', pillar as LogPillar, days), { enabled: ok })
+  const entries = useSvc(['lifestyle', 'entries', 'self', pillar], () => services.lifestyle.listEntries('self', pillar as LogPillar), { enabled: ok })
   if (!isPillar(pillar)) return <><SubHeader title="Lối sống" back="/lifestyle" /><main className="px-page-margin"><EmptyState icon="link_off" title="Không có trụ cột này" body="Đường dẫn không đúng." action={<LinkButton to="/lifestyle" variant="soft">Về Lối sống</LinkButton>} /></main></>
   const p = pillarOf(pillar)
   if (!isLogPillar(pillar)) return <><SubHeader title={p.label} back="/lifestyle" /><main className="px-page-margin"><EmptyState icon={p.icon} title="Chưa khả dụng" body="Trụ cột này sẽ có ở phiên bản sau. PUSO không hiển thị số liệu hay nhận định khi chưa có." action={<LinkButton to="/lifestyle" variant="soft">Về Lối sống</LinkButton>} /></main></>

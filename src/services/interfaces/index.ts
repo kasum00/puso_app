@@ -6,7 +6,7 @@ import type {
   Alert, Appointment, CareTask, Consent, DataAccessLogEntry, Device, Doctor, FamilyMember, FamilyPermission, HealthGoal,
   HealthInsight, HealthProfile, HealthRecord, HealthReport, HealthcareProvider, Medication, MedicationAdherence, DoseLog,
   DataRequest, MemberId, MetricKey, MetricPoint, Notification, PreventionProgram, Range, RiskAssessment, User, DoseStatus, EmergencyEvent,
-  LifestylePillar, PillarState, LifestyleEntryInfo, LifestyleSummaryInfo, ActivityLogInput, SleepLogInput,
+  LifestylePillar, PillarState, LifestyleEntryInfo, LifestyleSummaryInfo, ActivityLogInput, SleepLogInput, MealLogInput, HabitLogInput, EntryPatchInput,
   AccessScope, AccessRequest, ManualMeasurement, ManualMetric, InvitationRow, GrantRow, IncomingAccessRequest, ProgramInfo, EnrollmentInfo, GoalInfo,
 } from '@/types/domain'
 import type { ManualInput } from '@/utils/manualMetrics'
@@ -174,13 +174,17 @@ export interface NotificationService {
 /** Lối sống tự khai (Phase 32). Chỉ chính chủ ghi; người thân có scope `lifestyle` chỉ đọc. Không điểm/ngưỡng/nhận định. */
 export interface LifestyleService {
   overview(memberId: MemberId): Promise<PillarState[]>
-  summary(memberId: MemberId, pillar: 'activity' | 'sleep', days: 7 | 14 | 28): Promise<LifestyleSummaryInfo>
+  summary(memberId: MemberId, pillar: 'nutrition' | 'activity' | 'sleep', days: 7 | 14 | 28): Promise<LifestyleSummaryInfo>
   listEntries(memberId: MemberId, pillar?: LifestylePillar): Promise<LifestyleEntryInfo[]>
   /** Đã có đồng thuận `lifestyle_self_report` chưa (cần trước khi ghi). */
   consentGranted(): Promise<boolean>
   grantConsent(): Promise<void>
   addActivity(input: ActivityLogInput): Promise<LifestyleEntryInfo>
   addSleep(input: SleepLogInput): Promise<LifestyleEntryInfo>
+  addMeal(input: MealLogInput): Promise<LifestyleEntryInfo>
+  addHabit(input: HabitLogInput): Promise<LifestyleEntryInfo>
+  /** Chỉ chính chủ; chỉ trường mô tả của ghi nhận dinh dưỡng (số bước/giờ ngủ: xóa và ghi lại). */
+  updateEntry(id: string, patch: EntryPatchInput): Promise<LifestyleEntryInfo>
   deleteEntry(id: string): Promise<void>
 }
 export interface Services {

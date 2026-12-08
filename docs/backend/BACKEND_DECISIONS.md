@@ -566,6 +566,16 @@ Chủ dự án đã duyệt 10 điểm dưới đây; Phase 25 **đối chiếu 
 - **BD-98 Không công thức lâm sàng:** không điểm mẫu hình ăn uống, không quy đổi đơn vị cồn, không ngưỡng/nhãn đánh giá, không so với dân số; chỉ đếm/tổng/trung bình. Thêm chúng cần clinical owner duyệt công thức bằng văn bản.
 - **BD-99 Nội dung cần duyệt:** từ ngữ thang căng thẳng 1 chạm, danh mục món/tác nhân, câu hỏi xã hội/cô đơn (`lifestyle_instruments`, bản quyền công cụ khảo sát nếu có), lựa chọn đáp check-in: `content_status` mặc định `draft`; tới khi duyệt, tính năng hiển thị "chưa khả dụng". Lưu giữ/xóa theo `RETENTION_POLICY.md` (không xóa tự động mới).
 
+### BD-100 — Dinh dưỡng tự khai (Phase 33; áp dụng BD-96/BD-98) — ĐÃ TRIỂN KHAI CỤC BỘ
+- **Chỉ nhãn và số đếm người dùng tự nhập:** loại bữa (`breakfast|lunch|dinner|snack`), nhóm thực phẩm (9 nhãn cố định, nhiều lựa chọn), mô tả ≤200 ký tự, khẩu phần *tương đối so với thường lệ* (`small|medium|large`; không gam/kcal/natri). Không nhận diện ảnh, không ước tính calo, không giá trị dinh dưỡng, không khuyến nghị ăn uống, không điểm/ngưỡng.
+- **Hai loại ghi nhận** trong `lifestyle_entries` (không bảng mới, không đo lường mới): `kind='meal'` (có `occurredAt`) và `kind='diet_habit'` (một ngày: số lần ăn rau / trái cây / đồ uống có đường / món mặn-chế biến sẵn, 0–20). Nhãn là danh mục cố định, **từ ngữ/nhãn cuối cùng cần clinical owner duyệt (BD-99)**. DB ràng buộc cặp pillar/kind.
+- **Thiếu ≠ 0:** trường không khai = `null`/vắng mặt; `0` chỉ khi người dùng nhập 0. Tóm tắt chỉ đếm/tổng; mục chưa từng khai **vắng mặt** trong `habits`; `daysNone` đếm ngày khai 0 tường minh. Thói quen cùng ngày: giá trị mới nhất của từng mục thắng.
+- **Cửa sổ thời gian:** bữa ăn không ở tương lai (+5 phút) và không quá 90 ngày; ngày thói quen cùng giới hạn (lỗi `VALIDATION_FAILED`, `TIMESTAMP_IN_FUTURE`/`TIMESTAMP_TOO_OLD`).
+- **Sửa/xóa:** `PATCH` sửa mọi trường mô tả của bữa ăn/thói quen (`null` xóa trường tùy chọn; bữa phải còn nhóm hoặc mô tả; thói quen phải còn ≥1 mục); trường của loại khác ⇒ 422. Xóa mềm. Chỉ chính chủ; quyền/consent/audit như BD-95/96 (audit không chứa mô tả).
+- **Ảnh bữa ăn: không làm** (không thuộc phạm vi đã duyệt; sẽ cần quét file + quyền riêng + từ ngữ). Hạ tầng upload bảo mật giữ nguyên, không dùng ở Phase 33.
+- **Giới hạn 20 lần ghi/trụ cột/ngày đã rà soát và giữ nguyên:** 6 bữa + thói quen ≪ 20; vẫn là chống lạm dụng, không phải ngưỡng lâm sàng. Không đổi âm thầm.
+- **Mục tiêu và nhắc nhở ăn uống: Phase 36.**
+
 ### Áp dụng ở Phase 32 (BD-95/BD-96) — sai khác so với kế hoạch
 - Scope `lifestyle` đã thêm (11 scope); **không preset nào chứa nó** (`full` = 10 scope cũ). `lifestyle_sensitive` **chưa** thêm (Phase 34). Grant cũ không đổi.
 - Consent purpose `lifestyle_self_report` (v0 nháp); ghi cần consent của chính chủ (`CONSENT_REQUIRED`); đọc bởi người thân dùng `family_sharing` + scope như mọi dữ liệu khác.

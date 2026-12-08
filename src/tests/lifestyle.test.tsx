@@ -31,11 +31,11 @@ describe('Lối sống (Phase 32) — tự khai, không điểm', () => {
     expect(EXTRA_SCREENS.every((s) => !SCREENS.some((x) => x.path === s.path))).toBe(true)
   })
 
-  it('dashboard: 6 trụ cột, 4 trụ cột chưa phát hành nói "Chưa khả dụng", không điểm/nhận định', async () => {
+  it('dashboard: 6 trụ cột, 3 trụ cột chưa phát hành nói "Chưa khả dụng", không điểm/nhận định', async () => {
     wrap(<LifestyleDashboard />, '/lifestyle')
     for (const n of ['Dinh dưỡng', 'Vận động', 'Giấc ngủ', 'Quản lý căng thẳng', 'Tránh chất có hại', 'Kết nối xã hội']) expect(await screen.findByText(n)).toBeInTheDocument()
-    expect(screen.getAllByText(/Chưa khả dụng/)).toHaveLength(4)
-    expect(screen.getAllByText(/Chưa có ghi nhận trong 7 ngày/)).toHaveLength(2) // vận động, giấc ngủ: không có số 0 bịa
+    expect(screen.getAllByText(/Chưa khả dụng/)).toHaveLength(3)
+    expect(screen.getAllByText(/Chưa có ghi nhận trong 7 ngày/)).toHaveLength(3) // dinh dưỡng, vận động, giấc ngủ: không có số 0 bịa
     for (const id of ['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social']) expect(screen.getByTestId(`pillar-${id}`).textContent).not.toMatch(/điểm|nguy cơ|\bTốt\b|\bỔn định\b|\d+\/100/i)
     expect(screen.getByText(/Dữ liệu do bạn tự ghi/)).toBeInTheDocument()
   })
@@ -72,5 +72,56 @@ describe('Lối sống (Phase 32) — tự khai, không điểm', () => {
     expect(await screen.findByText(/Giờ dậy phải sau giờ ngủ/)).toBeInTheDocument()
     await u.clear(wake); await u.type(wake, '2026-12-08T06:30')
     expect(await screen.findByText(/Thời gian ngủ theo giờ bạn nhập: 7 giờ 30 phút/)).toBeInTheDocument()
+  })
+
+  it('dinh dưỡng: bữa ăn cần loại bữa và nhóm/mô tả; lưu rồi chi tiết đếm đúng, không calo', async () => {
+    const u = userEvent.setup()
+    const form = wrap(<LifestyleLog />, '/lifestyle/nutrition/log', '/lifestyle/:pillar/log')
+    await u.click(await screen.findByRole('button', { name: 'Lưu ghi nhận' }))
+    expect(await screen.findByText('Chọn loại bữa.')).toBeInTheDocument()
+    expect(screen.getByText('Chọn nhóm thực phẩm hoặc mô tả bữa ăn.')).toBeInTheDocument()
+    await u.click(screen.getByRole('radio', { name: 'Bữa trưa' }))
+    await u.click(screen.getByRole('checkbox', { name: 'Rau' }))
+    await u.click(screen.getByRole('radio', { name: 'Như thường lệ' }))
+    await u.click(screen.getByRole('button', { name: 'Lưu ghi nhận' }))
+    await waitFor(() => expect(useUi.getState().toast).toBeTruthy())
+    form.unmount()
+    wrap(<PillarDetail />, '/lifestyle/nutrition', '/lifestyle/:pillar')
+    const sum = await screen.findByTestId('lifestyle-summary')
+    expect(sum).toHaveTextContent('Số bữa đã ghi'); expect(sum).toHaveTextContent('Bữa có: Rau')
+    expect(sum.textContent).not.toMatch(/calo|kcal|\d+\/100/i)
+    expect(await screen.findAllByTestId('lifestyle-entry')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Sửa ghi nhận này' })).toBeInTheDocument()
+  })
+
+  it('thói quen: để trống ≠ 0 — mục chưa khai hiện "chưa khai", mục nhập 0 hiện là khai 0', async () => {
+    const u = userEvent.setup()
+    const form = wrap(<LifestyleLog />, '/lifestyle/nutrition/log?mode=habit', '/lifestyle/:pillar/log')
+    await u.click(await screen.findByRole('button', { name: 'Lưu ghi nhận' }))
+    expect(await screen.findByText('Nhập ít nhất một mục.')).toBeInTheDocument()
+    await u.type(screen.getByLabelText('Số lần ăn rau'), '3'); await u.type(screen.getByLabelText('Số lần ăn trái cây'), '0')
+    await u.click(screen.getByRole('button', { name: 'Lưu ghi nhận' }))
+    await waitFor(() => expect(useUi.getState().toast).toBeTruthy())
+    form.unmount()
+    wrap(<PillarDetail />, '/lifestyle/nutrition', '/lifestyle/:pillar')
+    const h = await screen.findByTestId('habit-summary')
+    expect(h).toHaveTextContent('Số lần ăn rau: 3 lần trong 1 ngày có khai')
+    expect(h).toHaveTextContent('Số lần ăn trái cây: 0 lần trong 1 ngày có khai (1 ngày khai 0)')
+    expect(h).toHaveTextContent('Số lần uống đồ có đường: chưa khai')
+  })
+
+  it('sửa bữa ăn qua ?edit= điền sẵn dữ liệu và lưu thay đổi', async () => {
+    const u = userEvent.setup()
+    const form = wrap(<LifestyleLog />, '/lifestyle/nutrition/log', '/lifestyle/:pillar/log')
+    await u.click(await screen.findByRole('radio', { name: 'Bữa sáng' })); await u.type(screen.getByLabelText(/Mô tả/), 'Phở')
+    await u.click(screen.getByRole('button', { name: 'Lưu ghi nhận' })); await waitFor(() => expect(useUi.getState().toast).toBeTruthy())
+    form.unmount()
+    const id = (await (await import('@/services')).services.lifestyle.listEntries('self', 'nutrition'))[0]?.id as string
+    wrap(<LifestyleLog />, `/lifestyle/nutrition/log?edit=${id}`, '/lifestyle/:pillar/log')
+    const d = await screen.findByLabelText(/Mô tả/)
+    expect(d).toHaveValue('Phở')
+    await u.clear(d); await u.type(d, 'Bún bò')
+    await u.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    await waitFor(async () => expect((await (await import('@/services')).services.lifestyle.listEntries('self', 'nutrition'))[0]?.description).toBe('Bún bò'))
   })
 })

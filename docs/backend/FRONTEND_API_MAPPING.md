@@ -633,7 +633,7 @@ Ký hiệu: **R** = Real API (đã chạy với backend thật); **P** = Partial
 ## Phase 32 — Lifestyle (màn bổ sung L1–L3, ngoài ma trận 75 màn)
 | Màn | Service | API | Trạng thái |
 |---|---|---|---|
-| L1 `/lifestyle` | `lifestyle.overview` | `GET /members/me/lifestyle/overview` | R (6 trụ cột; 4 chưa phát hành → "Chưa khả dụng") |
-| L2 `/lifestyle/:pillar` | `summary`, `listEntries`, `deleteEntry` | `GET …/lifestyle/summary`, `GET …/lifestyle/entries`, `DELETE /lifestyle/entries/{id}` | R (activity, sleep) |
-| L3 `/lifestyle/:pillar/log` | `consentGranted`, `grantConsent`, `addActivity`, `addSleep` | `GET|PUT /me/consents/lifestyle_self_report`, `POST /members/me/lifestyle/entries` (`Idempotency-Key`) | R (activity, sleep) |
+| L1 `/lifestyle` | `lifestyle.overview` | `GET /members/me/lifestyle/overview` | R (6 trụ cột; 3 chưa phát hành → "Chưa khả dụng") |
+| L2 `/lifestyle/:pillar` | `summary`, `listEntries`, `deleteEntry` | `GET …/lifestyle/summary`, `GET …/lifestyle/entries`, `DELETE /lifestyle/entries/{id}` | R (nutrition, activity, sleep; nutrition thêm `updateEntry` → `PATCH /lifestyle/entries/{id}`, nút Sửa `?edit=`) |
+| L3 `/lifestyle/:pillar/log` | `consentGranted`, `grantConsent`, `addActivity`, `addSleep`, `addMeal`, `addHabit` (Phase 33) | `GET|PUT /me/consents/lifestyle_self_report`, `POST /members/me/lifestyle/entries` (`Idempotency-Key`) | R (nutrition: bữa ăn + thói quen trong ngày; activity; sleep) |
 Lối vào: thẻ ở 04 và 05 (chỉ hồ sơ của mình); liên kết "Ghi nhận tự khai" ở 06d/06e (chế độ http). Mock chỉ giữ bộ nhớ tạm rỗng, không số liệu minh họa.

@@ -21,7 +21,7 @@
 | L | 3 | cục bộ/không cần backend |
 Chế độ `http` không bao giờ phục vụ dữ liệu mock; chỉ một phần màn R có hành trình E2E riêng, phần còn lại kiểm bằng kiểu/đơn vị.
 
-## 3. API đã triển khai theo nhóm (133 operation; nhóm `lifestyle` — 6 operation — xem `PHASE_32_REPORT.md`)
+## 3. API đã triển khai theo nhóm (133 operation; nhóm `lifestyle` — 6 operation — xem `PHASE_32_REPORT.md`, `PHASE_33_REPORT.md`)
 Xác thực/phiên/OTP · hồ sơ, hồ sơ sức khỏe, tiền sử, đồng thuận, nhật ký truy cập, yêu cầu xóa tài khoản · gia đình: lời mời, quan hệ, grant, yêu cầu quyền · số đo sức khỏe (đọc, chuỗi, baseline, nhập tay, lô ingest chế độ fixture) · cảnh báo, thông báo, SOS/khẩn cấp · thuốc/liều/tuân thủ · hồ sơ y tế + tệp (vé tải lên, quét, tải xuống) · cơ sở/bác sĩ/lịch/đặt lịch (`pending`), báo cáo + liên kết chia sẻ, mục tiêu/chương trình · trợ lý AI và insights (`AI_UNAVAILABLE` khi không có nhà cung cấp) · đánh giá nguy cơ (`not_available`). 14 operation còn lại là thiết kế chưa triển khai (care-task/nudge, `resources/owner`, thiết bị, thanh toán…).
 
 ## 4. Kiểm thử

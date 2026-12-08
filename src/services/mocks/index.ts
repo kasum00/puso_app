@@ -2,7 +2,7 @@ import * as S from '@/constants/seed'
 import { buildSeries } from '@/utils/series'
 import { db, patchDb } from './db'
 import type { MedicalCardData, Services } from '../interfaces'
-import type { ActivityLogInput, LifestyleEntryInfo, LifestylePillar, LifestyleSummaryInfo, PillarState, SleepLogInput, AccessScope, ManualMeasurement, ManualMetric, MemberId, MetricKey, MetricPoint, RiskAssessment, ReportSection } from '@/types/domain'
+import type { ActivityLogInput, EntryPatchInput, HabitLogInput, MealLogInput, LifestyleEntryInfo, LifestylePillar, LifestyleSummaryInfo, PillarState, SleepLogInput, AccessScope, ManualMeasurement, ManualMetric, MemberId, MetricKey, MetricPoint, RiskAssessment, ReportSection } from '@/types/domain'
 import type { LatestVitals } from '@/constants/seed'
 import {
   AccessDeniedError, PRESETS, SCOPES, canAccess, filterAlerts, filterAppointments, filterNotifications, filterTasks, redactMember, scopeLabel,
@@ -401,26 +401,36 @@ export const mockServices: Services = {
   lifestyle: (() => {
     const store: LifestyleEntryInfo[] = []
     const day = (d: Date) => d.toISOString().slice(0, 10)
-    const mk = (e: Partial<LifestyleEntryInfo> & { pillar: LifestylePillar }): LifestyleEntryInfo => ({ id: `ls-${store.length + 1}`, localDate: day(new Date()), occurredAt: new Date().toISOString(), source: 'self_report', steps: null, activeMinutes: null, workoutType: null, sleepMinutes: null, bedtime: null, wakeTime: null, awakenings: null, note: null, ...e })
-    const released: LifestylePillar[] = ['activity', 'sleep']
+    const mk = (e: Partial<LifestyleEntryInfo> & { pillar: LifestylePillar }): LifestyleEntryInfo => ({ id: `ls-${store.length + 1}`, localDate: day(new Date()), occurredAt: new Date().toISOString(), source: 'self_report', steps: null, activeMinutes: null, workoutType: null, sleepMinutes: null, bedtime: null, wakeTime: null, awakenings: null, note: null, kind: undefined, mealType: null, foodGroups: [], description: null, portion: null, vegetableTimes: null, fruitTimes: null, sugaryDrinkTimes: null, saltyFoodTimes: null, ...e })
+    const HABITS = ['vegetableTimes', 'fruitTimes', 'sugaryDrinkTimes', 'saltyFoodTimes'] as const
+    const released: LifestylePillar[] = ['nutrition', 'activity', 'sleep']
     return {
       overview: async () => wait((['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social'] as LifestylePillar[]).map<PillarState>((pillar) => {
         if (!released.includes(pillar)) return { pillar, status: 'not_available', daysWithData7d: null, lastRecordedAt: null, sources: [] }
         const xs = store.filter((e) => e.pillar === pillar)
         return { pillar, status: xs.length ? 'available' : 'no_data', daysWithData7d: new Set(xs.map((e) => e.localDate)).size, lastRecordedAt: xs[0]?.occurredAt ?? null, sources: xs.length ? ['self_report'] : [] }
       })),
-      summary: async (_m: MemberId, pillar: 'activity' | 'sleep', days: 7 | 14 | 28) => {
+      summary: async (_m: MemberId, pillar: 'nutrition' | 'activity' | 'sleep', days: 7 | 14 | 28) => {
         const xs = store.filter((e) => e.pillar === pillar); const to = day(new Date()); const from = day(new Date(Date.now() - (days - 1) * 86_400_000))
         const sum = (k: 'steps' | 'activeMinutes') => { const v = xs.map((e) => e[k]).filter((n): n is number => n !== null); return v.length ? v.reduce((a, b) => a + b, 0) : null }
         const sl = xs.map((e) => e.sleepMinutes).filter((n): n is number => n !== null); const aw = xs.map((e) => e.awakenings).filter((n): n is number => n !== null)
+        const meals = xs.filter((e) => e.kind === 'meal'); const perDay = new Map<string, Map<string, number>>()
+        for (const e of [...xs].reverse().filter((x) => x.kind === 'diet_habit')) { const f = perDay.get(e.localDate) ?? new Map<string, number>(); perDay.set(e.localDate, f); for (const h of HABITS) { const v = e[h]; if (typeof v === 'number') f.set(h, v) } }
+        const habits: NonNullable<LifestyleSummaryInfo['nutrition']>['habits'] = {}
+        for (const h of HABITS) { const vs = [...perDay.values()].map((f) => f.get(h)).filter((v): v is number => v !== undefined); if (vs.length) habits[h] = { daysReported: vs.length, total: vs.reduce((a, b) => a + b, 0), daysNone: vs.filter((v) => v === 0).length } }
+        const tally = (xsr: string[]) => xsr.reduce<Record<string, number>>((a, k) => ({ ...a, [k]: (a[k] ?? 0) + 1 }), {})
         return wait<LifestyleSummaryInfo>({ status: xs.length ? 'available' : 'no_data', from, to, days, daysWithData: new Set(xs.map((e) => e.localDate)).size,
           activity: pillar === 'activity' && xs.length ? { totalSteps: sum('steps'), totalActiveMinutes: sum('activeMinutes'), workouts: xs.length } : null,
+          nutrition: pillar === 'nutrition' && xs.length ? { mealsLogged: meals.length, daysWithMeals: new Set(meals.map((e) => e.localDate)).size, byMealType: tally(meals.map((e) => e.mealType ?? '').filter(Boolean)), mealsWithGroup: tally(meals.flatMap((e) => e.foodGroups ?? [])), habits } : null,
           sleep: pillar === 'sleep' && xs.length ? { nights: sl.length, averageSleepMinutes: sl.length ? Math.round(sl.reduce((a, b) => a + b, 0) / sl.length) : null, diaryNights: aw.length, averageAwakenings: aw.length ? Math.round((aw.reduce((a, b) => a + b, 0) / aw.length) * 10) / 10 : null } : null })
       },
       listEntries: async (_m: MemberId, pillar?: LifestylePillar) => wait(store.filter((e) => !pillar || e.pillar === pillar)),
       consentGranted: async () => wait(true), grantConsent: async () => wait(undefined),
       addActivity: async (i: ActivityLogInput) => { const e = mk({ pillar: 'activity', steps: i.steps ?? null, activeMinutes: i.activeMinutes ?? null, workoutType: i.workoutType ?? null, note: i.note ?? null }); store.unshift(e); return wait(e) },
       addSleep: async (i: SleepLogInput) => { const e = mk({ pillar: 'sleep', bedtime: i.bedtime, wakeTime: i.wakeTime, awakenings: i.awakenings ?? null, note: i.note ?? null, sleepMinutes: Math.round((Date.parse(i.wakeTime) - Date.parse(i.bedtime)) / 60_000) }); store.unshift(e); return wait(e) },
+      addMeal: async (i: MealLogInput) => { const e = mk({ pillar: 'nutrition', kind: 'meal', occurredAt: new Date(i.occurredAt).toISOString(), localDate: day(new Date(i.occurredAt)), mealType: i.mealType, foodGroups: i.foodGroups ?? [], description: i.description ?? null, portion: i.portion ?? null }); store.unshift(e); return wait(e) },
+      addHabit: async (i: HabitLogInput) => { const e = mk({ pillar: 'nutrition', kind: 'diet_habit', localDate: i.date, vegetableTimes: i.vegetableTimes ?? null, fruitTimes: i.fruitTimes ?? null, sugaryDrinkTimes: i.sugaryDrinkTimes ?? null, saltyFoodTimes: i.saltyFoodTimes ?? null }); store.unshift(e); return wait(e) },
+      updateEntry: async (id: string, patch: EntryPatchInput) => { const i = store.findIndex((e) => e.id === id); const cur = store[i] as LifestyleEntryInfo; const next = { ...cur, ...patch, ...(patch.occurredAt ? { occurredAt: new Date(patch.occurredAt).toISOString(), localDate: day(new Date(patch.occurredAt)) } : {}) } as LifestyleEntryInfo; store[i] = next; return wait(next) },
       deleteEntry: async (id: string) => { const i = store.findIndex((e) => e.id === id); if (i >= 0) store.splice(i, 1); return wait(undefined) },
     }
   })(),

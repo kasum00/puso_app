@@ -290,7 +290,7 @@ Tài nguyên mới trong `RESOURCES` (đều `granteeWrite:false`, BD-46): `aler
 | `risk_assessment` | `insights` (+ `vitals_latest` cho dữ liệu nền) | không (chỉ hệ thống ghi qua dịch vụ) | consent `ai_analysis` của chủ thể; đọc của người khác ghi audit `data.risk_assessment.read`; người lạ 404, thiếu scope 403 |
 
 ## Phase 32 — Lifestyle (đã triển khai)
-Tài nguyên `lifestyle_entry` → scope `lifestyle`; `granteeWrite=false` (BD-46/BD-96). `lifestyle` không nằm trong preset nào.
+Tài nguyên `lifestyle_entry` → scope `lifestyle`; `granteeWrite=false` (BD-46/BD-96). `lifestyle` không nằm trong preset nào. Phase 33 (dinh dưỡng: bữa ăn, thói quen) dùng đúng các quy tắc này, không thêm quyền.
 
 | Endpoint | Scope | Chính chủ | Người thân có `lifestyle` | Người thân có scope khác | Quan hệ không scope | Người lạ |
 |---|---|---|---|---|---|---|
