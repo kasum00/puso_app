@@ -289,6 +289,15 @@ Tài nguyên mới trong `RESOURCES` (đều `granteeWrite:false`, BD-46): `aler
 |---|---|---|---|
 | `risk_assessment` | `insights` (+ `vitals_latest` cho dữ liệu nền) | không (chỉ hệ thống ghi qua dịch vụ) | consent `ai_analysis` của chủ thể; đọc của người khác ghi audit `data.risk_assessment.read`; người lạ 404, thiếu scope 403 |
 
+## Phase 34 — Lifestyle nhạy cảm (đã triển khai)
+Tài nguyên `lifestyle_sensitive_entry` → scope `lifestyle_sensitive` (căng thẳng, chất có hại), `granteeWrite=false`, không preset nào chứa. `lifestyle` không mở các trụ cột này.
+
+| Endpoint | Chính chủ | Người thân chỉ có `lifestyle` | Người thân có `lifestyle_sensitive` | Người lạ |
+|---|---|---|---|---|
+| `GET …/lifestyle/entries?pillar=stress\|substances`, `GET …/lifestyle/summary?pillar=stress\|substances` | ✅ | ❌403 | ✅ (audit `data.lifestyle_sensitive_entry.read`) | ❌404 |
+| `GET …/lifestyle/overview`, `GET …/lifestyle/entries` (không pillar) | ✅ đủ 5 trụ cột | ✅ nhưng 2 trụ cột nhạy cảm **ẩn** (`not_available`, không đếm) | cần thêm `lifestyle` | ❌404 |
+| `POST …/entries` (stress/substances), `PATCH\|DELETE /lifestyle/entries/{id}` | ✅ (consent `lifestyle_self_report`) | ❌403 | ❌403 | ❌404 |
+
 ## Phase 32 — Lifestyle (đã triển khai)
 Tài nguyên `lifestyle_entry` → scope `lifestyle`; `granteeWrite=false` (BD-46/BD-96). `lifestyle` không nằm trong preset nào. Phase 33 (dinh dưỡng: bữa ăn, thói quen) dùng đúng các quy tắc này, không thêm quyền.
 

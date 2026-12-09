@@ -55,6 +55,6 @@ test('Dinh dưỡng: đồng thuận → ghi bữa ăn và thói quen → tổng
   }
 
   // delete both
-  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Xóa ghi nhận này' }).first().click()
+  for (const left of [1, 0]) { await page.getByRole('button', { name: 'Xóa ghi nhận này' }).first().click(); await expect(page.getByTestId('lifestyle-entry')).toHaveCount(left) }
   await expect(page.getByTestId('lifestyle-entry')).toHaveCount(0)
 })

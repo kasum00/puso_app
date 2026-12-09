@@ -502,7 +502,14 @@ describe('audit trail', () => {
     expect(m).toMatchObject({ action: 'data.medical_history.read', scope: 'records' })
     expect((p!.details as Record<string, string>).grantSets).toBe(g.id)
     const dump = json([p, m])
-    expect(dump).not.toMatch(/172|A\+|Penicillin|never/)
+    // Structural (a substring match flakes on random ids such as "…a4a21722-…"): the audit rows carry no profile VALUE and no unexpected detail key.
+    const leaves = (v: unknown): unknown[] => (v !== null && typeof v === 'object' ? Object.values(v as object).flatMap(leaves) : [v])
+    const values = leaves([p, m])
+    expect(values).not.toContain(172)
+    expect(values).not.toContain('A+')
+    expect(values.filter((v) => typeof v === 'string' && /b(penicillin|never)b/i.test(v))).toEqual([])
+    expect(Object.keys(p!.details as object).sort()).toEqual(['basis', 'grantSets'])
+    expect(Object.keys(m!.details as object).sort()).toEqual(['basis', 'grantSets'])
     expect(dump).not.toMatch(/eyJ|passw|Bearer/i)
     expect(p!.ipHash).toBeTruthy()
     // Reading your own data through the member route is not "access by another".

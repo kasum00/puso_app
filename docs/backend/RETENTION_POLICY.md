@@ -30,4 +30,4 @@ Phase 20 chỉ **ghi nhận yêu cầu và ngắt truy cập** (BD-33). Việc x
 Thời hạn từng loại dữ liệu; ai được xóa/khôi phục; xử lý bản sao lưu khi người dùng xóa; lưu bất biến nhật ký kiểm toán ra kho ngoài (WORM); thời hạn giữ vị trí SOS.
 
 ## Phase 32 — dữ liệu lối sống
-`lifestyle_entries` (kể cả bữa ăn/thói quen dinh dưỡng, Phase 33) và số đo đi kèm là dữ liệu sức khỏe tự khai: **không có job xóa tự động**. Người dùng xóa từng ghi nhận (xóa mềm, kèm số đo trong cùng giao dịch). Xóa thật/hết hạn lưu giữ chờ quyết định pháp lý như mọi dữ liệu sức khỏe (mục 5).
+`lifestyle_entries` (kể cả bữa ăn/thói quen dinh dưỡng, Phase 33; căng thẳng, thư giãn, chất có hại — **nhạy cảm**, Phase 34) và số đo đi kèm là dữ liệu sức khỏe tự khai: **không có job xóa tự động**. Người dùng xóa từng ghi nhận (xóa mềm, kèm số đo trong cùng giao dịch). Xóa thật/hết hạn lưu giữ chờ quyết định pháp lý như mọi dữ liệu sức khỏe (mục 5).

@@ -9,7 +9,7 @@ import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import type { LifestyleEntryInfo, LifestyleSummaryInfo } from '@/types/domain'
 import { cn } from '@/utils/format'
-import { HABITS, fmtDate, fmtDateTime, fmtMinutes, groupLabel, isLogPillar, isPillar, mealTypeLabel, pillarOf, portionLabel, workoutLabel, type LogPillar } from '../shared'
+import { HABITS, SUBSTANCES, fmtDate, isSensitive, relaxLabel, substanceLabel, triggerLabel, fmtDateTime, fmtMinutes, groupLabel, isLogPillar, isPillar, mealTypeLabel, pillarOf, portionLabel, workoutLabel, type LogPillar } from '../shared'
 
 const Stat = ({ label, value }: { label: string; value: string }) => <div className="flex flex-col"><dt className="font-label text-label-md text-secondary-text">{label}</dt><dd className="font-metric text-metric-md tabular-nums">{value}</dd></div>
 
@@ -23,10 +23,22 @@ function Summary({ pillar, s }: { pillar: LogPillar; s: LifestyleSummaryInfo }) 
         {pillar === 'nutrition' && s.nutrition && <><Stat label="Số bữa đã ghi" value={String(s.nutrition.mealsLogged)} /><Stat label="Số ngày có ghi bữa ăn" value={`${s.nutrition.daysWithMeals}/${s.days}`} />
           {Object.entries(s.nutrition.byMealType).map(([k, n]) => <Stat key={k} label={mealTypeLabel(k)} value={String(n)} />)}
           {Object.entries(s.nutrition.mealsWithGroup).map(([k, n]) => <Stat key={k} label={`Bữa có: ${groupLabel(k)}`} value={String(n)} />)}</>}
+        {pillar === 'stress' && s.stress && <>
+          <Stat label="Số lần ghi căng thẳng/tâm trạng" value={String(s.stress.checkins)} />
+          <Stat label="Mức căng thẳng (TB, thang 1–5)" value={s.stress.stressLevel.average === null ? 'chưa khai' : `${String(s.stress.stressLevel.average).replace('.', ',')} (${s.stress.stressLevel.reports} lần khai)`} />
+          <Stat label="Tâm trạng (TB, thang 1–5)" value={s.stress.mood.average === null ? 'chưa khai' : `${String(s.stress.mood.average).replace('.', ',')} (${s.stress.mood.reports} lần khai)`} />
+          {Object.entries(s.stress.triggerCounts).map(([k, n]) => <Stat key={k} label={`Điều bạn chọn: ${triggerLabel(k)}`} value={String(n)} />)}
+          <Stat label="Số lần thư giãn" value={String(s.stress.relaxation.sessions)} />
+          <Stat label="Tổng phút thư giãn đã khai" value={s.stress.relaxation.totalMinutes === null ? 'chưa khai' : `${s.stress.relaxation.totalMinutes} phút`} />
+          {Object.entries(s.stress.relaxation.byType).map(([k, n]) => <Stat key={k} label={relaxLabel(k)} value={String(n)} />)}</>}
         {pillar === 'activity' && s.activity && <><Stat label="Tổng số bước" value={n(s.activity.totalSteps, '')} /><Stat label="Tổng phút vận động" value={n(s.activity.totalActiveMinutes, 'phút')} /><Stat label="Số lần ghi" value={String(s.activity.workouts)} /></>}
         {pillar === 'sleep' && s.sleep && <><Stat label="Số đêm có ghi" value={String(s.sleep.nights)} /><Stat label="Trung bình mỗi đêm" value={s.sleep.averageSleepMinutes === null ? '—' : fmtMinutes(s.sleep.averageSleepMinutes)} />
           <Stat label="Lần thức giấc (TB)" value={s.sleep.averageAwakenings === null ? '—' : String(s.sleep.averageAwakenings).replace('.', ',')} /></>}
       </dl>
+      {pillar === 'substances' && s.substances && (
+        <div className="pt-3" data-testid="substance-summary">
+          <ul className="font-body text-body-md">{SUBSTANCES.map((h) => { const x = s.substances?.bySubstance[h.id]; return <li key={h.id}>{h.label}: {x ? `${x.total} (bạn tự nhập) trong ${x.daysReported} ngày có khai${x.daysNone ? `, ${x.daysNone} ngày khai 0` : ''}` : 'chưa khai'}</li> })}</ul>
+        </div>)}
       {pillar === 'nutrition' && s.nutrition && (
         <div className="pt-3" data-testid="habit-summary">
           <h3 className="font-title text-title-sm">Thói quen trong ngày</h3>
@@ -39,15 +51,19 @@ function Summary({ pillar, s }: { pillar: LogPillar; s: LifestyleSummaryInfo }) 
 
 function EntryRow({ e, onDelete, busy }: { e: LifestyleEntryInfo; onDelete: () => void; busy: boolean }) {
   const meal = e.kind === 'meal'; const habit = e.kind === 'diet_habit'
-  const parts = meal ? [mealTypeLabel(e.mealType), e.description ?? '', (e.foodGroups ?? []).map(groupLabel).join(', '), portionLabel(e.portion)].filter(Boolean)
+  const stressKinds = e.kind === 'stress_checkin' || e.kind === 'relaxation' || e.kind === 'substance_log'
+  const parts = e.kind === 'stress_checkin' ? [e.stressLevel != null ? `Căng thẳng ${e.stressLevel}/5` : '', e.mood != null ? `Tâm trạng ${e.mood}/5` : '', (e.triggers ?? []).map(triggerLabel).join(', ')].filter(Boolean)
+    : e.kind === 'relaxation' ? [relaxLabel(e.relaxationType), e.relaxationMinutes != null ? `${e.relaxationMinutes} phút` : ''].filter(Boolean)
+    : e.kind === 'substance_log' ? [substanceLabel(e.substance), e.substanceCount != null ? `${e.substanceCount} (bạn tự nhập)` : ''].filter(Boolean)
+    : meal ? [mealTypeLabel(e.mealType), e.description ?? '', (e.foodGroups ?? []).map(groupLabel).join(', '), portionLabel(e.portion)].filter(Boolean)
     : habit ? HABITS.filter((h) => typeof e[h.id] === 'number').map((h) => `${h.label}: ${e[h.id]}`)
     : e.pillar === 'activity'
     ? [e.steps !== null ? `${e.steps.toLocaleString('vi-VN')} bước` : '', e.activeMinutes !== null ? `${e.activeMinutes} phút` : '', workoutLabel(e.workoutType)].filter(Boolean)
     : [e.sleepMinutes !== null ? fmtMinutes(e.sleepMinutes) : '', e.awakenings !== null ? `${e.awakenings} lần thức giấc` : ''].filter(Boolean)
   return (
     <li className="flex items-center justify-between gap-3 py-3" data-testid="lifestyle-entry">
-      <div className="min-w-0"><p className="font-body text-body-lg text-dark-ink text-pretty">{parts.join(' • ')}</p><p className="font-label text-label-sm text-secondary-text">{e.pillar === 'sleep' && e.wakeTime ? `Dậy ${fmtDateTime(e.wakeTime)}` : habit ? `Ngày ${fmtDate(e.localDate)}` : fmtDateTime(e.occurredAt)} • Tự khai{e.note ? ` • ${e.note}` : ''}</p></div>
-      <div className="flex gap-2">{e.pillar === 'nutrition' && <Link to={`/lifestyle/nutrition/log?edit=${e.id}`} aria-label="Sửa ghi nhận này" className="inline-flex items-center justify-center min-h-[48px] rounded-md border border-border-subtle px-4 font-label text-label-lg">Sửa</Link>}<Button variant="outline" disabled={busy} aria-label="Xóa ghi nhận này" onClick={onDelete}>Xóa</Button></div>
+      <div className="min-w-0"><p className="font-body text-body-lg text-dark-ink text-pretty">{parts.join(' • ')}</p><p className="font-label text-label-sm text-secondary-text">{e.pillar === 'sleep' && e.wakeTime ? `Dậy ${fmtDateTime(e.wakeTime)}` : habit || e.kind === 'substance_log' ? `Ngày ${fmtDate(e.localDate)}` : fmtDateTime(e.occurredAt)} • Tự khai{e.note ? ` • ${e.note}` : ''}</p></div>
+      <div className="flex gap-2">{stressKinds || e.pillar === 'nutrition' ? <Link to={`/lifestyle/${e.pillar}/log?edit=${e.id}`} aria-label="Sửa ghi nhận này" className="inline-flex items-center justify-center min-h-[48px] rounded-md border border-border-subtle px-4 font-label text-label-lg">Sửa</Link> : null}<Button variant="outline" disabled={busy} aria-label="Xóa ghi nhận này" onClick={onDelete}>Xóa</Button></div>
     </li>
   )
 }
@@ -66,7 +82,8 @@ export default function PillarDetail() {
     <>
       <SubHeader title={p.label} back="/lifestyle" right={<LinkButton to={`/lifestyle/${pillar}/log`} icon="add" variant="ghost">Ghi nhận</LinkButton>} />
       <main className="px-page-margin flex flex-col gap-section">
-        <NoticeBanner tone="missing" icon="edit_note" title="Do bạn tự ghi" body="Chưa có số liệu từ đồng hồ. Biểu đồ theo thời gian nằm ở mục Sức khỏe." to={pillar === 'sleep' ? '/health/vitals/sleep' : '/health/vitals/activity'} cta="Xem biểu đồ" />
+        {isSensitive(pillar) ? <NoticeBanner tone="missing" icon="lock" title="Riêng tư — do bạn tự ghi" body="Chỉ bạn xem được. Người thân chỉ xem nếu bạn cấp riêng quyền “Lối sống nhạy cảm”. PUSO không đánh giá, chẩn đoán hay suy luận từ dữ liệu này." />
+          : <NoticeBanner tone="missing" icon="edit_note" title="Do bạn tự ghi" body="Chưa có số liệu từ đồng hồ." {...(pillar === 'sleep' || pillar === 'activity' ? { to: pillar === 'sleep' ? '/health/vitals/sleep' : '/health/vitals/activity', cta: 'Xem biểu đồ' } : {})} />}
         <div role="radiogroup" aria-label="Khoảng thời gian" className="flex gap-2">
           {([7, 14, 28] as const).map((d) => <button key={d} type="button" role="radio" aria-checked={days === d} onClick={() => setDays(d)} className={cn('min-h-[48px] flex-1 rounded-full border font-label text-label-lg', days === d ? 'bg-primary-deep-teal text-white border-transparent' : 'bg-card-surface border-border-subtle')}>{d} ngày</button>)}
         </div>

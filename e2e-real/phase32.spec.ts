@@ -8,7 +8,7 @@ test('Lối sống: đồng thuận → ghi nhận vận động và giấc ng�
   await registerViaUi(page)
   await page.goto('/lifestyle'); await settled(page)
   await expect(page.getByTestId('pillar-activity')).toContainText('Chưa có ghi nhận trong 7 ngày')
-  await expect(page.getByTestId('pillar-stress')).toContainText('Chưa khả dụng') // not released: no numbers, no score
+  await expect(page.getByTestId('pillar-social')).toContainText('Chưa khả dụng') // not released: no numbers, no score
 
   // activity: the consent gate comes first and nothing is written before it
   await page.goto('/lifestyle/activity/log'); await settled(page)

@@ -7,7 +7,7 @@ import { QueryBoundary, NoticeBanner } from '@/components/ui/States'
 import { useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import type { PillarState } from '@/types/domain'
-import { PILLARS, fmtDate } from '../shared'
+import { PILLARS, fmtDate, isSensitive } from '../shared'
 
 function PillarCard({ s }: { s: PillarState }) {
   const p = PILLARS.find((x) => x.id === s.pillar)
@@ -21,6 +21,7 @@ function PillarCard({ s }: { s: PillarState }) {
       <div className="min-w-0 flex-1">
         <h2 className="font-title text-title-md text-dark-ink">{p.label}</h2>
         <p className="font-body text-body-md text-secondary-text text-pretty">{body}</p>
+        {isSensitive(s.pillar) && s.status !== 'not_available' && <span className="inline-flex mt-1 mr-1 font-label text-label-sm text-secondary-text border border-border-subtle rounded-full px-2 py-0.5">Riêng tư</span>}
         {s.status === 'available' && <span className="inline-flex mt-1 font-label text-label-sm text-secondary-text border border-border-subtle rounded-full px-2 py-0.5">Tự khai</span>}
       </div>
       {s.status !== 'not_available' && <Icon name="chevron_right" className="text-secondary-text" />}

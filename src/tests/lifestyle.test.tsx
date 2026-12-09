@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -20,9 +20,9 @@ const wrap = (ui: ReactNode, path: string, pattern = '*') => render(
 beforeEach(() => { latencyMs.value = 0; useMockDb.getState().reset(); useUi.setState({ activeMemberId: 'self', demoState: 'default' } as never) })
 
 describe('Lối sống (Phase 32) — tự khai, không điểm', () => {
-  it('scope `lifestyle` tồn tại nhưng KHÔNG nằm trong mức nào, kể cả "Toàn bộ"', () => {
-    expect(SCOPES.some((s) => s.id === 'lifestyle')).toBe(true)
-    for (const p of PRESETS) expect(p.scopes).not.toContain('lifestyle')
+  it('scope `lifestyle` và `lifestyle_sensitive` tồn tại nhưng KHÔNG nằm trong mức nào, kể cả "Toàn bộ"', () => {
+    expect(SCOPES.some((s) => s.id === 'lifestyle')).toBe(true); expect(SCOPES.some((s) => s.id === 'lifestyle_sensitive')).toBe(true)
+    for (const p of PRESETS) { expect(p.scopes).not.toContain('lifestyle'); expect(p.scopes).not.toContain('lifestyle_sensitive') }
   })
 
   it('màn bổ sung không làm đổi registry 75 màn', () => {
@@ -31,17 +31,17 @@ describe('Lối sống (Phase 32) — tự khai, không điểm', () => {
     expect(EXTRA_SCREENS.every((s) => !SCREENS.some((x) => x.path === s.path))).toBe(true)
   })
 
-  it('dashboard: 6 trụ cột, 3 trụ cột chưa phát hành nói "Chưa khả dụng", không điểm/nhận định', async () => {
+  it('dashboard: 6 trụ cột, 1 trụ cột chưa phát hành nói "Chưa khả dụng", không điểm/nhận định', async () => {
     wrap(<LifestyleDashboard />, '/lifestyle')
     for (const n of ['Dinh dưỡng', 'Vận động', 'Giấc ngủ', 'Quản lý căng thẳng', 'Tránh chất có hại', 'Kết nối xã hội']) expect(await screen.findByText(n)).toBeInTheDocument()
-    expect(screen.getAllByText(/Chưa khả dụng/)).toHaveLength(3)
-    expect(screen.getAllByText(/Chưa có ghi nhận trong 7 ngày/)).toHaveLength(3) // dinh dưỡng, vận động, giấc ngủ: không có số 0 bịa
+    expect(screen.getAllByText(/Chưa khả dụng/)).toHaveLength(1)
+    expect(screen.getAllByText(/Chưa có ghi nhận trong 7 ngày/)).toHaveLength(5) // 5 trụ cột đã phát hành, chưa ghi: không có số 0 bịa
     for (const id of ['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social']) expect(screen.getByTestId(`pillar-${id}`).textContent).not.toMatch(/điểm|nguy cơ|\bTốt\b|\bỔn định\b|\d+\/100/i)
     expect(screen.getByText(/Dữ liệu do bạn tự ghi/)).toBeInTheDocument()
   })
 
   it('trụ cột chưa phát hành: chi tiết và form ghi nhận đều nói chưa khả dụng, không form', async () => {
-    wrap(<PillarDetail />, '/lifestyle/stress', '/lifestyle/:pillar')
+    wrap(<PillarDetail />, '/lifestyle/social', '/lifestyle/:pillar')
     expect(await screen.findByText('Chưa khả dụng')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Ghi nhận/ })).toBeNull()
   })
@@ -123,5 +123,48 @@ describe('Lối sống (Phase 32) — tự khai, không điểm', () => {
     await u.clear(d); await u.type(d, 'Bún bò')
     await u.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
     await waitFor(async () => expect((await (await import('@/services')).services.lifestyle.listEntries('self', 'nutrition'))[0]?.description).toBe('Bún bò'))
+  })
+
+  it('căng thẳng: cần ít nhất một mục; thang 1–5 do bạn chọn; tóm tắt là trung bình và đếm, "chưa khai" khi chưa có, không nhận định', async () => {
+    const u = userEvent.setup()
+    const form = wrap(<LifestyleLog />, '/lifestyle/stress/log', '/lifestyle/:pillar/log')
+    expect(await screen.findByTestId('sensitive-note')).toHaveTextContent('Lối sống nhạy cảm')
+    await u.click(await screen.findByRole('button', { name: 'Lưu ghi nhận' }))
+    expect(await screen.findByText(/Chọn mức căng thẳng, tâm trạng/)).toBeInTheDocument()
+    await u.click(within(screen.getByRole('radiogroup', { name: 'Mức căng thẳng' })).getByRole('radio', { name: '4' }))
+    await u.click(screen.getByRole('checkbox', { name: 'Công việc' }))
+    await u.click(screen.getByRole('button', { name: 'Lưu ghi nhận' }))
+    await waitFor(() => expect(useUi.getState().toast).toBeTruthy())
+    form.unmount()
+    wrap(<PillarDetail />, '/lifestyle/stress', '/lifestyle/:pillar')
+    const sum = await screen.findByTestId('lifestyle-summary')
+    expect(sum).toHaveTextContent('Mức căng thẳng (TB, thang 1–5)4 (1 lần khai)'); expect(sum).toHaveTextContent('Tâm trạng (TB, thang 1–5)chưa khai')
+    expect(sum.textContent).not.toMatch(/nguy cơ|cao|thấp|nặng|nhẹ|\d+\/100/i)
+    expect(screen.getByText(/Riêng tư — do bạn tự ghi/)).toBeInTheDocument()
+  })
+
+  it('chất có hại: 0 là "khai không có", chất chưa khai hiện "chưa khai"; số do bạn tự nhập, không quy đổi', async () => {
+    const u = userEvent.setup()
+    const form = wrap(<LifestyleLog />, '/lifestyle/substances/log', '/lifestyle/:pillar/log')
+    await u.click(await screen.findByRole('button', { name: 'Lưu ghi nhận' }))
+    expect(await screen.findByText('Chọn loại.')).toBeInTheDocument()
+    await u.click(screen.getByRole('radio', { name: 'Rượu bia' })); await u.type(screen.getByLabelText(/Số lần \/ số đơn vị/), '0')
+    await u.click(screen.getByRole('button', { name: 'Lưu ghi nhận' }))
+    await waitFor(() => expect(useUi.getState().toast).toBeTruthy())
+    form.unmount()
+    wrap(<PillarDetail />, '/lifestyle/substances', '/lifestyle/:pillar')
+    const h = await screen.findByTestId('substance-summary')
+    expect(h).toHaveTextContent('Rượu bia: 0 (bạn tự nhập) trong 1 ngày có khai, 1 ngày khai 0'); expect(h).toHaveTextContent('Thuốc lá: chưa khai')
+    expect(h.textContent).not.toMatch(/ly|chai|ml|gram|nguy cơ/i)
+  })
+
+  it('sửa ghi nhận căng thẳng qua ?edit= điền sẵn dữ liệu', async () => {
+    const u = userEvent.setup(); const { services } = await import('@/services')
+    const e = await services.lifestyle.addStress({ occurredAt: new Date().toISOString(), stressLevel: 3, triggers: ['family'] })
+    wrap(<LifestyleLog />, `/lifestyle/stress/log?edit=${e.id}`, '/lifestyle/:pillar/log')
+    const lvl = await screen.findByRole('radiogroup', { name: 'Mức căng thẳng' })
+    expect(within(lvl).getByRole('radio', { name: '3', checked: true })).toBeInTheDocument()
+    await u.click(within(lvl).getByRole('radio', { name: '5' })); await u.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    await waitFor(async () => expect((await services.lifestyle.listEntries('self', 'stress'))[0]?.stressLevel).toBe(5))
   })
 })

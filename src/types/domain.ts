@@ -56,7 +56,7 @@ export interface FamilyMember {
  * Phạm vi dữ liệu có thể chia sẻ trong gia đình. Danh mục này là hợp đồng giữa UI và (tương lai) backend.
  * Frontend chỉ MÔ PHỎNG việc thực thi — backend phải tự kiểm tra quyền ở phía máy chủ.
  */
-export type AccessScope = 'summary' | 'vitals' | 'insights' | 'alerts' | 'meds' | 'appointments' | 'records' | 'sos' | 'device' | 'contact' | 'lifestyle'
+export type AccessScope = 'summary' | 'vitals' | 'insights' | 'alerts' | 'meds' | 'appointments' | 'records' | 'sos' | 'device' | 'contact' | 'lifestyle' | 'lifestyle_sensitive'
 /** Máy chủ: lời mời kết nối gia đình. */
 export interface InvitationRow { id: string; direction: 'sent' | 'received'; relationLabel: string; counterpart: string; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; expiresLabel: string }
 /** Máy chủ: quyền chủ dữ liệu đã cấp cho một người xem (người thân). */
@@ -363,22 +363,33 @@ export interface LifestyleEntryInfo {
   steps: number | null; activeMinutes: number | null; workoutType: string | null
   sleepMinutes: number | null; bedtime: string | null; wakeTime: string | null; awakenings: number | null; note: string | null
   /** Dinh dưỡng (Phase 33): nhãn người dùng tự chọn. `null` = chưa khai (KHÔNG phải 0); 0 = người dùng khai "không". */
-  kind?: 'workout' | 'sleep_diary' | 'meal' | 'diet_habit'
+  kind?: 'workout' | 'sleep_diary' | 'meal' | 'diet_habit' | 'stress_checkin' | 'relaxation' | 'substance_log'
   mealType?: string | null; foodGroups?: string[]; description?: string | null; portion?: string | null
   vegetableTimes?: number | null; fruitTimes?: number | null; sugaryDrinkTimes?: number | null; saltyFoodTimes?: number | null
+  /** Căng thẳng / chất có hại (Phase 34, NHẠY CẢM): người dùng tự nhập. `null` = chưa khai; 0 chỉ khi người dùng khai 0. */
+  stressLevel?: number | null; mood?: number | null; triggers?: string[]; relaxationType?: string | null; relaxationMinutes?: number | null; substance?: string | null; substanceCount?: number | null
 }
 export interface LifestyleSummaryInfo {
   status: 'available' | 'no_data'; from: string; to: string; days: number; daysWithData: number
   activity: { totalSteps: number | null; totalActiveMinutes: number | null; workouts: number } | null
   sleep: { nights: number; averageSleepMinutes: number | null; diaryNights: number; averageAwakenings: number | null } | null
   /** Chỉ đếm/tổng từ những gì đã khai. Mục chưa từng khai vắng mặt trong `habits` (không phải 0). */
+  stress?: StressSummary | null
+  substances?: SubstanceSummary | null
   nutrition?: { mealsLogged: number; daysWithMeals: number; byMealType: Record<string, number>; mealsWithGroup: Record<string, number>; habits: Partial<Record<HabitField, { daysReported: number; total: number; daysNone: number }>> } | null
 }
+export type SubstanceId = 'tobacco' | 'vaping' | 'alcohol' | 'passive_smoke'
+export interface CountBlock { daysReported: number; total: number; daysNone: number }
+export interface StressSummary { checkins: number; daysWithCheckins: number; stressLevel: { reports: number; average: number | null }; mood: { reports: number; average: number | null }; triggerCounts: Record<string, number>; relaxation: { sessions: number; minutesReported: number; totalMinutes: number | null; byType: Record<string, number> } }
+export interface SubstanceSummary { entries: number; bySubstance: Partial<Record<SubstanceId, CountBlock>> }
 export type HabitField = 'vegetableTimes' | 'fruitTimes' | 'sugaryDrinkTimes' | 'saltyFoodTimes'
 export interface MealLogInput { occurredAt: string; mealType: string; foodGroups?: string[]; description?: string; portion?: string }
+export interface StressLogInput { occurredAt: string; stressLevel?: number; mood?: number; triggers?: string[]; note?: string }
+export interface RelaxationLogInput { occurredAt: string; relaxationType: string; relaxationMinutes?: number; note?: string }
+export interface SubstanceLogInput { date: string; substance: SubstanceId; substanceCount: number; note?: string }
 export interface HabitLogInput { date: string; vegetableTimes?: number; fruitTimes?: number; sugaryDrinkTimes?: number; saltyFoodTimes?: number }
 /** `null` xóa trường tùy chọn; không gửi = giữ nguyên. */
-export interface EntryPatchInput { occurredAt?: string; mealType?: string; foodGroups?: string[]; description?: string | null; portion?: string | null; note?: string | null
+export interface EntryPatchInput { stressLevel?: number | null; mood?: number | null; triggers?: string[]; relaxationType?: string; relaxationMinutes?: number | null; substance?: SubstanceId; substanceCount?: number; occurredAt?: string; mealType?: string; foodGroups?: string[]; description?: string | null; portion?: string | null; note?: string | null
   vegetableTimes?: number | null; fruitTimes?: number | null; sugaryDrinkTimes?: number | null; saltyFoodTimes?: number | null }
 export interface ActivityLogInput { steps?: number; activeMinutes?: number; workoutType?: string; note?: string }
 export interface SleepLogInput { bedtime: string; wakeTime: string; awakenings?: number; note?: string }

@@ -80,9 +80,13 @@ medical_information
 medical_services
 medication
 message
+mode
+money
 monitor_heart
 monitor_weight
 monitoring
+mood
+nature
 neurology
 note
 notifications
@@ -106,6 +110,7 @@ radio_button_checked
 radio_button_unchecked
 radiology
 refresh
+relax
 remove
 report
 schedule
@@ -155,4 +160,5 @@ watch_off
 water
 water_drop
 weight
+work
 workspace_premium

@@ -5,13 +5,15 @@ export const PILLARS: { id: LifestylePillar; icon: string; label: string; blurb:
   { id: 'nutrition', icon: 'nutrition', label: 'Dinh dưỡng', blurb: 'Bữa ăn và thói quen ăn uống bạn tự ghi' },
   { id: 'activity', icon: 'directions_walk', label: 'Vận động', blurb: 'Số bước, phút vận động, loại tập' },
   { id: 'sleep', icon: 'bedtime', label: 'Giấc ngủ', blurb: 'Giờ ngủ, giờ dậy, số lần thức giấc' },
-  { id: 'stress', icon: 'self_improvement', label: 'Quản lý căng thẳng', blurb: 'Tự đánh giá cảm nhận của bạn' },
-  { id: 'substances', icon: 'smoke_free', label: 'Tránh chất có hại', blurb: 'Thuốc lá, rượu bia — riêng tư' },
+  { id: 'stress', icon: 'self_improvement', label: 'Quản lý căng thẳng', blurb: 'Tự đánh giá căng thẳng, tâm trạng và thư giãn — riêng tư' },
+  { id: 'substances', icon: 'smoke_free', label: 'Tránh chất có hại', blurb: 'Thuốc lá, vape, rượu bia, khói thuốc — riêng tư' },
   { id: 'social', icon: 'diversity_3', label: 'Kết nối xã hội', blurb: 'Liên lạc và hoạt động cùng người thân' },
 ]
 export const isPillar = (v: string | undefined): v is LifestylePillar => PILLARS.some((p) => p.id === v)
-export type LogPillar = 'nutrition' | 'activity' | 'sleep'
-export const isLogPillar = (v: string | undefined): v is LogPillar => v === 'nutrition' || v === 'activity' || v === 'sleep'
+export type LogPillar = 'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances'
+export const isLogPillar = (v: string | undefined): v is LogPillar => v === 'nutrition' || v === 'activity' || v === 'sleep' || v === 'stress' || v === 'substances'
+/** Căng thẳng và chất có hại cần scope riêng `lifestyle_sensitive` để người thân đọc (Phase 34). */
+export const isSensitive = (v: string | undefined): boolean => v === 'stress' || v === 'substances'
 export const pillarOf = (id: LifestylePillar) => PILLARS.find((p) => p.id === id) as (typeof PILLARS)[number]
 
 export const WORKOUTS: { id: string; label: string }[] = [
@@ -34,6 +36,15 @@ const lab = (xs: { id: string; label: string }[], id: string | null | undefined)
 export const mealTypeLabel = (id: string | null | undefined) => lab(MEAL_TYPES, id)
 export const groupLabel = (id: string) => lab(FOOD_GROUPS, id)
 export const portionLabel = (id: string | null | undefined) => lab(PORTIONS, id)
+
+/** Nhãn chờ clinical owner duyệt (BD-99): thang 1–5 chỉ có hai đầu "thấp nhất/cao nhất", không gắn nhận định. */
+export const SCALE = [1, 2, 3, 4, 5]
+export const TRIGGERS: { id: string; label: string }[] = [{ id: 'work', label: 'Công việc' }, { id: 'study', label: 'Học tập' }, { id: 'family', label: 'Gia đình' }, { id: 'money', label: 'Tiền bạc' }, { id: 'health', label: 'Sức khỏe' }, { id: 'relationships', label: 'Các mối quan hệ' }, { id: 'sleep', label: 'Giấc ngủ' }, { id: 'other', label: 'Khác' }]
+export const RELAXATIONS: { id: string; label: string }[] = [{ id: 'breathing', label: 'Thở sâu' }, { id: 'meditation', label: 'Thiền' }, { id: 'stretching', label: 'Giãn cơ' }, { id: 'music', label: 'Nghe nhạc' }, { id: 'nature', label: 'Ra ngoài thiên nhiên' }, { id: 'hobby', label: 'Sở thích' }, { id: 'other', label: 'Khác' }]
+export const SUBSTANCES: { id: 'tobacco' | 'vaping' | 'alcohol' | 'passive_smoke'; label: string }[] = [{ id: 'tobacco', label: 'Thuốc lá' }, { id: 'vaping', label: 'Vape / thuốc lá điện tử' }, { id: 'alcohol', label: 'Rượu bia' }, { id: 'passive_smoke', label: 'Hít khói thuốc người khác' }]
+export const triggerLabel = (id: string) => TRIGGERS.find((x) => x.id === id)?.label ?? ''
+export const relaxLabel = (id: string | null | undefined) => RELAXATIONS.find((x) => x.id === id)?.label ?? ''
+export const substanceLabel = (id: string | null | undefined) => SUBSTANCES.find((x) => x.id === id)?.label ?? ''
 
 export const fmtDate = (iso: string) => new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(iso))
 export const fmtDateTime = (iso: string) => new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso))

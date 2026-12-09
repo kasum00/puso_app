@@ -10,7 +10,17 @@ export const WORKOUT_TYPES = ['walking', 'running', 'cycling', 'swimming', 'stre
 /** The six pillars exist as identifiers; only `activity` and `sleep` accept entries in Phase 32. */
 export const PILLARS = ['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social'] as const
 export type Pillar = (typeof PILLARS)[number]
-export const WRITABLE_PILLARS = ['nutrition', 'activity', 'sleep'] as const
+export const WRITABLE_PILLARS = ['nutrition', 'activity', 'sleep', 'stress', 'substances'] as const
+/** Phase 34: these pillars need the separate `lifestyle_sensitive` scope; `lifestyle` never opens them (BD-95). */
+export const SENSITIVE_PILLARS = ['stress', 'substances'] as const
+export const isSensitivePillar = (p: string): boolean => (SENSITIVE_PILLARS as readonly string[]).includes(p)
+
+/** Phase 34 LABELS the person applies — not a classification, not a judgement. Wording is DRAFT until the clinical owner approves it (BD-99). */
+export const STRESS_TRIGGERS = ['work', 'study', 'family', 'money', 'health', 'relationships', 'sleep', 'other'] as const
+export const RELAXATION_TYPES = ['breathing', 'meditation', 'stretching', 'music', 'nature', 'hobby', 'other'] as const
+/** No unit conversion (BD-98): `count` is the number of times / items the person typed. */
+export const SUBSTANCES = ['tobacco', 'vaping', 'alcohol', 'passive_smoke'] as const
+const Scale = z.number().int().min(1).max(5)
 
 /** Phase 33. Fixed lists are LABELS the person applies to what they ate — not nutrient data and not a judgement (BD-98/BD-99). */
 export const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'] as const
@@ -56,7 +66,21 @@ const Sleep = z
   .strict()
   .refine((v) => Date.parse(v.wakeTime) > Date.parse(v.bedtime), { message: 'Giờ dậy phải sau giờ ngủ', path: ['wakeTime'] })
 
-export const LifestyleEntryCreateSchema = z.union([Activity, Sleep, Meal, Habit])
+const Stress = z
+  .object({ pillar: z.literal('stress'), kind: z.literal('stress_checkin'), occurredAt: Instant, stressLevel: Scale.optional(), mood: Scale.optional(), triggers: z.array(z.enum(STRESS_TRIGGERS)).max(STRESS_TRIGGERS.length).refine((a) => new Set(a).size === a.length, { message: 'Tác nhân bị lặp' }).optional(), note: Note.optional() })
+  .strict()
+  .refine((v) => v.stressLevel !== undefined || v.mood !== undefined || (v.triggers?.length ?? 0) > 0, { message: 'Cần mức căng thẳng, tâm trạng hoặc tác nhân', path: ['stressLevel'] })
+
+const Relaxation = z
+  .object({ pillar: z.literal('stress'), kind: z.literal('relaxation'), occurredAt: Instant, relaxationType: z.enum(RELAXATION_TYPES), relaxationMinutes: z.number().int().min(1).max(240).optional(), note: Note.optional() })
+  .strict()
+
+/** One entry = one substance on one day. `substanceCount` 0 is an explicit "none"; no entry = not reported. */
+const Substance = z
+  .object({ pillar: z.literal('substances'), kind: z.literal('substance_log'), date, substance: z.enum(SUBSTANCES), substanceCount: z.number().int().min(0).max(99), note: Note.optional() })
+  .strict()
+
+export const LifestyleEntryCreateSchema = z.union([Activity, Sleep, Meal, Habit, Stress, Relaxation, Substance])
 
 /**
  * Activity/sleep: only descriptive fields (a wrong quantity is corrected by deleting and logging again — the numbers live in health_measurements, one source of truth).
@@ -67,6 +91,8 @@ export const LifestyleEntryPatchSchema = z
     workoutType: z.enum(WORKOUT_TYPES).nullable().optional(), awakenings: z.number().int().min(0).max(20).nullable().optional(), note: Note.nullable().optional(),
     occurredAt: Instant.optional(), mealType: z.enum(MEAL_TYPES).optional(), foodGroups: Groups.optional(), description: Description.nullable().optional(), portion: z.enum(PORTIONS).nullable().optional(),
     vegetableTimes: Times.nullable().optional(), fruitTimes: Times.nullable().optional(), sugaryDrinkTimes: Times.nullable().optional(), saltyFoodTimes: Times.nullable().optional(),
+    stressLevel: Scale.nullable().optional(), mood: Scale.nullable().optional(), triggers: z.array(z.enum(STRESS_TRIGGERS)).max(STRESS_TRIGGERS.length).refine((a) => new Set(a).size === a.length, { message: 'Tác nhân bị lặp' }).optional(),
+    relaxationType: z.enum(RELAXATION_TYPES).optional(), relaxationMinutes: z.number().int().min(1).max(240).nullable().optional(), substance: z.enum(SUBSTANCES).optional(), substanceCount: z.number().int().min(0).max(99).optional(),
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: 'Không có gì để cập nhật' })

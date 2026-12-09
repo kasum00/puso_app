@@ -10,7 +10,7 @@ import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import { cn } from '@/utils/format'
 import type { LifestyleEntryInfo } from '@/types/domain'
-import { FOOD_GROUPS, HABITS, MEAL_TYPES, PORTIONS, WORKOUTS, fmtMinutes, isLogPillar, pillarOf } from '../shared'
+import { FOOD_GROUPS, HABITS, MEAL_TYPES, PORTIONS, RELAXATIONS, SCALE, SUBSTANCES, TRIGGERS, WORKOUTS, fmtMinutes, isLogPillar, isSensitive, pillarOf } from '../shared'
 
 const posInt = (v: string, max: number) => /^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= max
 
@@ -19,7 +19,7 @@ function ConsentGate({ onDone }: { onDone: () => void }) {
   return (
     <Card className="flex flex-col gap-3" data-testid="lifestyle-consent">
       <h2 className="font-title text-title-md">Ghi nhận lối sống của bạn</h2>
-      <p className="font-body text-body-md text-secondary-text text-pretty">PUSO sẽ lưu những gì bạn tự nhập (bữa ăn, bước, phút vận động, giờ ngủ). Chỉ bạn xem được, trừ khi bạn cấp quyền “Lối sống tự khai” cho người thân. Bạn có thể xóa từng ghi nhận và rút lại đồng ý bất cứ lúc nào. PUSO không đọc tin nhắn, danh bạ hay vị trí của bạn.</p>
+      <p className="font-body text-body-md text-secondary-text text-pretty">PUSO sẽ lưu những gì bạn tự nhập (bữa ăn, bước, phút vận động, giờ ngủ, căng thẳng, thuốc lá/rượu bia). Chỉ bạn xem được, trừ khi bạn cấp quyền “Lối sống tự khai” cho người thân. Bạn có thể xóa từng ghi nhận và rút lại đồng ý bất cứ lúc nào. PUSO không đọc tin nhắn, danh bạ hay vị trí của bạn.</p>
       <Button full disabled={grant.pending} onClick={async () => { if (await grant.attempt()) onDone() }}>Đồng ý và tiếp tục</Button>
     </Card>
   )
@@ -120,15 +120,94 @@ function HabitForm({ initial }: { initial?: LifestyleEntryInfo }) {
   )
 }
 
-function NutritionForm() {
+type PatchFn = (a: { id: string; patch: Parameters<typeof services.lifestyle.updateEntry>[1] }) => ReturnType<typeof services.lifestyle.updateEntry>
+const useUpdate = () => useAct(((a) => services.lifestyle.updateEntry(a.id, a.patch)) as PatchFn, { success: 'Đã cập nhật' })
+const today = () => localInput(new Date()).slice(0, 10)
+
+/** Căng thẳng & tâm trạng: thang 1–5 do bạn chọn (bấm lại để bỏ). Không điểm, không nhận định. */
+function StressForm({ initial }: { initial?: LifestyleEntryInfo }) {
+  const nav = useNavigate(); const add = useAct(services.lifestyle.addStress, { success: 'Đã lưu ghi nhận' }); const upd = useUpdate()
+  const [level, setLevel] = useState<number | null>(initial?.stressLevel ?? null); const [mood, setMood] = useState<number | null>(initial?.mood ?? null)
+  const [trig, setTrig] = useState<string[]>(initial?.triggers ?? []); const [note, setNote] = useState(initial?.note ?? '')
+  const [at, setAt] = useState(localInput(initial ? new Date(initial.occurredAt) : new Date())); const [tried, setTried] = useState(false)
+  const timeErr = !at ? 'Chọn thời điểm' : Date.parse(at) > Date.now() + 5 * 60_000 ? 'Thời điểm không thể ở tương lai' : undefined
+  const some = level !== null || mood !== null || trig.length > 0
+  const scale = (label: string, v: number | null, set: (n: number | null) => void) => (
+    <div role="radiogroup" aria-label={label} className="flex flex-col gap-2"><p className="font-label text-label-lg">{label}</p>
+      <div className="flex gap-2">{SCALE.map((n) => <Chip key={n} role="radio" on={v === n} label={String(n)} onClick={() => set(v === n ? null : n)} />)}</div>
+      <p className="font-label text-label-sm text-secondary-text">1 = thấp nhất, 5 = cao nhất (bạn tự chọn). Bỏ trống nếu bạn không muốn khai.</p></div>)
+  return (
+    <div className="flex flex-col gap-section">
+      {scale('Mức căng thẳng', level, setLevel)}{scale('Tâm trạng', mood, setMood)}
+      <div role="group" aria-label="Điều khiến bạn căng thẳng" className="flex flex-wrap gap-2">{TRIGGERS.map((t) => <Chip key={t.id} role="checkbox" on={trig.includes(t.id)} label={t.label} onClick={() => setTrig(trig.includes(t.id) ? trig.filter((x) => x !== t.id) : [...trig, t.id])} />)}</div>
+      <Input label="Thời điểm" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} error={tried ? timeErr : undefined} />
+      <Input label="Ghi chú (không bắt buộc)" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+      {tried && !some && <p role="alert" className="font-label text-label-md text-needs-attention">Chọn mức căng thẳng, tâm trạng hoặc điều khiến bạn căng thẳng.</p>}
+      <Button full disabled={add.pending || upd.pending} onClick={async () => { setTried(true); if (!some || timeErr) return
+        const ok = initial ? await upd.attempt({ id: initial.id, patch: { occurredAt: at, stressLevel: level, mood, triggers: trig, note: note.trim() || null } })
+          : await add.attempt({ occurredAt: at, ...(level !== null ? { stressLevel: level } : {}), ...(mood !== null ? { mood } : {}), ...(trig.length ? { triggers: trig } : {}), ...(note.trim() ? { note: note.trim() } : {}) })
+        if (ok) nav('/lifestyle/stress') }}>{initial ? 'Lưu thay đổi' : 'Lưu ghi nhận'}</Button>
+    </div>
+  )
+}
+
+function RelaxForm({ initial }: { initial?: LifestyleEntryInfo }) {
+  const nav = useNavigate(); const add = useAct(services.lifestyle.addRelaxation, { success: 'Đã lưu ghi nhận' }); const upd = useUpdate()
+  const [type, setType] = useState<string | null>(initial?.relaxationType ?? null); const [mins, setMins] = useState(initial?.relaxationMinutes != null ? String(initial.relaxationMinutes) : '')
+  const [at, setAt] = useState(localInput(initial ? new Date(initial.occurredAt) : new Date())); const [tried, setTried] = useState(false)
+  const timeErr = !at ? 'Chọn thời điểm' : Date.parse(at) > Date.now() + 5 * 60_000 ? 'Thời điểm không thể ở tương lai' : undefined
+  const mOk = mins.trim() === '' || posInt(mins, 240)
+  return (
+    <div className="flex flex-col gap-section">
+      <div role="radiogroup" aria-label="Hoạt động thư giãn" className="flex flex-wrap gap-2">{RELAXATIONS.map((r) => <Chip key={r.id} role="radio" on={type === r.id} label={r.label} onClick={() => setType(r.id)} />)}</div>
+      {tried && !type && <p role="alert" className="font-label text-label-md text-needs-attention">Chọn hoạt động thư giãn.</p>}
+      <Input label="Số phút (không bắt buộc)" inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value)} error={tried && !mOk ? 'Nhập số nguyên từ 1 đến 240' : undefined} />
+      <Input label="Thời điểm" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} error={tried ? timeErr : undefined} />
+      <Button full disabled={add.pending || upd.pending} onClick={async () => { setTried(true); if (!type || !mOk || timeErr) return
+        const ok = initial ? await upd.attempt({ id: initial.id, patch: { occurredAt: at, relaxationType: type, relaxationMinutes: mins.trim() ? Number(mins) : null } })
+          : await add.attempt({ occurredAt: at, relaxationType: type, ...(mins.trim() ? { relaxationMinutes: Number(mins) } : {}) })
+        if (ok) nav('/lifestyle/stress') }}>{initial ? 'Lưu thay đổi' : 'Lưu ghi nhận'}</Button>
+    </div>
+  )
+}
+
+/** Chất có hại: bạn tự nhập số lần/đơn vị theo cách của bạn; PUSO không quy đổi và không đánh giá. 0 = bạn khai "không có"; không ghi = chưa khai. */
+function SubstanceForm({ initial }: { initial?: LifestyleEntryInfo }) {
+  const nav = useNavigate(); const add = useAct(services.lifestyle.addSubstance, { success: 'Đã lưu ghi nhận' }); const upd = useUpdate()
+  const [date, setDate] = useState(initial?.localDate ?? today()); const [sub, setSub] = useState<string | null>(initial?.substance ?? null)
+  const [count, setCount] = useState(initial?.substanceCount != null ? String(initial.substanceCount) : ''); const [note, setNote] = useState(initial?.note ?? ''); const [tried, setTried] = useState(false)
+  const cOk = /^\d+$/.test(count.trim()) && Number(count) <= 99; const dateErr = !date ? 'Chọn ngày' : date > today() ? 'Ngày không thể ở tương lai' : undefined
+  return (
+    <div className="flex flex-col gap-section">
+      <div role="radiogroup" aria-label="Loại" className="flex flex-wrap gap-2">{SUBSTANCES.map((x) => <Chip key={x.id} role="radio" on={sub === x.id} label={x.label} onClick={() => setSub(x.id)} />)}</div>
+      {tried && !sub && <p role="alert" className="font-label text-label-md text-needs-attention">Chọn loại.</p>}
+      <Input label="Số lần / số đơn vị (bạn tự nhập)" inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} error={tried && !cOk ? 'Nhập số từ 0 đến 99' : undefined} />
+      <p className="font-label text-label-md text-secondary-text text-pretty">Nhập 0 nếu hôm nay bạn không có. PUSO không quy đổi đơn vị và không đưa ra nhận định.</p>
+      <Input label="Ngày" type="date" value={date} disabled={!!initial} onChange={(e) => setDate(e.target.value)} error={tried ? dateErr : undefined} />
+      <Input label="Ghi chú (không bắt buộc)" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+      <Button full disabled={add.pending || upd.pending} onClick={async () => { setTried(true); if (!sub || !cOk || dateErr) return
+        const ok = initial ? await upd.attempt({ id: initial.id, patch: { substance: sub as 'tobacco', substanceCount: Number(count), note: note.trim() || null } })
+          : await add.attempt({ date, substance: sub as 'tobacco', substanceCount: Number(count), ...(note.trim() ? { note: note.trim() } : {}) })
+        if (ok) nav('/lifestyle/substances') }}>{initial ? 'Lưu thay đổi' : 'Lưu ghi nhận'}</Button>
+    </div>
+  )
+}
+
+const TABS: Record<'nutrition' | 'stress', { id: string; label: string }[]> = { nutrition: [{ id: 'meal', label: 'Bữa ăn' }, { id: 'habit', label: 'Thói quen trong ngày' }], stress: [{ id: 'checkin', label: 'Căng thẳng & tâm trạng' }, { id: 'relax', label: 'Thư giãn' }] }
+
+/** Dinh dưỡng, căng thẳng, chất có hại: biểu mẫu theo loại ghi nhận; `?edit=<id>` mở đúng biểu mẫu với dữ liệu sẵn có. */
+function EntryForms({ pillar }: { pillar: 'nutrition' | 'stress' | 'substances' }) {
   const [sp, setSp] = useSearchParams(); const editId = sp.get('edit')
-  const entries = useSvc(['lifestyle', 'entries', 'self', 'nutrition'], () => services.lifestyle.listEntries('self', 'nutrition'), { enabled: !!editId })
-  const [mode, setMode] = useState<'meal' | 'habit'>(sp.get('mode') === 'habit' ? 'habit' : 'meal')
-  if (editId) return <QueryBoundary q={entries}>{(xs) => { const e = xs.find((x) => x.id === editId); return !e ? <EmptyState icon="link_off" title="Không tìm thấy ghi nhận" body="Ghi nhận này không còn nữa." action={<LinkButton to="/lifestyle/nutrition" variant="soft">Quay lại</LinkButton>} /> : e.kind === 'diet_habit' ? <HabitForm initial={e} /> : <MealForm initial={e} /> }}</QueryBoundary>
+  const entries = useSvc(['lifestyle', 'entries', 'self', pillar], () => services.lifestyle.listEntries('self', pillar), { enabled: !!editId })
+  const tabs = pillar === 'substances' ? [] : TABS[pillar]
+  const [mode, setMode] = useState(tabs.find((t) => t.id === sp.get('mode'))?.id ?? tabs[0]?.id ?? '')
+  if (editId) return <QueryBoundary q={entries}>{(xs) => { const e = xs.find((x) => x.id === editId)
+    if (!e) return <EmptyState icon="link_off" title="Không tìm thấy ghi nhận" body="Ghi nhận này không còn nữa." action={<LinkButton to={`/lifestyle/${pillar}`} variant="soft">Quay lại</LinkButton>} />
+    return e.kind === 'diet_habit' ? <HabitForm initial={e} /> : e.kind === 'meal' ? <MealForm initial={e} /> : e.kind === 'stress_checkin' ? <StressForm initial={e} /> : e.kind === 'relaxation' ? <RelaxForm initial={e} /> : <SubstanceForm initial={e} /> }}</QueryBoundary>
   return (
     <>
-      <div role="radiogroup" aria-label="Loại ghi nhận" className="flex gap-2">{([['meal', 'Bữa ăn'], ['habit', 'Thói quen trong ngày']] as const).map(([id, l]) => <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => { setMode(id); setSp({ mode: id }, { replace: true }) }} className={cn('min-h-[48px] flex-1 rounded-full border font-label text-label-lg', mode === id ? 'bg-primary-deep-teal text-white border-transparent' : 'bg-card-surface border-border-subtle')}>{l}</button>)}</div>
-      {mode === 'meal' ? <MealForm /> : <HabitForm />}
+      {tabs.length > 0 && <div role="radiogroup" aria-label="Loại ghi nhận" className="flex gap-2">{tabs.map((t) => <button key={t.id} type="button" role="radio" aria-checked={mode === t.id} onClick={() => { setMode(t.id); setSp({ mode: t.id }, { replace: true }) }} className={cn('min-h-[48px] flex-1 rounded-full border font-label text-label-lg', mode === t.id ? 'bg-primary-deep-teal text-white border-transparent' : 'bg-card-surface border-border-subtle')}>{t.label}</button>)}</div>}
+      {pillar === 'nutrition' ? (mode === 'habit' ? <HabitForm /> : <MealForm />) : pillar === 'stress' ? (mode === 'relax' ? <RelaxForm /> : <StressForm />) : <SubstanceForm />}
     </>
   )
 }
@@ -142,7 +221,8 @@ export default function LifestyleLog() {
     <>
       <SubHeader title={`Ghi nhận ${p.label.toLowerCase()}`} back={`/lifestyle/${pillar}`} />
       <main className="px-page-margin flex flex-col gap-section">
-        <QueryBoundary q={consent}>{(ok) => ok || granted ? (pillar === 'nutrition' ? <NutritionForm /> : pillar === 'activity' ? <ActivityForm /> : <SleepForm />) : <ConsentGate onDone={() => setGranted(true)} />}</QueryBoundary>
+        <QueryBoundary q={consent}>{(ok) => ok || granted ? (pillar === 'nutrition' || pillar === 'stress' || pillar === 'substances' ? <EntryForms pillar={pillar} /> : pillar === 'activity' ? <ActivityForm /> : <SleepForm />) : <ConsentGate onDone={() => setGranted(true)} />}</QueryBoundary>
+        {isSensitive(pillar) && <p className="font-label text-label-md text-secondary-text text-pretty" data-testid="sensitive-note">Mục riêng tư: chỉ bạn xem được. Người thân chỉ xem nếu bạn cấp riêng quyền “Lối sống nhạy cảm”; quyền “Lối sống tự khai” không bao gồm mục này.</p>}
         <p className="font-label text-label-md text-secondary-text text-pretty">Số liệu do bạn nhập và được gắn nhãn “Tự khai”. PUSO không đề xuất mức phù hợp và không tính calo; hãy hỏi bác sĩ nếu bạn cần định hướng.</p>
       </main>
     </>
