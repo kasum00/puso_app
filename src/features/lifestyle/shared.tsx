@@ -54,3 +54,17 @@ export const substanceLabel = (id: string | null | undefined) => SUBSTANCES.find
 export const fmtDate = (iso: string) => new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(iso))
 export const fmtDateTime = (iso: string) => new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso))
 export const fmtMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60 ? `${m % 60} phút` : ''}`.trim() : `${m} phút`)
+
+/** Phase 36: danh mục đóng những gì một mục tiêu có thể đếm (đếm/tổng/trung bình từ ghi nhận tự khai). `limit`: người dùng có thể đặt giới hạn "nhiều nhất" cho chính mình. Không mức đề xuất. */
+export const GOAL_MEASURES: Record<LogPillar, { id: string; label: string; unit: string; limit?: boolean }[]> = {
+  activity: [{ id: 'steps_total', label: 'Tổng số bước', unit: 'bước' }, { id: 'active_minutes_total', label: 'Tổng phút vận động', unit: 'phút' }, { id: 'workouts', label: 'Số lần tập đã ghi', unit: 'lần' }],
+  sleep: [{ id: 'sleep_nights', label: 'Số đêm có ghi giấc ngủ', unit: 'đêm' }, { id: 'sleep_minutes_avg', label: 'Giấc ngủ trung bình mỗi đêm', unit: 'phút' }],
+  nutrition: [{ id: 'meals', label: 'Số bữa đã ghi', unit: 'bữa' }, { id: 'vegetable_times', label: 'Số lần ăn rau', unit: 'lần' }, { id: 'fruit_times', label: 'Số lần ăn trái cây', unit: 'lần' }, { id: 'sugary_drink_times', label: 'Số lần uống đồ có đường', unit: 'lần', limit: true }],
+  stress: [{ id: 'stress_checkins', label: 'Số lần ghi căng thẳng/tâm trạng', unit: 'lần' }, { id: 'relaxation_minutes', label: 'Tổng phút thư giãn đã khai', unit: 'phút' }, { id: 'relaxation_sessions', label: 'Số lần thư giãn đã ghi', unit: 'lần' }],
+  substances: [{ id: 'substance_tobacco', label: 'Thuốc lá (số bạn tự nhập)', unit: '', limit: true }, { id: 'substance_vaping', label: 'Vape (số bạn tự nhập)', unit: '', limit: true }, { id: 'substance_alcohol', label: 'Rượu bia (số bạn tự nhập)', unit: '', limit: true }, { id: 'substance_passive_smoke', label: 'Khói thuốc thụ động (số bạn tự nhập)', unit: '', limit: true }],
+  social: [{ id: 'social_contacts', label: 'Số lần liên lạc đã ghi', unit: 'lần' }, { id: 'social_minutes', label: 'Tổng phút liên lạc đã khai', unit: 'phút' }],
+}
+export const measureOf = (pillar: string, id: string) => GOAL_MEASURES[pillar as LogPillar]?.find((m) => m.id === id)
+/** ISO: 1 = Thứ hai … 7 = Chủ nhật. */
+export const WEEKDAYS: { id: number; label: string }[] = [{ id: 1, label: 'T2' }, { id: 2, label: 'T3' }, { id: 3, label: 'T4' }, { id: 4, label: 'T5' }, { id: 5, label: 'T6' }, { id: 6, label: 'T7' }, { id: 7, label: 'CN' }]
+

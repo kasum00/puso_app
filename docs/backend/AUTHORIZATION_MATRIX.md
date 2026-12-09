@@ -288,6 +288,19 @@ Tài nguyên mới trong `RESOURCES` (đều `granteeWrite:false`, BD-46): `aler
 |---|---|---|---|
 | `risk_assessment` | `insights` (+ `vitals_latest` cho dữ liệu nền) | không (chỉ hệ thống ghi qua dịch vụ) | consent `ai_analysis` của chủ thể; đọc của người khác ghi audit `data.risk_assessment.read`; người lạ 404, thiếu scope 403 |
 
+## Phase 36 — Mục tiêu và nhắc nhở lối sống (đã triển khai, BD-103)
+Không có scope mới. Mục tiêu dùng đúng scope/tài nguyên của **trụ cột** (`lifestyle_entry` cho dinh dưỡng/vận động/giấc ngủ; `lifestyle_sensitive_entry` cho căng thẳng/chất có hại/xã hội), `granteeWrite=false`. Nhắc nhở là cấu hình của riêng chủ: không memberId, không tài nguyên chia sẻ.
+
+| Endpoint | Chính chủ | Người thân có `lifestyle` | Người thân có `lifestyle_sensitive` | Quan hệ không scope / scope khác | Người lạ |
+|---|---|---|---|---|---|
+| `GET …/lifestyle/goals` (không `pillar`) | ✅ tất cả | ✅ chỉ mục tiêu **không nhạy cảm** (mục nhạy cảm vắng mặt, không đếm) | cần thêm `lifestyle` để thấy nhóm kia | ❌403 | ❌404 |
+| `GET …/lifestyle/goals?pillar=stress\|substances\|social` | ✅ | ❌403 | ✅ (audit `data.lifestyle_sensitive_entry.read`) | ❌403 | ❌404 |
+| `POST …/lifestyle/goals` (cần consent `lifestyle_self_report`) | ✅ | ❌403 | ❌403 | ❌403 | ❌404 |
+| `PATCH /lifestyle/goals/{id}` | ✅ | ❌403/404 | ❌403/404 | ❌404 | ❌404 |
+| `GET/POST /lifestyle/reminders`, `PATCH/DELETE /lifestyle/reminders/{id}` | ✅ chỉ của mình | không có đường truy cập | không có đường truy cập | — | id người khác ⇒ 404 |
+
+Mục tiêu lối sống **không** nằm trong `GET /members/{id}/goals` (BD-68, scope `summary`), báo cáo, ngữ cảnh AI, thẻ khẩn cấp hay thông báo.
+
 ## Phase 35 — Yêu cầu chăm sóc và lời nhắc (đã triển khai, BD-102)
 Tài nguyên `care_request` → scope `care_requests`, `granteeWrite=false`, không preset nào chứa, không scope đọc nào ngầm có. Quyền này là quyền **hỏi** chủ dữ liệu, không phải đọc hay ghi dữ liệu của họ. Thiếu grant **hoặc** thiếu đồng thuận `lifestyle_family_checkin` của chủ ⇒ cùng một 403; kiểm lại ở mỗi lần gọi/đọc.
 

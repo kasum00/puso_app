@@ -74,3 +74,12 @@ export async function seedDoctor(): Promise<{ providerId: string; doctorId: stri
     return { providerId: p[0]!.id, doctorId: d[0]!.id }
   } finally { await db.$disconnect() }
 }
+
+/** Makes THIS user's lifestyle reminders due a minute ago, so the REAL worker (60 s scheduler) fires them — synthetic user, isolated `puso_test` only. */
+export async function makeRemindersDue(userId: string): Promise<void> {
+  const { PrismaClient } = createRequire(path.join(process.cwd(), 'backend', 'package.json'))('@prisma/client') as typeof import('@prisma/client')
+  const url = (process.env.MIGRATION_DATABASE_URL ?? '').replace(/\/puso(\?|$)/, '/puso_test$1')
+  if (!url.includes('/puso_test')) throw new Error('Refusing to touch the database outside puso_test')
+  const db = new PrismaClient({ datasourceUrl: url })
+  try { await db.$executeRawUnsafe(`UPDATE lifestyle_reminders SET next_due_at = now() - interval '1 minute' WHERE subject_user_id = $1::uuid AND enabled`, userId) } finally { await db.$disconnect() }
+}

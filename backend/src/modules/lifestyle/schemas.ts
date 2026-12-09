@@ -119,8 +119,52 @@ export type LifestyleEntryPatchBody = z.infer<typeof LifestyleEntryPatchSchema>
 export type LifestyleEntryListQuery = z.infer<typeof LifestyleEntryListQuerySchema>
 export type LifestyleSummaryQuery = z.infer<typeof LifestyleSummaryQuerySchema>
 
+/**
+ * Phase 36 (BD-103). The closed catalogue of what a goal can count — every measure is a plain count/sum/average of what the person ALREADY reported
+ * (BD-98: no formula, no score, no suggested target). `limitable` measures may take `at_most` (a limit the person chose); the rest only `at_least`.
+ */
+export const GOAL_MEASURES = {
+  activity: ['steps_total', 'active_minutes_total', 'workouts'],
+  sleep: ['sleep_nights', 'sleep_minutes_avg'],
+  nutrition: ['meals', 'vegetable_times', 'fruit_times', 'sugary_drink_times'],
+  stress: ['stress_checkins', 'relaxation_minutes', 'relaxation_sessions'],
+  substances: ['substance_tobacco', 'substance_vaping', 'substance_alcohol', 'substance_passive_smoke'],
+  social: ['social_contacts', 'social_minutes'],
+} as const satisfies Record<Pillar, readonly string[]>
+export type GoalMeasure = (typeof GOAL_MEASURES)[Pillar][number]
+export const LIMITABLE_MEASURES: readonly string[] = ['sugary_drink_times', 'substance_tobacco', 'substance_vaping', 'substance_alcohol', 'substance_passive_smoke']
+const ALL_MEASURES = Object.values(GOAL_MEASURES).flat() as [GoalMeasure, ...GoalMeasure[]]
+const GoalDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((s) => new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s, 'Not a real calendar date')
+
+export const LifestyleGoalCreateSchema = z.object({
+  pillar: z.enum(PILLARS), measure: z.enum(ALL_MEASURES), direction: z.enum(['at_least', 'at_most']).default('at_least'),
+  target: z.number().positive().max(1_000_000), period: z.enum(['day', 'week']).default('day'), dueDate: GoalDate.optional(),
+}).strict().superRefine((b, ctx) => {
+  if (!(GOAL_MEASURES[b.pillar] as readonly string[]).includes(b.measure)) ctx.addIssue({ code: 'custom', path: ['measure'], message: 'Measure does not belong to this pillar' })
+  if (b.direction === 'at_most' && !LIMITABLE_MEASURES.includes(b.measure)) ctx.addIssue({ code: 'custom', path: ['direction'], message: 'This measure only takes an at_least goal' })
+})
+export const LifestyleGoalPatchSchema = z.object({ target: z.number().positive().max(1_000_000).optional(), status: z.enum(['active', 'achieved', 'archived']).optional(), dueDate: GoalDate.nullable().optional() }).strict()
+  .refine((b) => Object.keys(b).length > 0, { message: 'Nothing to change' })
+export const LifestyleGoalListQuerySchema = z.object({ pillar: z.enum(PILLARS).optional(), status: z.enum(['active', 'achieved', 'archived']).optional() }).strict()
+export type LifestyleGoalCreateBody = z.infer<typeof LifestyleGoalCreateSchema>
+export type LifestyleGoalPatchBody = z.infer<typeof LifestyleGoalPatchSchema>
+export type LifestyleGoalListQuery = z.infer<typeof LifestyleGoalListQuerySchema>
+
+/** Phase 36 reminders: a local wall-clock time and the ISO weekdays (1 = Monday … 7 = Sunday). A prompt in the app, nothing more. */
+const LocalTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+const Weekdays = z.array(z.number().int().min(1).max(7)).min(1).max(7).transform((a) => [...new Set(a)].sort((x, y) => x - y))
+export const LifestyleReminderCreateSchema = z.object({ pillar: z.enum(PILLARS), localTime: LocalTime, weekdays: Weekdays.default([1, 2, 3, 4, 5, 6, 7]) }).strict()
+export const LifestyleReminderPatchSchema = z.object({ localTime: LocalTime.optional(), weekdays: Weekdays.optional(), enabled: z.boolean().optional() }).strict()
+  .refine((b) => Object.keys(b).length > 0, { message: 'Nothing to change' })
+export type LifestyleReminderCreateBody = z.infer<typeof LifestyleReminderCreateSchema>
+export type LifestyleReminderPatchBody = z.infer<typeof LifestyleReminderPatchSchema>
+
 /** Synced into docs/backend/openapi.yaml by `npm run openapi:sync` (BD-27). */
 export const LIFESTYLE_REQUEST_BODIES = {
   LifestyleEntryCreate: LifestyleEntryCreateSchema,
   LifestyleEntryPatch: LifestyleEntryPatchSchema,
+  LifestyleGoalCreate: LifestyleGoalCreateSchema,
+  LifestyleGoalPatch: LifestyleGoalPatchSchema,
+  LifestyleReminderCreate: LifestyleReminderCreateSchema,
+  LifestyleReminderPatch: LifestyleReminderPatchSchema,
 } as const

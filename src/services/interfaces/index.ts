@@ -6,7 +6,7 @@ import type {
   Alert, Appointment, CareRequestRow, CareKind, NudgeKind, CareTask, Consent, DataAccessLogEntry, Device, Doctor, FamilyMember, FamilyPermission, HealthGoal,
   HealthInsight, HealthProfile, HealthRecord, HealthReport, HealthcareProvider, Medication, MedicationAdherence, DoseLog,
   DataRequest, MemberId, MetricKey, MetricPoint, Notification, PreventionProgram, Range, RiskAssessment, User, DoseStatus, EmergencyEvent,
-  LifestylePillar, PillarState, LifestyleEntryInfo, LifestyleSummaryInfo, ActivityLogInput, SleepLogInput, MealLogInput, HabitLogInput, EntryPatchInput, StressLogInput, RelaxationLogInput, SocialLogInput, SubstanceLogInput,
+  LifestylePillar, PillarState, LifestyleGoalInfo, LifestyleGoalInput, LifestyleReminderInfo, LifestyleReminderInput, LifestyleEntryInfo, LifestyleSummaryInfo, ActivityLogInput, SleepLogInput, MealLogInput, HabitLogInput, EntryPatchInput, StressLogInput, RelaxationLogInput, SocialLogInput, SubstanceLogInput,
   AccessScope, AccessRequest, ManualMeasurement, ManualMetric, InvitationRow, GrantRow, IncomingAccessRequest, ProgramInfo, EnrollmentInfo, GoalInfo,
 } from '@/types/domain'
 import type { ManualInput } from '@/utils/manualMetrics'
@@ -198,6 +198,15 @@ export interface LifestyleService {
   /** Chỉ chính chủ; chỉ trường mô tả của ghi nhận dinh dưỡng (số bước/giờ ngủ: xóa và ghi lại). */
   updateEntry(id: string, patch: EntryPatchInput): Promise<LifestyleEntryInfo>
   deleteEntry(id: string): Promise<void>
+  /** Phase 36: mục tiêu do người dùng đặt (không đề xuất ngưỡng); chỉ chính chủ ghi; đọc theo scope của trụ cột. */
+  listGoals(memberId: MemberId, pillar?: LifestylePillar): Promise<LifestyleGoalInfo[]>
+  addGoal(input: LifestyleGoalInput): Promise<LifestyleGoalInfo>
+  updateGoal(id: string, patch: { target?: number; status?: 'active' | 'achieved' | 'archived' }): Promise<LifestyleGoalInfo>
+  /** Nhắc nhở chỉ trong ứng dụng, của chính mình (không memberId). */
+  listReminders(): Promise<LifestyleReminderInfo[]>
+  addReminder(input: LifestyleReminderInput): Promise<LifestyleReminderInfo>
+  updateReminder(id: string, patch: { localTime?: string; weekdays?: number[]; enabled?: boolean }): Promise<LifestyleReminderInfo>
+  deleteReminder(id: string): Promise<void>
 }
 export interface Services {
   auth: AuthService; access: AccessService; user: UserService; health: HealthService; device: DeviceService; family: FamilyService

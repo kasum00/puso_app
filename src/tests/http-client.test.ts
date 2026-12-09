@@ -149,6 +149,30 @@ describe('httpServices adapters', () => {
     expect(svc.device).toBe(mockServices.device) // groups not requested stay on the (labelled) mock
   })
 
+  it('Phase 36: goals and reminders hit the real routes (member goals, own reminders), keyed POSTs, and progress stays as the server computed it (null ≠ 0)', async () => {
+    const goal = { id: 'g1', memberId: 'u1', pillar: 'activity', measure: 'steps_total', direction: 'at_least', target: 5000, period: 'day', status: 'active', dueDate: null, periodStart: '2026-12-10', periodEnd: '2026-12-10', progress: { value: null, state: 'no_data', fraction: null, source: 'self_report' } }
+    const rem = { id: 'r1', pillar: 'sleep', localTime: '21:30', weekdays: [1, 2], timeZone: 'Asia/Ho_Chi_Minh', enabled: true, nextDueAt: null }
+    serve(({ method, path }) => {
+      if (path.startsWith('/members/me/lifestyle/goals') && method === 'GET') return { status: 200, body: { items: [goal] } }
+      if (path === '/members/me/lifestyle/goals' && method === 'POST') return { status: 201, body: goal }
+      if (path === '/lifestyle/goals/g1') return { status: 200, body: { ...goal, status: 'achieved', progress: { value: null, state: 'not_tracked', fraction: null, source: 'self_report' } } }
+      if (path === '/lifestyle/reminders' && method === 'GET') return { status: 200, body: { items: [rem] } }
+      if (path === '/lifestyle/reminders' && method === 'POST') return { status: 201, body: rem }
+      if (path === '/lifestyle/reminders/r1' && method === 'PATCH') return { status: 200, body: { ...rem, enabled: false } }
+      return { status: 204 }
+    })
+    const svc = buildHttpServices(mockServices, ['lifestyle'])
+    expect((await svc.lifestyle.listGoals('self', 'activity'))[0]).toMatchObject({ id: 'g1', progress: { value: null, state: 'no_data', fraction: null } })
+    await svc.lifestyle.addGoal({ pillar: 'activity', measure: 'steps_total', direction: 'at_least', target: 5000, period: 'day' })
+    expect(await svc.lifestyle.updateGoal('g1', { status: 'achieved' })).toMatchObject({ status: 'achieved', progress: { state: 'not_tracked' } })
+    expect((await svc.lifestyle.listReminders())[0]).toMatchObject({ id: 'r1', localTime: '21:30', weekdays: [1, 2] })
+    await svc.lifestyle.addReminder({ pillar: 'sleep', localTime: '21:30', weekdays: [1, 2] })
+    expect(await svc.lifestyle.updateReminder('r1', { enabled: false })).toMatchObject({ enabled: false })
+    await svc.lifestyle.deleteReminder('r1')
+    expect(calls.filter((c) => c.method === 'POST').every((c) => !!c.key)).toBe(true)
+    expect(calls.some((c) => c.method === 'DELETE' && c.path === '/lifestyle/reminders/r1')).toBe(true)
+  })
+
   it('timeLabel uses the viewer time zone', () => {
     const now = new Date('2026-12-07T10:00:00Z')
     expect(timeLabel('2026-12-07T09:30:00Z', now)).toMatch(/^Hôm nay, /); expect(timeLabel('2026-12-01T09:30:00Z', now)).not.toMatch(/Hôm nay/)

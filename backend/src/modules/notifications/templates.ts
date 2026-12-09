@@ -2,12 +2,13 @@ import type { Priority } from './channels'
 
 export interface RenderContext { subjectName: string | null; medicationName?: string | null }
 export interface Template {
-  category: 'alert' | 'emergency' | 'system' | 'medication' | 'family'
+  category: 'alert' | 'emergency' | 'system' | 'medication' | 'family' | 'program'
   priority: Priority
   render: (params: Record<string, unknown>, ctx: RenderContext) => { title: string; body: string }
 }
 
 const who = (c: RenderContext) => c.subjectName ?? 'Người thân'
+const LIFESTYLE_PILLAR: Record<string, string> = { nutrition: 'dinh dưỡng', activity: 'vận động', sleep: 'giấc ngủ' }
 const CARE_KIND: Record<string, string> = { measure_bp: 'đo huyết áp', measure_glucose: 'đo đường huyết', take_meds: 'uống thuốc theo lịch', call_back: 'gọi lại', check_in: 'hỏi thăm', general: 'hỏi thăm bạn' }
 
 /**
@@ -37,6 +38,12 @@ export const TEMPLATES: Record<string, Template> = {
   'medication.reminder': {
     category: 'medication', priority: 'normal',
     render: (_p, c) => ({ title: 'Nhắc uống thuốc', body: `Đến giờ ghi nhận liều${c.medicationName ? ` ${c.medicationName}` : ''}. Đây chỉ là lời nhắc trong ứng dụng; hãy tự xác nhận trong mục Thuốc.` }),
+  },
+  // Phase 36. A lifestyle reminder is an in-app prompt the person scheduled for themself: it never says anything was or was not logged, and for the sensitive pillars
+  // (stress, substances, social) it names nothing — only the non-sensitive pillar label is ever rendered, and it comes from a fixed list, never from entries.
+  'lifestyle.reminder': {
+    category: 'program', priority: 'normal',
+    render: (p) => ({ title: 'Nhắc ghi nhận lối sống', body: `Đến giờ ghi nhận${LIFESTYLE_PILLAR[String(p.pillar)] ? ` ${LIFESTYLE_PILLAR[String(p.pillar)]}` : ' lối sống'} mà bạn đã đặt lịch. Đây chỉ là lời nhắc trong ứng dụng; bạn tự quyết định có ghi hay không.` }),
   },
   // Phase 35. A request/nudge from a relative is an in-app prompt and nothing more: it does not say the person was reached, and answering says nothing about health or feelings.
   // Only a fixed `kind` / `status` code is stored; the sender's name is resolved at read time.

@@ -175,7 +175,7 @@
 - **Rủi ro:** yêu cầu lưu trữ trong nước (L2) giới hạn lựa chọn nhà cung cấp.
 - **DoD:** checklist go-live ký duyệt bởi kỹ thuật + pháp lý + clinical owner (cho các tính năng lâm sàng).
 
-## Phase 32–38 — Lifestyle Medicine (Phase 32–35 xong cục bộ — `PHASE_32_REPORT.md`…`PHASE_35_REPORT.md`; 36–38 chưa bắt đầu)
+## Phase 32–38 — Lifestyle Medicine (Phase 32–36 xong cục bộ — `PHASE_32_REPORT.md`…`PHASE_36_REPORT.md`; 37–38 chưa bắt đầu)
 - **Kế hoạch:** `LIFESTYLE_MEDICINE_PLAN.md` (truy vết sheet `Lifestyle_Pillars`, thiết kế, lộ trình 32→38, phạm vi chính xác Phase 32). Quyết định chờ duyệt: BD-95…BD-99.
 - **Phụ thuộc:** Phase 31 (xong cục bộ). Cảm biến/AI/LLM/rủi ro vẫn chờ Phase 23 và các phụ thuộc ngoài; không chặn 32–38 vì chỉ dùng dữ liệu tự khai.
 - **DoD:** DoD chung + kiểm thử riêng tư theo scope (kể cả `lifestyle_sensitive`) + gate đầy đủ; không push/deploy.

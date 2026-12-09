@@ -27,6 +27,7 @@ export const JOB_QUEUE_STATS = 'log-queue-stats'
 export const JOB_MEDICATION_GENERATE = 'generate-dose-events'
 export const JOB_MEDICATION_MISSED = 'mark-missed-doses'
 export const JOB_MEDICATION_REMINDERS = 'send-dose-reminders'
+export const JOB_LIFESTYLE_REMINDERS = 'send-lifestyle-reminders'
 export const JOB_FILE_RECOVER = 'recover-stuck-file-scans'
 export const JOB_FILE_ABANDONED = 'purge-abandoned-uploads'
 

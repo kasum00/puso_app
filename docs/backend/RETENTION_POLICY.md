@@ -34,3 +34,6 @@ Thời hạn từng loại dữ liệu; ai được xóa/khôi phục; xử lý 
 
 ## Phase 35 — yêu cầu chăm sóc và lời nhắc
 `care_tasks` (yêu cầu + trạng thái `open|done|declined|cancelled`, chỉ mã loại — không văn bản, không giá trị sức khỏe) và `care_nudges` (mã loại + ngày, dùng đếm giới hạn 3/ngày/cặp) là dữ liệu quan hệ gia đình, không phải dữ liệu sức khỏe. **Chưa có job xóa**; xóa cứng khi một trong hai tài khoản bị xóa (`ON DELETE CASCADE`). Thời hạn lưu sau khi hoàn thành/hủy chờ quyết định pháp lý (đề xuất mục 5: 1 năm); thông báo `care.*` hết hạn như thông báo thường.
+
+## Phase 36 — mục tiêu và nhắc nhở lối sống
+`lifestyle_goals` (pillar, đại lượng, mức người dùng chọn, trạng thái — **không văn bản tự do, không giá trị sức khỏe**; tiến độ không được lưu) và `lifestyle_reminders` (pillar, giờ, ngày lặp, múi giờ) là dữ liệu cấu hình của chính chủ; trụ cột nhạy cảm vẫn là dữ liệu nhạy cảm (chỉ chủ và người có `lifestyle_sensitive` đọc mục tiêu). **Chưa có job xóa**; xóa cứng khi tài khoản bị xóa (`ON DELETE CASCADE`); mục tiêu không bị xóa mà lưu trữ; nhắc nhở xóa được ngay. Thông báo `lifestyle.reminder` hết hạn như thông báo thường (180 ngày, mặc định tắt). Thời hạn lưu sau khi lưu trữ chờ quyết định pháp lý (mục 5).

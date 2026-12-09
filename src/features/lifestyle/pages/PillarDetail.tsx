@@ -9,6 +9,7 @@ import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import type { LifestyleEntryInfo, LifestyleSummaryInfo } from '@/types/domain'
 import { cn } from '@/utils/format'
+import { GoalsSection } from '../GoalsSection'
 import { HABITS, SUBSTANCES, socialTypeLabel, socialWithLabel, fmtDate, isSensitive, relaxLabel, substanceLabel, triggerLabel, fmtDateTime, fmtMinutes, groupLabel, isLogPillar, isPillar, mealTypeLabel, pillarOf, portionLabel, workoutLabel, type LogPillar } from '../shared'
 
 const Stat = ({ label, value }: { label: string; value: string }) => <div className="flex flex-col"><dt className="font-label text-label-md text-secondary-text">{label}</dt><dd className="font-metric text-metric-md tabular-nums">{value}</dd></div>
@@ -98,6 +99,7 @@ export default function PillarDetail() {
         <Section title="Các lần ghi gần đây">
           <QueryBoundary q={entries}>{(xs) => xs.length === 0 ? <p className="font-body text-body-md text-secondary-text">Chưa có lần ghi nào.</p> : <Card><ul className="divide-y divide-border-subtle">{xs.map((e) => <EntryRow key={e.id} e={e} busy={del.pending} onDelete={() => void del.run(e.id)} />)}</ul></Card>}</QueryBoundary>
         </Section>
+        <GoalsSection pillar={pillar} />
         <Link to={`/lifestyle/${pillar}/log`} className="inline-flex items-center justify-center min-h-[48px] rounded-md bg-primary-deep-teal text-white font-label text-label-lg">Ghi nhận {p.label.toLowerCase()}</Link>
       </main>
     </>

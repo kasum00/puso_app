@@ -1,6 +1,7 @@
 /** L1 — Lối sống: 6 trụ cột. Chỉ dữ liệu tự khai; không điểm, không màu đánh giá, không so sánh. Trụ cột chưa phát hành nói rõ "Chưa khả dụng". */
 import { Link } from 'react-router-dom'
 import { SubHeader } from '@/components/layout/AppHeader'
+import { LinkButton } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { QueryBoundary, NoticeBanner } from '@/components/ui/States'
@@ -38,6 +39,7 @@ export default function LifestyleDashboard() {
       <main className="px-page-margin flex flex-col gap-section">
         <NoticeBanner tone="missing" icon="edit_note" title="Dữ liệu do bạn tự ghi" body="PUSO chỉ tổng hợp những gì bạn nhập. Không có điểm số hay nhận định tốt/xấu, và chưa có số liệu từ đồng hồ hay AI." />
         <QueryBoundary q={q}>{(states) => <div className="flex flex-col gap-3">{states.map((s) => <PillarCard key={s.pillar} s={s} />)}</div>}</QueryBoundary>
+        <LinkButton to="/lifestyle/reminders" icon="notifications" variant="outline" full>Nhắc nhở lối sống</LinkButton>
       </main>
     </>
   )

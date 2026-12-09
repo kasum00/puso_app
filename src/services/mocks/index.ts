@@ -2,7 +2,7 @@ import * as S from '@/constants/seed'
 import { buildSeries } from '@/utils/series'
 import { db, patchDb } from './db'
 import type { MedicalCardData, Services } from '../interfaces'
-import type { ActivityLogInput, EntryPatchInput, HabitLogInput, MealLogInput, StressLogInput, RelaxationLogInput, SocialLogInput, SubstanceLogInput, LifestyleEntryInfo, LifestylePillar, LifestyleSummaryInfo, PillarState, SleepLogInput, AccessScope, ManualMeasurement, ManualMetric, MemberId, MetricKey, MetricPoint, RiskAssessment, ReportSection } from '@/types/domain'
+import type { LifestyleGoalInfo, LifestyleGoalInput, LifestyleReminderInfo, LifestyleReminderInput, ActivityLogInput, EntryPatchInput, HabitLogInput, MealLogInput, StressLogInput, RelaxationLogInput, SocialLogInput, SubstanceLogInput, LifestyleEntryInfo, LifestylePillar, LifestyleSummaryInfo, PillarState, SleepLogInput, AccessScope, ManualMeasurement, ManualMetric, MemberId, MetricKey, MetricPoint, RiskAssessment, ReportSection } from '@/types/domain'
 import type { LatestVitals } from '@/constants/seed'
 import {
   AccessDeniedError, PRESETS, SCOPES, canAccess, filterAlerts, filterAppointments, filterNotifications, filterTasks, redactMember, scopeLabel,
@@ -402,6 +402,8 @@ export const mockServices: Services = {
   // Lối sống (Phase 32) ở chế độ mock: bộ nhớ tạm, KHÔNG có số liệu minh họa — rỗng cho tới khi người dùng tự ghi. Không điểm/ngưỡng.
   lifestyle: (() => {
     const store: LifestyleEntryInfo[] = []
+    const goalStore: LifestyleGoalInfo[] = []
+    const reminderStore: LifestyleReminderInfo[] = []
     const day = (d: Date) => d.toISOString().slice(0, 10)
     const mk = (e: Partial<LifestyleEntryInfo> & { pillar: LifestylePillar }): LifestyleEntryInfo => ({ id: `ls-${store.length + 1}`, localDate: day(new Date()), occurredAt: new Date().toISOString(), source: 'self_report', steps: null, activeMinutes: null, workoutType: null, sleepMinutes: null, bedtime: null, wakeTime: null, awakenings: null, note: null, kind: undefined, mealType: null, foodGroups: [], description: null, portion: null, vegetableTimes: null, fruitTimes: null, sugaryDrinkTimes: null, saltyFoodTimes: null, stressLevel: null, mood: null, triggers: [], relaxationType: null, relaxationMinutes: null, substance: null, substanceCount: null, socialType: null, socialWith: null, socialMinutes: null, supportLevel: null, ...e })
     const HABITS = ['vegetableTimes', 'fruitTimes', 'sugaryDrinkTimes', 'saltyFoodTimes'] as const
@@ -445,6 +447,14 @@ export const mockServices: Services = {
       addSubstance: async (i: SubstanceLogInput) => { const e = mk({ pillar: 'substances', kind: 'substance_log', localDate: i.date, substance: i.substance, substanceCount: i.substanceCount, note: i.note ?? null }); store.unshift(e); return wait(e) },
       updateEntry: async (id: string, patch: EntryPatchInput) => { const i = store.findIndex((e) => e.id === id); const cur = store[i] as LifestyleEntryInfo; const next = { ...cur, ...patch, ...(patch.occurredAt ? { occurredAt: new Date(patch.occurredAt).toISOString(), localDate: day(new Date(patch.occurredAt)) } : {}) } as LifestyleEntryInfo; store[i] = next; return wait(next) },
       deleteEntry: async (id: string) => { const i = store.findIndex((e) => e.id === id); if (i >= 0) store.splice(i, 1); return wait(undefined) },
+      // Phase 36: in-memory only; progress is never invented (the mock has no way to count entries) — always "chưa có dữ liệu".
+      listGoals: async (_m: MemberId, pillar?: LifestylePillar) => wait(goalStore.filter((g) => !pillar || g.pillar === pillar)),
+      addGoal: async (i: LifestyleGoalInput) => { const t = new Date().toISOString().slice(0, 10); const g: LifestyleGoalInfo = { id: `lg-${goalStore.length + 1}`, ...i, status: 'active', dueDate: null, periodStart: t, periodEnd: t, progress: { value: null, state: 'no_data', fraction: null } }; goalStore.push(g); return wait(g) },
+      updateGoal: async (id: string, patch: { target?: number; status?: 'active' | 'achieved' | 'archived' }) => { const g = goalStore.find((x) => x.id === id) as LifestyleGoalInfo; Object.assign(g, patch); if (patch.status && patch.status !== 'active') g.progress = { value: null, state: 'not_tracked', fraction: null }; return wait({ ...g }) },
+      listReminders: async () => wait([...reminderStore]),
+      addReminder: async (i: LifestyleReminderInput) => { const r: LifestyleReminderInfo = { id: `lr-${reminderStore.length + 1}`, ...i, enabled: true, nextDueAt: null }; reminderStore.push(r); return wait(r) },
+      updateReminder: async (id: string, patch: { localTime?: string; weekdays?: number[]; enabled?: boolean }) => { const r = reminderStore.find((x) => x.id === id) as LifestyleReminderInfo; Object.assign(r, patch); return wait({ ...r }) },
+      deleteReminder: async (id: string) => { const i = reminderStore.findIndex((x) => x.id === id); if (i >= 0) reminderStore.splice(i, 1); return wait(undefined) },
     }
   })(),
   program: {

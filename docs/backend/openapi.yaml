@@ -7599,6 +7599,366 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
       x-implemented: true
+  /members/{memberId}/lifestyle/goals:
+    get:
+      tags:
+      - lifestyle
+      summary: Mục tiêu lối sống (tiến độ tính từ ghi nhận thực tế)
+      operationId: getMembersMemberIdLifestyleGoals
+      description: |-
+        **Authorization:** self hoặc scope của đúng trụ cột: `lifestyle` (dinh dưỡng, vận động, giấc ngủ) / `lifestyle_sensitive` (căng thẳng, chất có hại, xã hội). Không có `pillar`: mục tiêu của trụ cột nhạy cảm **vắng mặt** nếu người xem chỉ có `lifestyle`. Có `pillar` mà thiếu scope ⇒ 403.
+
+        Tiến độ = đếm/tổng/trung bình trên ghi nhận tự khai của kỳ hiện tại; thiếu dữ liệu = `no_data` (không phải 0, không phải chưa đạt). Không điểm, không khuyến nghị (BD-103).
+
+        **Screens:** L2, L6 (Phase 36)
+      x-implemented: true
+      parameters:
+      - &a17
+        name: memberId
+        in: path
+        required: true
+        schema:
+          oneOf:
+          - type: string
+            enum:
+            - me
+          - type: string
+            format: uuid
+      - name: pillar
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - nutrition
+          - activity
+          - sleep
+          - stress
+          - substances
+          - social
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - achieved
+          - archived
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleGoalList"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    post:
+      tags:
+      - lifestyle
+      summary: Đặt mục tiêu lối sống (người dùng tự chọn; không đề xuất ngưỡng)
+      operationId: postMembersMemberIdLifestyleGoals
+      description: |-
+        **Authorization:** chỉ chính chủ; cần đồng thuận `lifestyle_self_report` hiện hành (`CONSENT_REQUIRED`). Danh mục `measure` đóng, mỗi measure thuộc đúng một trụ cột; `at_most` chỉ cho measure giới hạn do người dùng chọn. Tối đa 20 mục tiêu đang theo dõi; trùng mục tiêu đang theo dõi ⇒ 409.
+
+        **Screens:** L2, L6 (Phase 36)
+      x-implemented: true
+      parameters:
+      - *a17
+      - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LifestyleGoalCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleGoal"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: CONFLICT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /lifestyle/goals/{goalId}:
+    patch:
+      tags:
+      - lifestyle
+      summary: "Sửa mục tiêu: ngưỡng, hạn, trạng thái (người dùng tự đánh dấu đạt/lưu trữ)"
+      operationId: patchLifestyleGoalsGoalId
+      description: |-
+        **Authorization:** chỉ chính chủ. `achieved` do người dùng đặt, không bao giờ suy ra. `archived` là cuối cùng (409). Không có DELETE.
+
+        **Screens:** L2, L6 (Phase 36)
+      x-implemented: true
+      parameters:
+      - name: goalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LifestyleGoalPatch"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleGoal"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: CONFLICT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /lifestyle/reminders:
+    get:
+      tags:
+      - lifestyle
+      summary: Nhắc nhở lối sống của chính mình
+      operationId: getLifestyleReminders
+      description: |-
+        **Authorization:** chỉ chính chủ (không có memberId: không ai xem/sửa nhắc nhở của người khác). Nhắc nhở chỉ trong ứng dụng — không SMS/push.
+
+        **Screens:** L6 (Phase 36)
+      x-implemented: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleReminderList"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    post:
+      tags:
+      - lifestyle
+      summary: Tạo nhắc nhở lặp lại theo giờ địa phương
+      operationId: postLifestyleReminders
+      description: |-
+        **Authorization:** chỉ chính chủ; cần đồng thuận `lifestyle_self_report` hiện hành. Giờ `HH:MM` theo múi giờ hiện tại của người dùng; `weekdays` 1=Thứ hai … 7=Chủ nhật. Tối đa 12; trùng (trụ cột, giờ) ⇒ 409. Worker kiểm tra lại đồng thuận mỗi lần phát; nhắc trễ quá 3 giờ bị bỏ qua (không gửi muộn).
+
+        **Screens:** L6 (Phase 36)
+      x-implemented: true
+      parameters:
+      - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LifestyleReminderCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleReminder"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: CONFLICT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /lifestyle/reminders/{reminderId}:
+    patch:
+      tags:
+      - lifestyle
+      summary: Sửa giờ/ngày lặp hoặc bật-tắt nhắc nhở
+      operationId: patchLifestyleRemindersReminderId
+      description: |-
+        **Authorization:** chỉ chính chủ (id người khác ⇒ 404). Sửa lịch tính lại `nextDueAt` theo múi giờ hiện tại; tắt ⇒ `nextDueAt = null`; bật lại cần đồng thuận hiện hành.
+
+        **Screens:** L6 (Phase 36)
+      x-implemented: true
+      parameters:
+      - name: reminderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LifestyleReminderPatch"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleReminder"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: CONFLICT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    delete:
+      tags:
+      - lifestyle
+      summary: Xóa nhắc nhở
+      operationId: deleteLifestyleRemindersReminderId
+      description: |-
+        **Authorization:** chỉ chính chủ.
+
+        **Screens:** L6 (Phase 36)
+      x-implemented: true
+      parameters:
+      - name: reminderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -13267,4 +13627,278 @@ components:
             minimum: 1
             maximum: 5
           - type: "null"
+      additionalProperties: false
+    LifestyleGoal:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - memberId
+      - pillar
+      - measure
+      - direction
+      - target
+      - period
+      - status
+      - dueDate
+      - periodStart
+      - periodEnd
+      - progress
+      properties:
+        id:
+          type: string
+          format: uuid
+        memberId:
+          type: string
+          format: uuid
+        pillar:
+          type: string
+          enum:
+          - nutrition
+          - activity
+          - sleep
+          - stress
+          - substances
+          - social
+        measure:
+          type: string
+        direction:
+          type: string
+          enum:
+          - at_least
+          - at_most
+        target:
+          type: number
+        period:
+          type: string
+          enum:
+          - day
+          - week
+        status:
+          type: string
+          enum:
+          - active
+          - achieved
+          - archived
+        dueDate:
+          type: string
+          format: date
+          nullable: true
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        progress:
+          type: object
+          additionalProperties: false
+          required:
+          - value
+          - state
+          - fraction
+          - source
+          description: Derived at read time from self-reported entries of the current period (a week counts up to today). `value` null = nothing reported (NOT zero, NOT unmet).
+          properties:
+            value:
+              type: number
+              nullable: true
+            state:
+              type: string
+              enum:
+              - no_data
+              - in_progress
+              - met
+              - within_limit
+              - over_limit
+              - not_tracked
+            fraction:
+              type: number
+              nullable: true
+              minimum: 0
+              maximum: 1
+            source:
+              type: string
+              enum:
+              - self_report
+    LifestyleGoalList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LifestyleGoal"
+    LifestyleReminder:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - pillar
+      - localTime
+      - weekdays
+      - timeZone
+      - enabled
+      - nextDueAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        pillar:
+          type: string
+          enum:
+          - nutrition
+          - activity
+          - sleep
+          - stress
+          - substances
+          - social
+        localTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+        weekdays:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+        timeZone:
+          type: string
+        enabled:
+          type: boolean
+        nextDueAt:
+          type: string
+          format: date-time
+          nullable: true
+    LifestyleReminderList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LifestyleReminder"
+    LifestyleGoalCreate:
+      type: object
+      properties:
+        pillar:
+          type: string
+          enum:
+          - nutrition
+          - activity
+          - sleep
+          - stress
+          - substances
+          - social
+        measure:
+          type: string
+          enum:
+          - steps_total
+          - active_minutes_total
+          - workouts
+          - sleep_nights
+          - sleep_minutes_avg
+          - meals
+          - vegetable_times
+          - fruit_times
+          - sugary_drink_times
+          - stress_checkins
+          - relaxation_minutes
+          - relaxation_sessions
+          - substance_tobacco
+          - substance_vaping
+          - substance_alcohol
+          - substance_passive_smoke
+          - social_contacts
+          - social_minutes
+        direction:
+          default: at_least
+          type: string
+          enum:
+          - at_least
+          - at_most
+        target:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1000000
+        period:
+          default: day
+          type: string
+          enum:
+          - day
+          - week
+        dueDate:
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}$
+      required:
+      - pillar
+      - measure
+      - target
+      additionalProperties: false
+    LifestyleGoalPatch:
+      type: object
+      properties:
+        target:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1000000
+        status:
+          type: string
+          enum:
+          - active
+          - achieved
+          - archived
+        dueDate:
+          anyOf:
+          - type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          - type: "null"
+      additionalProperties: false
+    LifestyleReminderCreate:
+      type: object
+      properties:
+        pillar:
+          type: string
+          enum:
+          - nutrition
+          - activity
+          - sleep
+          - stress
+          - substances
+          - social
+        localTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+        weekdays:
+          minItems: 1
+          maxItems: 7
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+      required:
+      - pillar
+      - localTime
+      additionalProperties: false
+    LifestyleReminderPatch:
+      type: object
+      properties:
+        localTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+        weekdays:
+          minItems: 1
+          maxItems: 7
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+        enabled:
+          type: boolean
       additionalProperties: false

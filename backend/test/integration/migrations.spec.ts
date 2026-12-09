@@ -80,7 +80,7 @@ it('applies every migration to an empty database; status clean; no drift against
   expect(partial.map((r) => r.n)).toEqual([
     'access_grants_active_provider_idx', 'access_grants_active_user_idx', 'access_grants_by_grantee_idx', 'access_requests_pending_idx', 'auth_sessions_revoked_idx', 'care_tasks_open_uq',
     'deletion_requests_one_pending_idx', 'doctors_provider_idx', 'dose_events_open_idx', 'emergency_contacts_linked_idx', 'emergency_events_open_idx', 'family_invitations_pending_idx', 'file_objects_scan_idx', 'health_alerts_open_dedup_idx',
-    'health_measurements_group_idx', 'health_measurements_latest_idx', 'health_measurements_list_idx', 'health_records_subject_idx', 'medical_history_items_user_idx',
+    'health_measurements_group_idx', 'health_measurements_latest_idx', 'health_measurements_list_idx', 'health_records_subject_idx', 'lifestyle_goals_active_uq', 'lifestyle_reminders_due_idx', 'medical_history_items_user_idx',
     'notification_deliveries_status_idx', 'notifications_dedup_idx', 'notifications_unread_idx', 'outbox_events_unpublished_idx', 'program_enrollments_active_uq', 'refresh_tokens_replaced_by_idx',
   ])
 })

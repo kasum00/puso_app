@@ -9,7 +9,7 @@ import { PrismaService } from './infra/prisma/prisma.service'
 import { createRedis } from './infra/redis/redis'
 import { createSmsWorker } from './infra/sms/sms-queue'
 import { LogSmsSender, type SmsSender } from './infra/sms/sms-sender'
-import { JOB_AUDIT_PARTITIONS, JOB_HEALTH_PARTITIONS, JOB_NOTIFICATION_RETRY, JOB_PURGE_EMERGENCY_LOCATIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_NOTIFICATIONS, JOB_PURGE_AI_CONVERSATIONS, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, JOB_QUEUE_STATS, JOB_MEDICATION_GENERATE, JOB_MEDICATION_MISSED, JOB_MEDICATION_REMINDERS, JOB_FILE_RECOVER, JOB_FILE_ABANDONED, QUEUE_DOMAIN_EVENTS, QUEUE_EMERGENCY, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
+import { JOB_AUDIT_PARTITIONS, JOB_HEALTH_PARTITIONS, JOB_NOTIFICATION_RETRY, JOB_PURGE_EMERGENCY_LOCATIONS, JOB_PURGE_IDEMPOTENCY, JOB_PURGE_NOTIFICATIONS, JOB_PURGE_AI_CONVERSATIONS, JOB_PURGE_OTP, JOB_PURGE_OUTBOX, JOB_PURGE_SESSIONS, JOB_QUEUE_STATS, JOB_MEDICATION_GENERATE, JOB_MEDICATION_MISSED, JOB_LIFESTYLE_REMINDERS, JOB_MEDICATION_REMINDERS, JOB_FILE_RECOVER, JOB_FILE_ABANDONED, QUEUE_DOMAIN_EVENTS, QUEUE_EMERGENCY, QUEUE_MAINTENANCE, type DomainEventJob } from './infra/queue/queues'
 import { EventRouter } from './worker/event-router'
 import { rebuildRollups } from './modules/health-data/rollup'
 import { AuditService } from './common/audit/audit.service'
@@ -21,6 +21,7 @@ import { onEmergencyActivated, onEmergencyEnded } from './modules/emergency'
 import { defaultChannelAdapters, onSessionReuseDetected, retryFailedDeliveries, type ChannelAdapter } from './modules/notifications'
 import { collectQueueStats } from './worker/queue-monitor'
 import { collectOpsStatus } from './worker/ops-status'
+import { sendLifestyleReminders } from './modules/lifestyle'
 import { generateAllDoses, markMissedDoses, sendDoseReminders, type MedicationJobDeps } from './modules/medications'
 import { purgeAbandonedUploads, recoverStuckScans, scanFile, type ScanDeps } from './modules/records'
 import { OutboxService } from './common/outbox/outbox.service'
@@ -106,6 +107,7 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
     if (job.name === JOB_MEDICATION_GENERATE) return generateAllDoses(medDeps)
     if (job.name === JOB_MEDICATION_MISSED) return markMissedDoses(prisma, env.MEDICATION_MISSED_AFTER_MINUTES, clock.now())
     if (job.name === JOB_MEDICATION_REMINDERS) return sendDoseReminders(medDeps)
+    if (job.name === JOB_LIFESTYLE_REMINDERS) return sendLifestyleReminders({ prisma, adapters, now: () => clock.now() })
     if (job.name === JOB_FILE_RECOVER) return (await recoverStuckScans(scanDeps, outbox)).requeued.length
     if (job.name === JOB_FILE_ABANDONED) return purgeAbandonedUploads(scanDeps)
     if (job.name === JOB_QUEUE_STATS) {
@@ -145,6 +147,7 @@ export async function startWorker(env: Env, router = new EventRouter(), smsSende
   await maintenanceQueue.upsertJobScheduler(JOB_MEDICATION_GENERATE, { every: 600_000 }, { name: JOB_MEDICATION_GENERATE })
   await maintenanceQueue.upsertJobScheduler(JOB_MEDICATION_MISSED, { every: 60_000 }, { name: JOB_MEDICATION_MISSED })
   await maintenanceQueue.upsertJobScheduler(JOB_MEDICATION_REMINDERS, { every: 60_000 }, { name: JOB_MEDICATION_REMINDERS })
+  await maintenanceQueue.upsertJobScheduler(JOB_LIFESTYLE_REMINDERS, { every: 60_000 }, { name: JOB_LIFESTYLE_REMINDERS })
   await maintenanceQueue.upsertJobScheduler(JOB_FILE_RECOVER, { every: 60_000 }, { name: JOB_FILE_RECOVER })
   await maintenanceQueue.upsertJobScheduler(JOB_FILE_ABANDONED, { every: 3_600_000 }, { name: JOB_FILE_ABANDONED })
   await maintenanceQueue.upsertJobScheduler(JOB_AUDIT_PARTITIONS, { pattern: '0 2 * * *', tz: 'Asia/Ho_Chi_Minh' }, { name: JOB_AUDIT_PARTITIONS })

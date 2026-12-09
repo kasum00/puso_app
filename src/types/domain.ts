@@ -406,3 +406,14 @@ export interface EntryPatchInput { socialType?: string; socialWith?: string | nu
   vegetableTimes?: number | null; fruitTimes?: number | null; sugaryDrinkTimes?: number | null; saltyFoodTimes?: number | null }
 export interface ActivityLogInput { steps?: number; activeMinutes?: number; workoutType?: string; note?: string }
 export interface SleepLogInput { bedtime: string; wakeTime: string; awakenings?: number; note?: string }
+
+/** Phase 36 (BD-103): mục tiêu lối sống do người dùng tự đặt; tiến độ tính từ ghi nhận tự khai ở kỳ hiện tại. `value: null` = chưa khai (không phải 0, không phải chưa đạt). */
+export type GoalState = 'no_data' | 'in_progress' | 'met' | 'within_limit' | 'over_limit' | 'not_tracked'
+export interface LifestyleGoalInfo {
+  id: string; pillar: LifestylePillar; measure: string; direction: 'at_least' | 'at_most'; target: number; period: 'day' | 'week'; status: 'active' | 'achieved' | 'archived'
+  dueDate: string | null; periodStart: string; periodEnd: string; progress: { value: number | null; state: GoalState; fraction: number | null }
+}
+export interface LifestyleGoalInput { pillar: LifestylePillar; measure: string; direction: 'at_least' | 'at_most'; target: number; period: 'day' | 'week' }
+export interface LifestyleReminderInfo { id: string; pillar: LifestylePillar; localTime: string; weekdays: number[]; enabled: boolean; nextDueAt: string | null }
+export interface LifestyleReminderInput { pillar: LifestylePillar; localTime: string; weekdays: number[] }
+

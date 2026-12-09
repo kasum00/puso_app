@@ -114,4 +114,5 @@ export const EXTRA_SCREENS: ScreenDef[] = [
   X('L1', 'Lối sống (6 trụ cột)', '/lifestyle', 'LifestyleDashboard'),
   X('L2', 'Chi tiết trụ cột lối sống', '/lifestyle/:pillar', 'PillarDetail'),
   X('L3', 'Ghi nhận lối sống', '/lifestyle/:pillar/log', 'LifestyleLog'),
+  X('L6', 'Nhắc nhở lối sống', '/lifestyle/reminders', 'LifestyleReminders'),
 ]

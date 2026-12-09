@@ -16,8 +16,8 @@ import { HABIT_FIELDS, PILLARS, SUBSTANCES, WRITABLE_PILLARS, isSensitivePillar,
 
 type Kind = 'workout' | 'sleep_diary' | 'meal' | 'diet_habit' | 'stress_checkin' | 'relaxation' | 'substance_log' | 'social_contact'
 type Resource = 'lifestyle_entry' | 'lifestyle_sensitive_entry'
-const resourceOf = (pillar: string): Resource => (isSensitivePillar(pillar) ? 'lifestyle_sensitive_entry' : 'lifestyle_entry')
-const scopeOf = (pillar: string): 'lifestyle' | 'lifestyle_sensitive' => (isSensitivePillar(pillar) ? 'lifestyle_sensitive' : 'lifestyle')
+export const resourceOf = (pillar: string): Resource => (isSensitivePillar(pillar) ? 'lifestyle_sensitive_entry' : 'lifestyle_entry')
+export const scopeOf = (pillar: string): 'lifestyle' | 'lifestyle_sensitive' => (isSensitivePillar(pillar) ? 'lifestyle_sensitive' : 'lifestyle')
 /** Entries per pillar per local day: a bound on abuse, not a clinical limit. */
 export const MAX_ENTRIES_PER_DAY = 20
 
@@ -79,7 +79,7 @@ export class LifestyleService {
     private readonly consent: ConsentService, private readonly measurements: MeasurementsService,
   ) {}
 
-  private async tzOf(tx: Tx, userId: string): Promise<string> {
+  async tzOf(tx: Tx, userId: string): Promise<string> {
     const u = await tx.user.findUnique({ where: { id: userId }, select: { timeZone: true } })
     return u && isValidTimeZone(u.timeZone) ? u.timeZone : 'Asia/Ho_Chi_Minh'
   }
@@ -88,7 +88,7 @@ export class LifestyleService {
    * `resource` = what the CALLER asked for. Mixed reads (overview, list without a pillar) authorize the ordinary resource and then decide — without
    * throwing — whether the sensitive pillars may be included: `lifestyle` alone never opens them and never reveals that they exist (BD-95).
    */
-  private async guardedRead<T>(actorId: string, subjectId: string, ctx: RequestContext, resource: Resource, body: (tx: Tx, sensitive: boolean) => Promise<T>, mixed = false): Promise<T> {
+  async guardedRead<T>(actorId: string, subjectId: string, ctx: RequestContext, resource: Resource, body: (tx: Tx, sensitive: boolean) => Promise<T>, mixed = false): Promise<T> {
     return this.prisma.$transaction(async (tx) => {
       const req = { actorId, subjectId, action: 'read', resourceType: resource } as const
       const decision = await this.policy.authorize(req, ctx, tx)
@@ -327,80 +327,85 @@ export class LifestyleService {
     return this.guardedRead(actorId, subjectId, ctx, resourceOf(q.pillar), async (tx) => {
       const tz = await this.tzOf(tx, subjectId)
       const to = localDateOf(this.clock.now(), tz)
-      const from = addDays(to, -(q.days - 1))
-      const rows = await tx.$queryRaw<{ d: Date; metric: string; v: number; src: string }[]>`
-        SELECT (m.measured_at AT TIME ZONE ${tz})::date AS d, m.metric, m.value::float8 AS v, m.source AS src FROM health_measurements m
-         WHERE m.subject_user_id = ${subjectId}::uuid AND m.metric = ANY (${METRICS[q.pillar]}) AND m.deleted_at IS NULL
-           AND m.measured_at >= ${from}::date - 1 AND (m.measured_at AT TIME ZONE ${tz})::date BETWEEN ${from}::date AND ${to}::date`
-      const entries = await tx.$queryRaw<{ kind: string; data: Record<string, unknown>; d: Date }[]>`SELECT e.kind, e.data, e.local_date AS d FROM lifestyle_entries e WHERE e.subject_user_id = ${subjectId}::uuid AND e.pillar = ${q.pillar} AND e.deleted_at IS NULL AND e.local_date BETWEEN ${from}::date AND ${to}::date ORDER BY e.created_at, e.id`
-      const ymd = (d: Date): string => d.toISOString().slice(0, 10)
-      const entryPillar = q.pillar === 'nutrition' || q.pillar === 'stress' || q.pillar === 'substances' || q.pillar === 'social'
-      const days = new Set([...rows.map((r) => ymd(r.d)), ...(entryPillar ? entries.map((e) => ymd(e.d)) : [])])
-      const sources = [...new Set(rows.map((r) => labelOf(r.src)))].sort()
-      const base = { memberId: subjectId, pillar: q.pillar, from, to, days: q.days, daysWithData: days.size, sources }
-      const none = { activity: null, sleep: null, nutrition: null, stress: null, substances: null, social: null }
-      if (rows.length === 0 && entries.length === 0) return { ...base, ...none, status: 'no_data' as const }
-      const avg = (xs: number[]): number | null => (xs.length === 0 ? null : Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10)
-      const nums = (k: string, kind?: string): number[] => entries.filter((e) => !kind || e.kind === kind).map((e) => e.data[k]).filter((x): x is number => typeof x === 'number')
-      const tally = (xs: string[]): Record<string, number> => xs.reduce<Record<string, number>>((a, k) => ({ ...a, [k]: (a[k] ?? 0) + 1 }), {})
-      if (q.pillar === 'stress') {
-        const checks = entries.filter((e) => e.kind === 'stress_checkin'); const relax = entries.filter((e) => e.kind === 'relaxation')
-        const mins = nums('relaxationMinutes', 'relaxation')
-        return { ...base, ...none, status: 'available' as const, stress: {
-          checkins: checks.length, daysWithCheckins: new Set(checks.map((e) => ymd(e.d))).size,
-          stressLevel: { reports: nums('stressLevel').length, average: avg(nums('stressLevel')) }, mood: { reports: nums('mood').length, average: avg(nums('mood')) },
-          triggerCounts: tally(checks.flatMap((e) => (Array.isArray(e.data.triggers) ? (e.data.triggers as unknown[]).filter((x): x is string => typeof x === 'string') : []))),
-          relaxation: { sessions: relax.length, minutesReported: mins.length, totalMinutes: mins.length === 0 ? null : mins.reduce((a, b) => a + b, 0), byType: tally(relax.map((e) => e.data.relaxationType).filter((x): x is string => typeof x === 'string')) },
-        } }
-      }
-      if (q.pillar === 'social') {
-        const mins = nums('socialMinutes'); const sup = nums('supportLevel')
-        return { ...base, ...none, status: 'available' as const, social: {
-          contacts: entries.length, daysWithContact: new Set(entries.map((e) => ymd(e.d))).size,
-          byType: tally(entries.map((e) => e.data.socialType).filter((x): x is string => typeof x === 'string')), byWith: tally(entries.map((e) => e.data.socialWith).filter((x): x is string => typeof x === 'string')),
-          minutesReported: mins.length, totalMinutes: mins.length === 0 ? null : mins.reduce((a, b) => a + b, 0), support: { reports: sup.length, average: avg(sup) },
-        } }
-      }
-      if (q.pillar === 'substances') {
-        // Per substance: entries of one day add up; a day counts as "none" only when every entry that day says 0. A substance never reported is absent (not 0).
-        const bySubstance: Record<string, { daysReported: number; total: number; daysNone: number }> = {}
-        for (const sub of SUBSTANCES) {
-          const perDay = new Map<string, number>()
-          for (const e of entries) if (e.data.substance === sub && typeof e.data.substanceCount === 'number') perDay.set(ymd(e.d), (perDay.get(ymd(e.d)) ?? 0) + e.data.substanceCount)
-          const vs = [...perDay.values()]
-          if (vs.length > 0) bySubstance[sub] = { daysReported: vs.length, total: vs.reduce((a, b) => a + b, 0), daysNone: vs.filter((v) => v === 0).length }
-        }
-        return { ...base, ...none, status: 'available' as const, substances: { entries: entries.length, bySubstance } }
-      }
-      if (q.pillar === 'nutrition') {
-        const meals = entries.filter((e) => e.kind === 'meal')
-        const byMealType: Record<string, number> = {}; const mealsWithGroup: Record<string, number> = {}
-        for (const m of meals) {
-          const t = m.data.mealType; if (typeof t === 'string') byMealType[t] = (byMealType[t] ?? 0) + 1
-          const g = m.data.foodGroups; if (Array.isArray(g)) for (const x of g) if (typeof x === 'string') mealsWithGroup[x] = (mealsWithGroup[x] ?? 0) + 1
-        }
-        // Habit: per day, per field, the LAST value the person reported (entries are ordered by creation). Missing ≠ 0.
-        const perDay = new Map<string, Map<string, number>>()
-        for (const e of entries.filter((x) => x.kind === 'diet_habit')) {
-          const k = ymd(e.d); const f = perDay.get(k) ?? new Map<string, number>(); perDay.set(k, f)
-          for (const h of HABIT_FIELDS) { const v = e.data[h]; if (typeof v === 'number') f.set(h, v) }
-        }
-        const habits: Record<string, { daysReported: number; total: number; daysNone: number }> = {}
-        for (const h of HABIT_FIELDS) {
-          const vs = [...perDay.values()].map((f) => f.get(h)).filter((v): v is number => typeof v === 'number')
-          if (vs.length > 0) habits[h] = { daysReported: vs.length, total: vs.reduce((a, b) => a + b, 0), daysNone: vs.filter((v) => v === 0).length }
-        }
-        return { ...base, ...none, status: 'available' as const, nutrition: { mealsLogged: meals.length, daysWithMeals: new Set(meals.map((m) => ymd(m.d))).size, byMealType, mealsWithGroup, habits } }
-      }
-      if (q.pillar === 'activity') {
-        const sum = (m: string): number | null => { const xs = rows.filter((r) => r.metric === m); return xs.length === 0 ? null : xs.reduce((a, r) => a + r.v, 0) }
-        return { ...base, ...none, status: 'available' as const, activity: { totalSteps: sum('steps'), totalActiveMinutes: sum('active_minutes'), workouts: entries.filter((e) => e.kind === 'workout').length } }
-      }
-      const perNight = new Map<string, number>()
-      for (const r of rows) { const k = ymd(r.d); perNight.set(k, (perNight.get(k) ?? 0) + r.v) }
-      const nights = [...perNight.values()]
-      const aw = nums('awakenings')
-      return { ...base, ...none, status: 'available' as const, sleep: { nights: nights.length, averageSleepMinutes: nights.length === 0 ? null : Math.round(nights.reduce((a, b) => a + b, 0) / nights.length), diaryNights: aw.length, averageAwakenings: avg(aw) } }
+      return this.summarize(tx, subjectId, q.pillar, addDays(to, -(q.days - 1)), to, q.days)
     })
+  }
+
+  /** Plain arithmetic over [from, to] local dates. Callers authorize FIRST; goals reuse it so a goal and the summary can never disagree. */
+  async summarize(tx: Tx, subjectId: string, pillar: Pillar, from: string, to: string, windowDays: number): Promise<LifestyleSummary> {
+    const tz = await this.tzOf(tx, subjectId)
+    const rows = await tx.$queryRaw<{ d: Date; metric: string; v: number; src: string }[]>`
+      SELECT (m.measured_at AT TIME ZONE ${tz})::date AS d, m.metric, m.value::float8 AS v, m.source AS src FROM health_measurements m
+       WHERE m.subject_user_id = ${subjectId}::uuid AND m.metric = ANY (${METRICS[pillar]}) AND m.deleted_at IS NULL
+         AND m.measured_at >= ${from}::date - 1 AND (m.measured_at AT TIME ZONE ${tz})::date BETWEEN ${from}::date AND ${to}::date`
+    const entries = await tx.$queryRaw<{ kind: string; data: Record<string, unknown>; d: Date }[]>`SELECT e.kind, e.data, e.local_date AS d FROM lifestyle_entries e WHERE e.subject_user_id = ${subjectId}::uuid AND e.pillar = ${pillar} AND e.deleted_at IS NULL AND e.local_date BETWEEN ${from}::date AND ${to}::date ORDER BY e.created_at, e.id`
+    const ymd = (d: Date): string => d.toISOString().slice(0, 10)
+    const entryPillar = pillar === 'nutrition' || pillar === 'stress' || pillar === 'substances' || pillar === 'social'
+    const days = new Set([...rows.map((r) => ymd(r.d)), ...(entryPillar ? entries.map((e) => ymd(e.d)) : [])])
+    const sources = [...new Set(rows.map((r) => labelOf(r.src)))].sort()
+    const base = { memberId: subjectId, pillar, from, to, days: windowDays, daysWithData: days.size, sources }
+    const none = { activity: null, sleep: null, nutrition: null, stress: null, substances: null, social: null }
+    if (rows.length === 0 && entries.length === 0) return { ...base, ...none, status: 'no_data' as const }
+    const avg = (xs: number[]): number | null => (xs.length === 0 ? null : Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10)
+    const nums = (k: string, kind?: string): number[] => entries.filter((e) => !kind || e.kind === kind).map((e) => e.data[k]).filter((x): x is number => typeof x === 'number')
+    const tally = (xs: string[]): Record<string, number> => xs.reduce<Record<string, number>>((a, k) => ({ ...a, [k]: (a[k] ?? 0) + 1 }), {})
+    if (pillar === 'stress') {
+      const checks = entries.filter((e) => e.kind === 'stress_checkin'); const relax = entries.filter((e) => e.kind === 'relaxation')
+      const mins = nums('relaxationMinutes', 'relaxation')
+      return { ...base, ...none, status: 'available' as const, stress: {
+        checkins: checks.length, daysWithCheckins: new Set(checks.map((e) => ymd(e.d))).size,
+        stressLevel: { reports: nums('stressLevel').length, average: avg(nums('stressLevel')) }, mood: { reports: nums('mood').length, average: avg(nums('mood')) },
+        triggerCounts: tally(checks.flatMap((e) => (Array.isArray(e.data.triggers) ? (e.data.triggers as unknown[]).filter((x): x is string => typeof x === 'string') : []))),
+        relaxation: { sessions: relax.length, minutesReported: mins.length, totalMinutes: mins.length === 0 ? null : mins.reduce((a, b) => a + b, 0), byType: tally(relax.map((e) => e.data.relaxationType).filter((x): x is string => typeof x === 'string')) },
+      } }
+    }
+    if (pillar === 'social') {
+      const mins = nums('socialMinutes'); const sup = nums('supportLevel')
+      return { ...base, ...none, status: 'available' as const, social: {
+        contacts: entries.length, daysWithContact: new Set(entries.map((e) => ymd(e.d))).size,
+        byType: tally(entries.map((e) => e.data.socialType).filter((x): x is string => typeof x === 'string')), byWith: tally(entries.map((e) => e.data.socialWith).filter((x): x is string => typeof x === 'string')),
+        minutesReported: mins.length, totalMinutes: mins.length === 0 ? null : mins.reduce((a, b) => a + b, 0), support: { reports: sup.length, average: avg(sup) },
+      } }
+    }
+    if (pillar === 'substances') {
+      // Per substance: entries of one day add up; a day counts as "none" only when every entry that day says 0. A substance never reported is absent (not 0).
+      const bySubstance: Record<string, { daysReported: number; total: number; daysNone: number }> = {}
+      for (const sub of SUBSTANCES) {
+        const perDay = new Map<string, number>()
+        for (const e of entries) if (e.data.substance === sub && typeof e.data.substanceCount === 'number') perDay.set(ymd(e.d), (perDay.get(ymd(e.d)) ?? 0) + e.data.substanceCount)
+        const vs = [...perDay.values()]
+        if (vs.length > 0) bySubstance[sub] = { daysReported: vs.length, total: vs.reduce((a, b) => a + b, 0), daysNone: vs.filter((v) => v === 0).length }
+      }
+      return { ...base, ...none, status: 'available' as const, substances: { entries: entries.length, bySubstance } }
+    }
+    if (pillar === 'nutrition') {
+      const meals = entries.filter((e) => e.kind === 'meal')
+      const byMealType: Record<string, number> = {}; const mealsWithGroup: Record<string, number> = {}
+      for (const m of meals) {
+        const t = m.data.mealType; if (typeof t === 'string') byMealType[t] = (byMealType[t] ?? 0) + 1
+        const g = m.data.foodGroups; if (Array.isArray(g)) for (const x of g) if (typeof x === 'string') mealsWithGroup[x] = (mealsWithGroup[x] ?? 0) + 1
+      }
+      // Habit: per day, per field, the LAST value the person reported (entries are ordered by creation). Missing ≠ 0.
+      const perDay = new Map<string, Map<string, number>>()
+      for (const e of entries.filter((x) => x.kind === 'diet_habit')) {
+        const k = ymd(e.d); const f = perDay.get(k) ?? new Map<string, number>(); perDay.set(k, f)
+        for (const h of HABIT_FIELDS) { const v = e.data[h]; if (typeof v === 'number') f.set(h, v) }
+      }
+      const habits: Record<string, { daysReported: number; total: number; daysNone: number }> = {}
+      for (const h of HABIT_FIELDS) {
+        const vs = [...perDay.values()].map((f) => f.get(h)).filter((v): v is number => typeof v === 'number')
+        if (vs.length > 0) habits[h] = { daysReported: vs.length, total: vs.reduce((a, b) => a + b, 0), daysNone: vs.filter((v) => v === 0).length }
+      }
+      return { ...base, ...none, status: 'available' as const, nutrition: { mealsLogged: meals.length, daysWithMeals: new Set(meals.map((m) => ymd(m.d))).size, byMealType, mealsWithGroup, habits } }
+    }
+    if (pillar === 'activity') {
+      const sum = (m: string): number | null => { const xs = rows.filter((r) => r.metric === m); return xs.length === 0 ? null : xs.reduce((a, r) => a + r.v, 0) }
+      return { ...base, ...none, status: 'available' as const, activity: { totalSteps: sum('steps'), totalActiveMinutes: sum('active_minutes'), workouts: entries.filter((e) => e.kind === 'workout').length } }
+    }
+    const perNight = new Map<string, number>()
+    for (const r of rows) { const k = ymd(r.d); perNight.set(k, (perNight.get(k) ?? 0) + r.v) }
+    const nights = [...perNight.values()]
+    const aw = nums('awakenings')
+    return { ...base, ...none, status: 'available' as const, sleep: { nights: nights.length, averageSleepMinutes: nights.length === 0 ? null : Math.round(nights.reduce((a, b) => a + b, 0) / nights.length), diaryNights: aw.length, averageAwakenings: avg(aw) } }
   }
 }

@@ -1,6 +1,6 @@
 # LIFESTYLE MEDICINE — Kế hoạch mở rộng (Phase 32–38)
 
-> **Phase 32–34 đã triển khai cục bộ (xem `PHASE_32_REPORT.md`…`PHASE_34_REPORT.md`); Phase 35–38 vẫn chỉ là kế hoạch.** Nguồn chuẩn: `PUSO_Hardware_BOM_IMU_Radar_Rev4.xlsx`, sheet `Lifestyle_Pillars` (6 trụ cột). Phase 23 vẫn **hoãn** (BD-50); mọi chặn production cũ giữ nguyên (`RELEASE_READINESS.md`). Các quyết định cần duyệt: BD-95…BD-99 (trạng thái **ĐỀ XUẤT**).
+> **Phase 32–36 đã triển khai cục bộ (xem `PHASE_32_REPORT.md`…`PHASE_36_REPORT.md`); Phase 37–38 vẫn chỉ là kế hoạch.** Nguồn chuẩn: `PUSO_Hardware_BOM_IMU_Radar_Rev4.xlsx`, sheet `Lifestyle_Pillars` (6 trụ cột). Phase 23 vẫn **hoãn** (BD-50); mọi chặn production cũ giữ nguyên (`RELEASE_READINESS.md`). Các quyết định cần duyệt: BD-95…BD-99 (trạng thái **ĐỀ XUẤT**).
 
 ## 1. Nguyên tắc (từ yêu cầu sản phẩm + cột "Giới hạn" của sheet)
 - **Chỉ phần mềm, dữ liệu tự khai** (nhập tay, check-in tự nguyện, mục tiêu, nhắc nhở, tóm tắt tất định). Mỗi bản ghi mang `source = 'self_report'`; giá trị suy ra từ cảm biến là loại **khác** và chưa tồn tại (DB từ chối `device` cho tới khi Phase 23 mở).
@@ -70,7 +70,7 @@ Mở rộng màn hiện có (không thiết kế lại): 04 (thẻ lối vào, m
 | 33 ✅ cục bộ | **Dinh dưỡng** (nhật ký bữa ăn, danh mục cố định, thói quen trong ngày, đếm) — BD-100 | 32 | 1.5 |
 | 34 ✅ cục bộ | **Căng thẳng + Tránh chất có hại** (nhạy cảm, `lifestyle_sensitive`) — BD-101; check-in tuần L4/`lifestyle_instruments` **hoãn** chờ từ ngữ duyệt (BD-99) | 32; nội dung từ ngữ do clinical owner duyệt | 2 |
 | 35 ✅ cục bộ | **Kết nối xã hội** + care-task/nudge (BD-11 phạm vi ghi: quyết định riêng) | 32, 34 | 2.5 |
-| 36 | Mục tiêu theo trụ cột + nhắc nhở trong ứng dụng + nội dung chương trình (chờ duyệt) | 32–35 | 1.5 |
+| 36 ✅ cục bộ | Mục tiêu theo trụ cột + nhắc nhở trong ứng dụng + nội dung chương trình (chờ duyệt) | 32–35 | 1.5 |
 | 37 | Báo cáo lối sống + hoàn thiện dashboard + chia sẻ cho người thân theo scope | 32–36 | 1.5 |
 | 38 | Tích hợp & QA toàn bộ: E2E thật 6 trụ cột, riêng tư/IDOR, thị giác/trợ năng, hiệu năng, cập nhật checklist phát hành | 32–37 | 2 |
 | *(23)* | Giá trị từ cảm biến, CV, LLM, mô hình nguy cơ | **hoãn** | — |
