@@ -12,16 +12,16 @@ import { GOAL_MEASURES, measureOf, type LogPillar } from './shared'
 const num = (n: number) => n.toLocaleString('vi-VN')
 const per = (p: 'day' | 'week') => (p === 'day' ? 'mỗi ngày' : 'mỗi tuần')
 
-function progressText(g: LifestyleGoalInfo, unit: string): string {
+export function progressText(g: Pick<LifestyleGoalInfo, 'period' | 'target' | 'status' | 'progress'>, unit: string, who = 'bạn'): string {
   const u = unit ? ` ${unit}` : ''
   const v = g.progress.value
   switch (g.progress.state) {
-    case 'no_data': return g.period === 'day' ? 'Hôm nay bạn chưa ghi nhận gì cho mục này.' : 'Tuần này bạn chưa ghi nhận gì cho mục này.'
+    case 'no_data': return g.period === 'day' ? `Hôm nay ${who} chưa ghi nhận gì cho mục này.` : `Tuần này ${who} chưa ghi nhận gì cho mục này.`
     case 'in_progress': return `Đang theo dõi: ${num(v ?? 0)}/${num(g.target)}${u}`
-    case 'met': return `Đã bằng hoặc vượt mức bạn đặt: ${num(v ?? 0)}/${num(g.target)}${u}`
-    case 'within_limit': return `Đang trong giới hạn bạn đặt: ${num(v ?? 0)}/${num(g.target)}${u}`
-    case 'over_limit': return `Đã vượt giới hạn bạn đặt: ${num(v ?? 0)}/${num(g.target)}${u}`
-    default: return g.status === 'achieved' ? 'Bạn đã đánh dấu đã đạt. PUSO không tính tiếp.' : 'Đã lưu trữ. PUSO không tính tiếp.'
+    case 'met': return `Đã bằng hoặc vượt mức ${who} đặt: ${num(v ?? 0)}/${num(g.target)}${u}`
+    case 'within_limit': return `Đang trong giới hạn ${who} đặt: ${num(v ?? 0)}/${num(g.target)}${u}`
+    case 'over_limit': return `Đã vượt giới hạn ${who} đặt: ${num(v ?? 0)}/${num(g.target)}${u}`
+    default: return g.status === 'achieved' ? `${who === 'bạn' ? 'Bạn' : 'Người này'} đã đánh dấu đã đạt. PUSO không tính tiếp.` : 'Đã lưu trữ. PUSO không tính tiếp.'
   }
 }
 

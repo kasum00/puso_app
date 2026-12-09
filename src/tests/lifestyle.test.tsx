@@ -27,7 +27,7 @@ describe('Lối sống (Phase 32) — tự khai, không điểm', () => {
 
   it('màn bổ sung không làm đổi registry 75 màn', () => {
     expect(SCREENS).toHaveLength(75)
-    expect(EXTRA_SCREENS.map((s) => s.id)).toEqual(['L1', 'L2', 'L3', 'L6'])
+    expect(EXTRA_SCREENS.map((s) => s.id)).toEqual(['L1', 'L2', 'L3', 'L6', 'L7'])
     expect(EXTRA_SCREENS.every((s) => !SCREENS.some((x) => x.path === s.path))).toBe(true)
   })
 

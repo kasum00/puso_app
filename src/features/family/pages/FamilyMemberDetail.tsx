@@ -82,6 +82,7 @@ export default function FamilyMemberDetail() {
                 {can('appointments') ? <NextAppointment id={memberId} /> : <Locked text="Lịch hẹn không được chia sẻ." />}
                 {can('summary') && <Link to="/family/tasks" className="flex items-center gap-3 p-4 min-h-[64px]"><Icon name="task_alt" className="text-primary-deep-teal" /><p className="flex-1 font-title text-title-md">Việc chăm sóc gia đình</p><Icon name="chevron_right" className="text-secondary-text" /></Link>}
               </div></Section>
+            {(can('lifestyle') || can('lifestyle_sensitive')) && <LinkButton to={`/lifestyle/report?member=${memberId}`} variant="outline" icon="summarize" full>Báo cáo lối sống do {mem.relationLabel} tự khai</LinkButton>}
             {can('sos') && <LinkButton to={`/emergency/medical-card?member=${memberId}`} variant="outline" icon="medical_information" full>Thẻ y tế khẩn cấp của {mem.relationLabel}</LinkButton>}
             <p className="font-label text-label-sm text-secondary-text">Chỉ hiển thị dữ liệu được {mem.relationLabel} cho phép chia sẻ. Bạn không thấy toàn bộ dữ liệu y tế gốc của người thân.</p>
           </>)}</QueryBoundary>

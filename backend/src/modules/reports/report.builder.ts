@@ -6,6 +6,8 @@ import { type Tx } from '../../infra/prisma/prisma.service'
 import { AccessPolicy, type ResourceType, type Scope } from '../access'
 import type { RequestContext } from '../auth'
 import { AdherenceService, addDays, daysBetween, isValidTimeZone, localDateOf, startOfLocalDay } from '../medications'
+import { ConsentService } from '../consent'
+import { LifestyleReportService } from '../lifestyle'
 import { GoalsService } from '../programs'
 import type { ReportSectionCode } from './schemas'
 
@@ -24,8 +26,13 @@ export const SECTION_META: Record<ReportSectionCode, { title: string; resource: 
   appointments: { title: 'Lịch hẹn', resource: 'appointment', scope: 'appointments' },
   records: { title: 'Hồ sơ y tế', resource: 'health_record', scope: 'records' },
   goals: { title: 'Mục tiêu', resource: 'goal', scope: 'summary' },
+  // Phase 37 (BD-104): opt-in, never in the default set. The two groups keep the scopes apart: `lifestyle` never opens the stress/substance/social pillars.
+  lifestyle: { title: 'Lối sống (tự khai)', resource: 'lifestyle_entry', scope: 'lifestyle' },
+  lifestyle_sensitive: { title: 'Lối sống riêng tư (tự khai)', resource: 'lifestyle_sensitive_entry', scope: 'lifestyle_sensitive' },
 }
-const ALL = Object.keys(SECTION_META) as ReportSectionCode[]
+const ALL: ReportSectionCode[] = ['vitals', 'medications', 'appointments', 'records', 'goals']
+/** A public link holder is anonymous: the private pillars are never shown to one, and the others only while the owner's consent is current. */
+const LINK_NEVER: ReportSectionCode[] = ['lifestyle_sensitive']
 const LIST_CAP = 50
 
 /**
@@ -35,25 +42,25 @@ const LIST_CAP = 50
  */
 @Injectable()
 export class ReportBuilder {
-  constructor(private readonly policy: AccessPolicy, private readonly clock: Clock, private readonly adherence: AdherenceService, private readonly goals: GoalsService) {}
+  constructor(private readonly policy: AccessPolicy, private readonly clock: Clock, private readonly adherence: AdherenceService, private readonly goals: GoalsService, private readonly lifestyle: LifestyleReportService, private readonly consent: ConsentService) {}
 
   async timeZoneOf(tx: Tx, userId: string): Promise<string> {
     const u = await tx.user.findUnique({ where: { id: userId }, select: { timeZone: true } })
     return u && isValidTimeZone(u.timeZone) ? u.timeZone : 'Asia/Ho_Chi_Minh'
   }
 
-  period(from: string | undefined, to: string | undefined, tz: string): { from: string; to: string } {
+  period(from: string | undefined, to: string | undefined, tz: string, days?: number): { from: string; to: string } {
     const today = localDateOf(this.clock.now(), tz)
     const hi = to ?? today
-    const lo = from ?? addDays(hi, -29)
+    const lo = from ?? addDays(hi, -((days ?? 30) - 1))
     if (lo > hi) throw new AppError('VALIDATION_FAILED', undefined, { errors: [{ path: 'from', message: 'from must not be after to' }] })
     if (daysBetween(lo, hi) + 1 > MAX_REPORT_DAYS) throw new AppError('RANGE_TOO_LARGE', `At most ${MAX_REPORT_DAYS} days.`)
     return { from: lo, to: hi }
   }
 
-  async build(tx: Tx, actorId: string, kind: 'personal' | 'family', range: { from?: string; to?: string }, memberIds: string[] | undefined, codes: ReportSectionCode[] | undefined, ctx: RequestContext): Promise<BuiltReport> {
+  async build(tx: Tx, actorId: string, kind: 'personal' | 'family', range: { from?: string; to?: string; days?: number }, memberIds: string[] | undefined, codes: ReportSectionCode[] | undefined, ctx: RequestContext): Promise<BuiltReport> {
     const tz = await this.timeZoneOf(tx, actorId)
-    const period = this.period(range.from, range.to, tz)
+    const period = this.period(range.from, range.to, tz, range.days)
     let members = [actorId]
     if (kind === 'family') {
       const rel = (await this.policy.effectiveAccess(actorId, undefined, tx)).map((a) => a.subjectId)
@@ -88,12 +95,22 @@ export class ReportBuilder {
     return { period, timeZone: tz, members, sections, excluded }
   }
 
+  /** Sharing a snapshot that holds lifestyle data by link needs the owner's CURRENT lifestyle consent (checked again at every view). */
+  async assertLinkShareable(tx: Tx, ownerId: string, stored: unknown): Promise<void> {
+    if (Array.isArray(stored) && (stored as ReportSection[]).some((s) => s.code === 'lifestyle') && !(await this.consent.hasCurrent(ownerId, 'lifestyle_self_report', tx))) {
+      throw new AppError('CONSENT_REQUIRED', undefined, { purpose: 'lifestyle_self_report' })
+    }
+  }
+
   /** Re-checks a stored snapshot against the owner's CURRENT access: a section the owner can no longer read disappears and is listed. */
-  async refilter(tx: Tx, ownerId: string, stored: ReportSection[], excluded: Excluded[]): Promise<{ sections: ReportSection[]; excluded: Excluded[] }> {
+  async refilter(tx: Tx, ownerId: string, stored: ReportSection[], excluded: Excluded[], viaLink = false): Promise<{ sections: ReportSection[]; excluded: Excluded[] }> {
     const keep: ReportSection[] = []
-    const out = [...excluded]
+    const isLife = (c: string): boolean => c === 'lifestyle' || c === 'lifestyle_sensitive'
+    const out = excluded.filter((e) => !(viaLink && (e.scope === 'lifestyle' || e.scope === 'lifestyle_sensitive'))) // a link holder never learns that lifestyle sections exist
+    const consented = viaLink && stored.some((s) => s.code === 'lifestyle') ? await this.consent.hasCurrent(ownerId, 'lifestyle_self_report', tx) : true
     for (const s of stored) {
       const meta = SECTION_META[s.code]
+      if (viaLink && isLife(s.code) && (LINK_NEVER.includes(s.code) || !consented)) continue
       const d = await this.policy.decide({ actorId: ownerId, subjectId: s.memberId, action: 'read', resourceType: meta.resource }, tx)
       if (d.effect === 'allow') keep.push(s)
       else if (!out.some((e) => e.memberId === s.memberId && e.scope === meta.scope)) out.push({ memberId: s.memberId, scope: meta.scope })
@@ -140,6 +157,7 @@ export class ReportBuilder {
           SELECT kind, title, recorded_at, provider_name, origin, verification FROM health_records WHERE subject_user_id = ${subjectId}::uuid AND deleted_at IS NULL AND recorded_at >= ${lo} AND recorded_at < ${hi} ORDER BY recorded_at DESC, id DESC LIMIT ${LIST_CAP}`
         return { available: rows.length > 0, items: rows.map((r) => ({ type: r.kind, title: r.title, recordedAt: r.recorded_at.toISOString(), providerName: r.provider_name, origin: r.origin, verification: r.verification })), note: rows.length === 0 ? 'No records in this period.' : 'Titles and dates only: no file or document content. Uploaded documents are unverified.' }
       }
+      case 'lifestyle': case 'lifestyle_sensitive': return this.lifestyle.section(tx, subjectId, code, from, to)
       case 'goals': {
         const g = await this.goals.forReport(tx, subjectId)
         return { available: g.length > 0, items: g.map((x) => ({ title: x.title, status: x.status, target: x.target, progress: x.progress })), note: g.length === 0 ? 'No goals.' : 'Progress counts only the check-ins the person recorded for the current day or week.' }

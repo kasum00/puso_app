@@ -114,6 +114,12 @@ export class LifestyleGoalsService {
     })
   }
 
+  /** For reports (caller has ALREADY authorized the pillars' scope): the person's non-archived goals of these pillars, with progress for the CURRENT period. */
+  async forPillars(tx: Tx, subjectId: string, pillars: readonly Pillar[]): Promise<LifestyleGoalView[]> {
+    const rows = await tx.$queryRaw<GRow[]>`${SELECT} WHERE g.subject_user_id = ${subjectId}::uuid AND g.pillar = ANY (${[...pillars]}) AND g.status <> 'archived' ORDER BY g.created_at DESC, g.id DESC LIMIT 100`
+    return this.views(tx, rows)
+  }
+
   async list(actorId: string, subjectId: string, q: LifestyleGoalListQuery, ctx: RequestContext): Promise<{ items: LifestyleGoalView[] }> {
     // With a pillar the caller asks for that pillar's own scope (403 without it). Without one, sensitive pillars are included only when ALSO allowed — and are otherwise simply absent.
     return this.lifestyle.guardedRead(actorId, subjectId, ctx, q.pillar ? resourceOf(q.pillar) : 'lifestyle_entry', async (tx, sensitive) => {

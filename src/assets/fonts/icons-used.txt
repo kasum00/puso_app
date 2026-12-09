@@ -56,6 +56,7 @@ function
 glucose
 group
 group_add
+groups
 height
 help
 history
@@ -134,6 +135,7 @@ spo2
 steps
 stethoscope
 stop_circle
+summarize
 switch
 sync
 system_update
@@ -152,6 +154,7 @@ upload
 upload_file
 verified
 verified_user
+video_call
 vitals
 volume_up
 warning

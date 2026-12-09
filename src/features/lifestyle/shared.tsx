@@ -68,3 +68,21 @@ export const measureOf = (pillar: string, id: string) => GOAL_MEASURES[pillar as
 /** ISO: 1 = Thứ hai … 7 = Chủ nhật. */
 export const WEEKDAYS: { id: number; label: string }[] = [{ id: 1, label: 'T2' }, { id: 2, label: 'T3' }, { id: 3, label: 'T4' }, { id: 4, label: 'T5' }, { id: 5, label: 'T6' }, { id: 6, label: 'T7' }, { id: 7, label: 'CN' }]
 
+/** Phase 37: lines for one pillar of a report — only what the person reported (counts, sums, plain averages). A figure that is `null` is simply not shown (missing ≠ 0). */
+type Obj = Record<string, unknown>
+const nv = (x: unknown): number | null => (typeof x === 'number' ? x : null)
+const vi = (n: number) => n.toLocaleString('vi-VN')
+export function figureLines(pillar: string, figures: Obj | undefined): string[] {
+  if (!figures) return []
+  const o = (k: string): Obj | null => (figures[k] && typeof figures[k] === 'object' ? (figures[k] as Obj) : null)
+  const out: string[] = []
+  const add = (label: string, v: number | null, unit = '') => { if (v !== null) out.push(`${label}: ${vi(v)}${unit ? ` ${unit}` : ''}`) }
+  if (pillar === 'activity') { const a = o('activity'); if (a) { add('Tổng số bước', nv(a.totalSteps)); add('Tổng phút vận động', nv(a.totalActiveMinutes)); add('Số lần tập đã ghi', nv(a.workouts)) } }
+  if (pillar === 'sleep') { const a = o('sleep'); if (a) { add('Số đêm có ghi giấc ngủ', nv(a.nights)); const m = nv(a.averageSleepMinutes); if (m !== null) out.push(`Giấc ngủ trung bình: ${fmtMinutes(m)}`); add('Số đêm có ghi nhật ký', nv(a.diaryNights)) } }
+  if (pillar === 'nutrition') { const a = o('nutrition'); if (a) { add('Số bữa đã ghi', nv(a.mealsLogged)); add('Số ngày có ghi bữa ăn', nv(a.daysWithMeals)); const h = (a.habits ?? {}) as Record<string, Obj>; for (const [k, label] of [['vegetableTimes', 'Số lần ăn rau'], ['fruitTimes', 'Số lần ăn trái cây'], ['sugaryDrinkTimes', 'Số lần uống đồ có đường']] as const) if (h[k]) add(label, nv(h[k]?.total)) } }
+  if (pillar === 'stress') { const a = o('stress'); if (a) { add('Số lần ghi căng thẳng/tâm trạng', nv(a.checkins)); const r = (a.relaxation ?? {}) as Obj; add('Số lần thư giãn đã ghi', nv(r.sessions)); add('Tổng phút thư giãn đã khai', nv(r.totalMinutes)) } }
+  if (pillar === 'substances') { const a = o('substances'); if (a) { add('Số lần ghi', nv(a.entries)); const b = (a.bySubstance ?? {}) as Record<string, Obj>; for (const s of [['tobacco', 'Thuốc lá'], ['vaping', 'Vape'], ['alcohol', 'Rượu bia'], ['passive_smoke', 'Khói thuốc thụ động']] as const) if (b[s[0]]) out.push(`${s[1]} (số bạn tự nhập): ${vi(nv(b[s[0]]?.total) ?? 0)} trong ${vi(nv(b[s[0]]?.daysReported) ?? 0)} ngày có khai`) } }
+  if (pillar === 'social') { const a = o('social'); if (a) { add('Số lần liên lạc đã ghi', nv(a.contacts)); add('Số ngày có liên lạc', nv(a.daysWithContact)); add('Tổng phút liên lạc đã khai', nv(a.totalMinutes)) } }
+  return out
+}
+

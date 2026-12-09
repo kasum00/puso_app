@@ -6,7 +6,7 @@ import type {
   Alert, Appointment, CareRequestRow, CareKind, NudgeKind, CareTask, Consent, DataAccessLogEntry, Device, Doctor, FamilyMember, FamilyPermission, HealthGoal,
   HealthInsight, HealthProfile, HealthRecord, HealthReport, HealthcareProvider, Medication, MedicationAdherence, DoseLog,
   DataRequest, MemberId, MetricKey, MetricPoint, Notification, PreventionProgram, Range, RiskAssessment, User, DoseStatus, EmergencyEvent,
-  LifestylePillar, PillarState, LifestyleGoalInfo, LifestyleGoalInput, LifestyleReminderInfo, LifestyleReminderInput, LifestyleEntryInfo, LifestyleSummaryInfo, ActivityLogInput, SleepLogInput, MealLogInput, HabitLogInput, EntryPatchInput, StressLogInput, RelaxationLogInput, SocialLogInput, SubstanceLogInput,
+  LifestylePillar, PillarState, LifestyleReportInfo, LifestyleGoalInfo, LifestyleGoalInput, LifestyleReminderInfo, LifestyleReminderInput, LifestyleEntryInfo, LifestyleSummaryInfo, ActivityLogInput, SleepLogInput, MealLogInput, HabitLogInput, EntryPatchInput, StressLogInput, RelaxationLogInput, SocialLogInput, SubstanceLogInput,
   AccessScope, AccessRequest, ManualMeasurement, ManualMetric, InvitationRow, GrantRow, IncomingAccessRequest, ProgramInfo, EnrollmentInfo, GoalInfo,
 } from '@/types/domain'
 import type { ManualInput } from '@/utils/manualMetrics'
@@ -165,6 +165,10 @@ export interface ReportService {
   share(scope: 'personal' | 'family', recipient: string, days: number): Promise<{ url?: string } | void>
   shares(): Promise<{ id: string; recipient: string; scope: string; expiry: string; status?: 'active' | 'revoked' | 'expired'; views?: number }[]>
   revokeShare(id: string): Promise<void>
+  /** Phase 37: báo cáo lối sống (số liệu tự khai) của chính mình hoặc của người thân được chia sẻ; `days` = kỳ báo cáo (mặc định 30). */
+  lifestyle(memberId: MemberId, days?: number): Promise<LifestyleReportInfo>
+  /** Liên kết chỉ có các trụ cột không riêng tư; trụ cột riêng tư không bao giờ nằm trong liên kết. */
+  shareLifestyle(days: number): Promise<{ url?: string }>
 }
 export interface ConsentService {
   list(): Promise<Consent[]>

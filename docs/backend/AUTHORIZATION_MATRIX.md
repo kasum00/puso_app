@@ -288,6 +288,16 @@ Tài nguyên mới trong `RESOURCES` (đều `granteeWrite:false`, BD-46): `aler
 |---|---|---|---|
 | `risk_assessment` | `insights` (+ `vitals_latest` cho dữ liệu nền) | không (chỉ hệ thống ghi qua dịch vụ) | consent `ai_analysis` của chủ thể; đọc của người khác ghi audit `data.risk_assessment.read`; người lạ 404, thiếu scope 403 |
 
+## Phase 37 — Báo cáo lối sống (đã triển khai, BD-104)
+Không có scope/endpoint mới: mục `lifestyle` / `lifestyle_sensitive` của `GET /reports/personal|family` và `POST /reports` (chọn bằng `sections`). Quyền quyết định **từng (thành viên, mục) tại thời điểm đọc**.
+
+| Nơi đọc | Chủ | Người thân `lifestyle` | Người thân `lifestyle_sensitive` | Không scope / người lạ | Liên kết (ẩn danh) |
+|---|---|---|---|---|---|
+| Báo cáo trực tiếp / snapshot — mục `lifestyle` | ✅ | ✅ (3 trụ cột không riêng tư) | ❌ (vào `excluded` nếu tự yêu cầu) | ❌ `excluded` / `memberIds` lạ ⇒ 422, snapshot người khác ⇒ 404 | ✅ chỉ khi chủ còn consent `lifestyle_self_report` |
+| …— mục `lifestyle_sensitive` | ✅ | ❌ | ✅ (audit `data.lifestyle_sensitive_entry.read`) | ❌ | ❌ **không bao giờ**, không hé lộ có tồn tại |
+| Snapshot đã tạo sau khi thu hồi scope | mục bị gỡ ngay ở lần đọc kế tiếp (`excluded`) | — | — | — | — |
+| `POST /reports/{id}/shares` (snapshot có `lifestyle`) | ✅ nếu còn consent, nếu không 403 `CONSENT_REQUIRED` | ❌ (chỉ chủ báo cáo cá nhân) | ❌ | ❌ | — |
+
 ## Phase 36 — Mục tiêu và nhắc nhở lối sống (đã triển khai, BD-103)
 Không có scope mới. Mục tiêu dùng đúng scope/tài nguyên của **trụ cột** (`lifestyle_entry` cho dinh dưỡng/vận động/giấc ngủ; `lifestyle_sensitive_entry` cho căng thẳng/chất có hại/xã hội), `granteeWrite=false`. Nhắc nhở là cấu hình của riêng chủ: không memberId, không tài nguyên chia sẻ.
 

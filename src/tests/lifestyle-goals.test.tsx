@@ -11,6 +11,9 @@ import { services } from '@/services'
 import { GOAL_MEASURES } from '@/features/lifestyle/shared'
 import LifestyleReminders from '@/features/lifestyle/pages/LifestyleReminders'
 import PillarDetail from '@/features/lifestyle/pages/PillarDetail'
+import LifestyleReport from '@/features/lifestyle/pages/LifestyleReport'
+import LifestyleDashboard from '@/features/lifestyle/pages/LifestyleDashboard'
+import { figureLines } from '@/features/lifestyle/shared'
 
 const wrap = (ui: ReactNode, path: string, pattern = '*') => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -70,5 +73,38 @@ describe('Mục tiêu và nhắc nhở lối sống (Phase 36)', () => {
     for (const d of ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']) await user.click(screen.getByRole('checkbox', { name: d }))
     expect(screen.getByRole('button', { name: 'Đặt nhắc nhở' })).toBeDisabled()
     expect(await services.lifestyle.listReminders()).toHaveLength(0)
+  })
+
+  it('Phase 37 — báo cáo lối sống của mình: đủ 6 trụ cột, "chưa có ghi nhận" (không 0), không điểm/khuyến nghị; có chia sẻ liên kết với lời nói rõ trụ cột riêng tư không có trong liên kết', async () => {
+    wrap(<LifestyleReport />, '/lifestyle/report', '/lifestyle/report')
+    for (const p of ['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social']) expect(await screen.findByTestId(`report-pillar-${p}`)).toHaveTextContent('Chưa có ghi nhận trong kỳ này.')
+    expect(screen.getByText(/ngày chưa ghi không được tính là 0/)).toBeInTheDocument()
+    expect(screen.getByTestId('report-period').textContent).toMatch(/→/)
+    expect(document.body.textContent).not.toMatch(/điểm số cao|nguy cơ cao|khuyến nghị bạn/)
+    expect(screen.getByText(/không bao giờ có trong liên kết/)).toBeInTheDocument()
+  })
+
+  it('Phase 37 — báo cáo lối sống của người thân chưa chia sẻ: nói "Chưa được chia sẻ", không có số liệu và không có nút tạo liên kết', async () => {
+    wrap(<LifestyleReport />, '/lifestyle/report?member=father', '/lifestyle/report')
+    expect(await screen.findByText('Chưa được chia sẻ')).toBeInTheDocument()
+    expect(screen.queryByTestId('report-pillar-stress')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Tạo liên kết/ })).toBeNull()
+  })
+
+  it('Phase 37 — dashboard: có lối vào báo cáo; mục tiêu chỉ hiện số đếm, "đã đạt" do người dùng tự đánh dấu và tách riêng khỏi tiến độ tính toán', async () => {
+    await services.lifestyle.grantConsent()
+    const g = await services.lifestyle.addGoal({ pillar: 'activity', measure: 'steps_total', direction: 'at_least', target: 100, period: 'day' })
+    await services.lifestyle.updateGoal(g.id, { status: 'achieved' })
+    wrap(<LifestyleDashboard />, '/lifestyle')
+    expect(await screen.findByRole('link', { name: 'Báo cáo lối sống' })).toBeInTheDocument()
+    const box = await screen.findByTestId('goal-summary')
+    expect(box).toHaveTextContent(/mục tiêu bạn đã tự đánh dấu đã đạt/)
+    expect(box.textContent).not.toMatch(/điểm|%|tổng thể/)
+  })
+
+  it('Phase 37 — figureLines chỉ in số người dùng đã khai; giá trị thiếu không thành 0', () => {
+    expect(figureLines('activity', { activity: { totalSteps: 4200, totalActiveMinutes: null, workouts: 1 } })).toEqual(['Tổng số bước: 4.200', 'Số lần tập đã ghi: 1'])
+    expect(figureLines('substances', { substances: { entries: 1, bySubstance: { tobacco: { daysReported: 1, total: 0, daysNone: 1 } } } })).toContain('Thuốc lá (số bạn tự nhập): 0 trong 1 ngày có khai')
+    expect(figureLines('sleep', undefined)).toEqual([])
   })
 })

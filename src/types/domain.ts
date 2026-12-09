@@ -363,6 +363,17 @@ export interface ReportSection {
   excluded?: AccessScope[]
 }
 
+/* ───────── Báo cáo lối sống (Phase 37): chỉ số liệu người dùng tự khai; thiếu ≠ 0; không điểm ───────── */
+export interface LifestyleReportPillar { pillar: LifestylePillar; status: 'available' | 'no_data'; daysWithData: number; daysInPeriod: number; sources: ('self_report' | 'device')[]; figures?: Record<string, unknown> }
+export interface LifestyleReportGoal { pillar: LifestylePillar; measure: string; direction: 'at_least' | 'at_most'; target: number; period: 'day' | 'week'; status: 'active' | 'achieved'; confirmedByUser: boolean; progress: { value: number | null; state: GoalState; fraction: number | null } }
+export interface LifestyleReportGroup { group: 'lifestyle' | 'lifestyle_sensitive'; pillars: LifestyleReportPillar[]; goals: LifestyleReportGoal[] }
+export interface LifestyleReportInfo {
+  memberId: MemberId; period: { from: string; to: string }; generatedAt: string
+  groups: LifestyleReportGroup[]
+  /** Nhóm bị loại vì người thân chưa được chia sẻ phạm vi tương ứng (chỉ phạm vi, không có dữ liệu). */
+  excluded: ('lifestyle' | 'lifestyle_sensitive')[]
+}
+
 /* ───────── Lối sống (Phase 32): chỉ dữ liệu TỰ KHAI — không giá trị cảm biến, không điểm, không ngưỡng ───────── */
 export type LifestylePillar = 'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances' | 'social'
 export interface PillarState { pillar: LifestylePillar; status: 'available' | 'no_data' | 'not_available'; daysWithData7d: number | null; lastRecordedAt: string | null; sources: ('self_report' | 'device')[] }

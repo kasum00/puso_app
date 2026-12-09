@@ -173,6 +173,25 @@ describe('httpServices adapters', () => {
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/lifestyle/reminders/r1')).toBe(true)
   })
 
+  it('Phase 37: lifestyle report asks for the opt-in sections only; own → personal, a relative → family+memberIds; a link snapshot holds ONLY the non-private section', async () => {
+    const sec = (code: string) => ({ code, title: code, memberId: 'u1', scope: code, data: { available: true, source: 'self_report', pillars: [{ pillar: 'sleep', status: 'no_data', daysWithData: 0, daysInPeriod: 30, sources: [] }], goals: [] } })
+    const seen: { path: string; body?: unknown }[] = []
+    serve(({ method, path, body }) => {
+      seen.push({ path, body })
+      if (path.startsWith('/reports/personal') || path.startsWith('/reports/family')) return { status: 200, body: { id: 'x', kind: 'personal', generatedAt: '2026-12-10T00:00:00Z', period: { from: '2026-11-11', to: '2026-12-10' }, sections: [sec('lifestyle')], excluded: [{ memberId: 'u1', scope: 'lifestyle_sensitive' }] } }
+      if (path === '/reports' && method === 'POST') return { status: 201, body: { id: 'snap', kind: 'personal', generatedAt: 'x', period: { from: 'a', to: 'b' }, sections: [], excluded: [] } }
+      return { status: 201, body: { url: 'https://x/reports/shared/T' } }
+    })
+    const svc = buildHttpServices(mockServices, ['report'])
+    const r = await svc.report.lifestyle('self')
+    expect(r.groups).toHaveLength(1); expect(r.groups[0]?.pillars[0]).toMatchObject({ pillar: 'sleep', status: 'no_data', daysWithData: 0 }); expect(r.excluded).toEqual(['lifestyle_sensitive'])
+    expect(seen[0]?.path).toMatch(/^\/reports\/personal\?.*sections=lifestyle%2Clifestyle_sensitive/)
+    await svc.report.lifestyle('father' as never)
+    expect(seen[1]?.path).toMatch(/^\/reports\/family\?.*memberIds=/)
+    expect(await svc.report.shareLifestyle(7)).toEqual({ url: 'https://x/reports/shared/T' })
+    expect(seen.find((x) => x.path === '/reports')?.body).toMatchObject({ kind: 'personal', sections: ['lifestyle'] })
+  })
+
   it('timeLabel uses the viewer time zone', () => {
     const now = new Date('2026-12-07T10:00:00Z')
     expect(timeLabel('2026-12-07T09:30:00Z', now)).toMatch(/^Hôm nay, /); expect(timeLabel('2026-12-01T09:30:00Z', now)).not.toMatch(/Hôm nay/)

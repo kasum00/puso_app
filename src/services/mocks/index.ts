@@ -375,6 +375,10 @@ export const mockServices: Services = {
     upload: async (id, title) => { if (!title.trim()) return fail('Vui lòng nhập tên tài liệu.'); guard(id, 'records'); patchDb((s) => ({ records: [{ id: uid('rec'), memberId: id, title, dateLabel: '02/12/2026', provider: 'Bạn tải lên (mô phỏng)', kind: 'upload' as const, origin: 'user_upload' as const, summary: 'Tài liệu do bạn tải lên, chưa được cơ sở y tế xác minh.' }, ...s.records] })); return wait(undefined) },
   },
   report: {
+    // Phase 37: the mock has no lifestyle data to summarise — every pillar says "no data" (never an invented figure); a relative's report holds no lifestyle section.
+    lifestyle: async (memberId: MemberId) => wait({ memberId, period: { from: '2026-11-03', to: '2026-12-02' }, generatedAt: '2026-12-02T08:00:00Z', excluded: memberId === 'self' ? [] : (['lifestyle', 'lifestyle_sensitive'] as ('lifestyle' | 'lifestyle_sensitive')[]),
+      groups: memberId === 'self' ? [{ group: 'lifestyle' as const, goals: [], pillars: (['nutrition', 'activity', 'sleep'] as const).map((pillar) => ({ pillar, status: 'no_data' as const, daysWithData: 0, daysInPeriod: 30, sources: [] })) }, { group: 'lifestyle_sensitive' as const, goals: [], pillars: (['stress', 'substances', 'social'] as const).map((pillar) => ({ pillar, status: 'no_data' as const, daysWithData: 0, daysInPeriod: 30, sources: [] })) }] : [] }),
+    shareLifestyle: async () => wait({ url: undefined }),
     get: async (scope) => {
       if (scope === 'personal') {
         const v = latestWithManual('self'); const p = must(S.PROFILES.find((x) => x.memberId === 'self'), 'Không có hồ sơ'); const man = manualOf('self')

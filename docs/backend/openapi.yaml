@@ -5740,6 +5740,28 @@ paths:
         schema:
           type: string
           format: date-time
+      - name: sections
+        in: query
+        required: false
+        description: Danh sách mã mục, phân tách bằng dấu phẩy (vitals, medications, appointments, records, goals, lifestyle, lifestyle_sensitive). Bỏ trống = 5 mục đầu; mục lối sống chỉ có khi được yêu cầu (BD-104).
+        schema:
+          type: string
+          maxLength: 80
+      - name: memberIds
+        in: query
+        required: false
+        description: Danh sách id thành viên (phân tách bằng dấu phẩy, tối đa 20). Báo cáo cá nhân chỉ nhận id của chính mình; người lạ ⇒ 422.
+        schema:
+          type: string
+          maxLength: 800
+      - name: days
+        in: query
+        required: false
+        description: N ngày gần nhất tính đến hôm nay theo múi giờ của người dùng (1–366); thay cho `from` (không dùng cùng `from`).
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 366
       responses:
         '200':
           description: OK
@@ -5786,6 +5808,28 @@ paths:
         schema:
           type: string
           format: date-time
+      - name: sections
+        in: query
+        required: false
+        description: Danh sách mã mục, phân tách bằng dấu phẩy (vitals, medications, appointments, records, goals, lifestyle, lifestyle_sensitive). Bỏ trống = 5 mục đầu; mục lối sống chỉ có khi được yêu cầu (BD-104).
+        schema:
+          type: string
+          maxLength: 80
+      - name: memberIds
+        in: query
+        required: false
+        description: Danh sách id thành viên (phân tách bằng dấu phẩy, tối đa 20). Báo cáo cá nhân chỉ nhận id của chính mình; người lạ ⇒ 422.
+        schema:
+          type: string
+          maxLength: 800
+      - name: days
+        in: query
+        required: false
+        description: N ngày gần nhất tính đến hôm nay theo múi giờ của người dùng (1–366); thay cho `from` (không dùng cùng `from`).
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 366
       responses:
         '200':
           description: OK
@@ -5931,6 +5975,12 @@ paths:
                 $ref: '#/components/schemas/Share'
         '401':
           description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        '403':
+          description: CONSENT_REQUIRED (báo cáo có mục lối sống nhưng chủ chưa/không còn đồng ý `lifestyle_self_report`)
           content:
             application/problem+json:
               schema:
@@ -11703,6 +11753,8 @@ components:
                 - appointments
                 - records
                 - goals
+                - lifestyle
+                - lifestyle_sensitive
               title:
                 type: string
               memberId:
@@ -11764,7 +11816,7 @@ components:
             pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         sections:
           minItems: 1
-          maxItems: 5
+          maxItems: 7
           type: array
           items:
             type: string
@@ -11774,6 +11826,8 @@ components:
             - appointments
             - records
             - goals
+            - lifestyle
+            - lifestyle_sensitive
       required:
       - kind
       - from

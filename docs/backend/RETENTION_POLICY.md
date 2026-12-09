@@ -37,3 +37,6 @@ Thời hạn từng loại dữ liệu; ai được xóa/khôi phục; xử lý 
 
 ## Phase 36 — mục tiêu và nhắc nhở lối sống
 `lifestyle_goals` (pillar, đại lượng, mức người dùng chọn, trạng thái — **không văn bản tự do, không giá trị sức khỏe**; tiến độ không được lưu) và `lifestyle_reminders` (pillar, giờ, ngày lặp, múi giờ) là dữ liệu cấu hình của chính chủ; trụ cột nhạy cảm vẫn là dữ liệu nhạy cảm (chỉ chủ và người có `lifestyle_sensitive` đọc mục tiêu). **Chưa có job xóa**; xóa cứng khi tài khoản bị xóa (`ON DELETE CASCADE`); mục tiêu không bị xóa mà lưu trữ; nhắc nhở xóa được ngay. Thông báo `lifestyle.reminder` hết hạn như thông báo thường (180 ngày, mặc định tắt). Thời hạn lưu sau khi lưu trữ chờ quyết định pháp lý (mục 5).
+
+## Phase 37 — báo cáo lối sống
+Snapshot `health_reports` có mục lối sống lưu **số liệu tổng hợp** (đếm/tổng/trung bình, không văn bản tự do) của kỳ báo cáo; vẫn bất biến (không có quyền UPDATE/DELETE), owner-only và **được lọc lại theo quyền/consent hiện hành ở mỗi lần đọc** nên rút quyền/consent làm dữ liệu biến mất khỏi mọi lần hiển thị (nhưng chưa bị xóa khỏi bảng). **Chưa có job xóa snapshot theo tuổi** — chờ quyết định lưu giữ (mục 5); giữ snapshot chỉ gồm các mục người dùng đã chọn (liên kết từ giao diện chỉ chụp nhóm không riêng tư).

@@ -52,7 +52,7 @@ export class ReportsService {
   }
 
   async live(actorId: string, kind: 'personal' | 'family', q: ReportQuery, ctx: RequestContext): Promise<ReportView> {
-    return this.prisma.$transaction(async (tx) => this.liveView(kind, await this.builder.build(tx, actorId, kind, q, undefined, undefined, ctx), LIVE_REPORT_ID, this.clock.now(), false))
+    return this.prisma.$transaction(async (tx) => this.liveView(kind, await this.builder.build(tx, actorId, kind, q, q.memberIds, q.sections, ctx), LIVE_REPORT_ID, this.clock.now(), false))
   }
 
   async create(actorId: string, body: ReportCreateBody, ctx: RequestContext): Promise<ReportView> {
@@ -77,8 +77,8 @@ export class ReportsService {
   }
 
   /** The snapshot as it may be shown NOW (see class comment). */
-  async shown(tx: Tx, r: RRow): Promise<ReportView> {
-    const f = await this.builder.refilter(tx, r.owner, Array.isArray(r.content) ? (r.content as ReportSection[]) : [], Array.isArray(r.excluded) ? (r.excluded as Excluded[]) : [])
+  async shown(tx: Tx, r: RRow, viaLink = false): Promise<ReportView> {
+    const f = await this.builder.refilter(tx, r.owner, Array.isArray(r.content) ? (r.content as ReportSection[]) : [], Array.isArray(r.excluded) ? (r.excluded as Excluded[]) : [], viaLink)
     return { id: r.id, kind: r.kind, generatedAt: r.generated_at.toISOString(), period: { from: day(r.from), to: day(r.to) }, members: r.members, sections: f.sections, excluded: f.excluded, snapshot: true }
   }
 
@@ -97,6 +97,7 @@ export class ReportsService {
       if (!r || r.owner !== actorId) throw notFound()
       if (body.recipientType !== 'link') throw new AppError('VALIDATION_FAILED', undefined, { errors: [{ path: 'recipientType', message: 'Only link sharing is supported' }] })
       if (r.kind !== 'personal') throw new AppError('VALIDATION_FAILED', undefined, { errors: [{ path: 'reportId', message: 'Only a personal report can be shared; a family report holds other people\'s data' }] })
+      await this.builder.assertLinkShareable(tx, actorId, r.content)
       const now = this.clock.now()
       const expires = new Date(body.expiresAt)
       if (expires.getTime() <= now.getTime() + 60_000) throw new AppError('VALIDATION_FAILED', undefined, { errors: [{ path: 'expiresAt', message: 'Must be in the future' }] })
@@ -148,7 +149,7 @@ export class ReportsService {
       if (s.owner_status !== 'active') throw notFound()
       const r = await this.load(tx, s.report_id)
       if (!r) throw notFound()
-      const view = await this.shown(tx, r)
+      const view = await this.shown(tx, r, true)
       await tx.$executeRaw`UPDATE report_shares SET view_count = view_count + 1, last_viewed_at = ${now} WHERE id = ${s.id}::uuid`
       await this.audit.record({ action: 'report.share.viewed', outcome: 'allowed', actorType: 'anonymous', subjectUserId: s.owner, resourceType: 'report_share', resourceId: s.id, requestId: ctx.requestId, ipHash: ctx.ipHash, clientLabel: ctx.clientLabel, details: { sections: view.sections.length, excluded: view.excluded.length } }, tx)
       return view

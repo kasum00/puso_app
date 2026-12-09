@@ -7,7 +7,7 @@
 |---|---|---|
 | Frontend | React 19/Vite, 75 màn hình; chế độ `mock` (thiết kế) và `http` (backend thật) | `PHASE_29_REPORT.md`, `PHASE_29_1_REPORT.md`, `FRONTEND_API_MAPPING.md` |
 | Backend | NestJS 11 (API + worker), Prisma, PostgreSQL 16, Redis/BullMQ, MinIO(S3), ClamAV, risk-engine khung | `SYSTEM_ARCHITECTURE.md`, `BACKEND_MODULE_DESIGN.md` |
-| API | **147/154 operation `x-implemented`** (đếm trực tiếp từ `openapi.yaml`; Phase 32 thêm 6: lối sống tự khai; Phase 35 thêm 5: `/care-tasks` ×4 và nudge; Phase 36 thêm 7: mục tiêu ×3, nhắc nhở ×4) (`x-implemented: true`), hợp đồng `openapi.yaml` được kiểm tự động mỗi test tích hợp | `openapi.yaml`, `contract.spec.ts` |
+| API | **147/154 operation `x-implemented`** (đếm trực tiếp từ `openapi.yaml`; Phase 32 thêm 6: lối sống tự khai; Phase 35 thêm 5: `/care-tasks` ×4 và nudge; Phase 36 thêm 7: mục tiêu ×3, nhắc nhở ×4; Phase 37 không thêm operation — mở rộng báo cáo) (`x-implemented: true`), hợp đồng `openapi.yaml` được kiểm tự động mỗi test tích hợp | `openapi.yaml`, `contract.spec.ts` |
 | Bảo mật | Argon2id, OTP, JWT EdDSA, refresh rotation + cửa sổ phục hồi 3 s (BD-85), AccessPolicy/đồng thuận, nhật ký kiểm toán, rate limit, quét tệp fail-closed | `SECURITY_ARCHITECTURE.md`, `THREAT_MODEL.md` |
 | Vận hành (Phase 31) | cảnh báo `/internal/ops-status`, sao lưu/khôi phục kiểm chứng, xác thực env, khóa xóa dữ liệu, runbook | `PHASE_31_REPORT.md`, `runbooks/` |
 

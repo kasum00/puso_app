@@ -1,6 +1,6 @@
 /** Records (secure upload → async scan → short-lived download) and reports (snapshots + share links) — FRONTEND_API_MAPPING Phase 25/26. */
 import type { Services } from '../interfaces'
-import type { HealthRecord, HealthReport, MemberId, ReportSection } from '@/types/domain'
+import type { HealthRecord, HealthReport, LifestyleReportInfo, MemberId, ReportSection } from '@/types/domain'
 import { ApiError, NetworkError, api, memberIds } from './client'
 
 interface Page<T> { items: T[] }
@@ -47,6 +47,12 @@ const reportOf = (r: RepDto): HealthReport => ({
     ...(r.excluded.length ? [{ title: 'Không có trong báo cáo (chưa được chia sẻ)', lines: r.excluded.map((e) => `${e.scope}`) }] : [])],
 })
 interface ShareDto { id: string; recipientName?: string | null; recipientType: string; expiresAt: string; status: 'active' | 'revoked' | 'expired'; viewCount?: number }
+interface LifeData { pillars: LifestyleReportInfo['groups'][number]['pillars']; goals: LifestyleReportInfo['groups'][number]['goals'] }
+const lifestyleOf = (memberId: MemberId, r: RepDto): LifestyleReportInfo => ({
+  memberId, period: r.period, generatedAt: r.generatedAt,
+  groups: r.sections.filter((s) => s.code === 'lifestyle' || s.code === 'lifestyle_sensitive').map((s) => ({ group: s.code as 'lifestyle' | 'lifestyle_sensitive', pillars: (s.data as LifeData).pillars, goals: (s.data as LifeData).goals })),
+  excluded: r.excluded.map((e) => e.scope).filter((x): x is 'lifestyle' | 'lifestyle_sensitive' => x === 'lifestyle' || x === 'lifestyle_sensitive'),
+})
 const range = () => { const to = new Date(); const from = new Date(to.getTime() - 30 * 86_400_000); const d = (x: Date) => x.toISOString().slice(0, 10); return { from: d(from), to: d(to) } }
 
 export const report: Partial<Services['report']> = {
@@ -60,4 +66,17 @@ export const report: Partial<Services['report']> = {
   },
   async shares() { return (await api.get<Page<ShareDto>>('/reports/shares')).items.map((s) => ({ id: s.id, recipient: s.recipientName ?? 'Liên kết', scope: s.recipientType === 'link' ? 'Liên kết chia sẻ' : s.recipientType, expiry: day(s.expiresAt), status: s.status, views: s.viewCount ?? 0 })) },
   async revokeShare(id) { await api.del(`/reports/shares/${id}`) },
+  /** Phase 37. Self → the personal report; a relative → the family report restricted to that member. Opt-in sections; the server decides what the viewer may see RIGHT NOW. */
+  async lifestyle(memberId, days = 30) {
+    const self = memberId === 'self' || memberIds.toApi(memberId) === 'me'
+    const r = await api.get<RepDto>(`/reports/${self ? 'personal' : 'family'}`, { days, sections: 'lifestyle,lifestyle_sensitive', ...(self ? {} : { memberIds: memberIds.toApi(memberId) }) })
+    return lifestyleOf(memberId, r)
+  },
+  /** A link carries only the non-private pillars; the snapshot is frozen with just that section. */
+  async shareLifestyle(days) {
+    const to = new Date(); const from = new Date(to.getTime() - 29 * 86_400_000); const d = (x: Date) => new Intl.DateTimeFormat('en-CA').format(x) // the person's own local date, not UTC
+    const snap = await api.postKeyed<RepDto>('/reports', { kind: 'personal', from: d(from), to: d(to), sections: ['lifestyle'] })
+    const s = await api.post<{ url?: string | null }>(`/reports/${snap.id}/shares`, { recipientType: 'link', expiresAt: new Date(Date.now() + days * 86_400_000).toISOString() }, { idempotencyKey: crypto.randomUUID() })
+    return { url: s.url ?? undefined }
+  },
 }
