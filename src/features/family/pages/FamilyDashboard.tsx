@@ -38,7 +38,7 @@ function NextMed({ m }: { m: FamilyMember }) {
 
 function MemberCard({ m }: { m: FamilyMember }) {
   const nav = useNavigate(); const { can, loading } = useAccess(m.id)
-  const nudge = useAct(services.family.sendNudge, { success: `Đã gửi nhắc đo cho ${m.relationLabel} (mô phỏng)` })
+  const nudge = useAct(services.family.sendNudge, { success: apiMode === 'http' ? `Đã gửi lời nhắc trong ứng dụng cho ${m.relationLabel}` : `Đã gửi nhắc đo cho ${m.relationLabel} (mô phỏng)` })
   return (
     <Card className="flex flex-col gap-4" data-testid={`member-card-${m.id}`}>
       <header className="flex items-start justify-between gap-3">
@@ -50,11 +50,12 @@ function MemberCard({ m }: { m: FamilyMember }) {
         <div role="status" className="bg-missing-surface text-on-missing-surface rounded-md p-3 flex gap-2"><Icon name="lock_person" className="text-[1.25rem] shrink-0" /><p className="font-body text-body-md">{m.relationLabel} chưa chia sẻ chỉ số sinh tồn với bạn.</p></div>
       )}
       {!loading && can('meds') && <NextMed m={m} />}
-      <footer className={apiMode === 'http' ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-3 gap-2'}>
+      <footer className={apiMode === 'http' && !can('care_requests') ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-3 gap-2'}>
         <Button className="px-2 text-label-md whitespace-nowrap" onClick={() => nav(`/family/${m.id}`)}>Xem sức khỏe</Button>
         {m.phone ? <a href={`tel:${m.phone.replace(/\s/g, '')}`} className="inline-flex items-center justify-center gap-1 min-h-[48px] rounded-md bg-soft-mint text-on-soft-mint font-label text-label-md"><Icon name="call" className="text-[1.125rem]" />Liên hệ</a>
           : <span className="inline-flex items-center justify-center gap-1 min-h-[48px] rounded-md bg-missing-surface text-on-missing-surface font-label text-label-sm text-center px-1" title="Chưa chia sẻ số điện thoại"><Icon name="lock" className="text-[1rem]" />Ẩn SĐT</span>}
-        {apiMode !== 'http' && <Button variant="outline" className="px-2 text-label-md" onClick={() => void nudge.run(m.id)}>Nhắc đo</Button>}
+        {apiMode !== 'http' ? <Button variant="outline" className="px-2 text-label-md" onClick={() => void nudge.run(m.id)}>Nhắc đo</Button>
+          : can('care_requests') ? <Button variant="outline" className="px-2 text-label-md" disabled={nudge.pending} aria-label={`Nhắc ${m.relationLabel} (trong ứng dụng)`} onClick={() => void nudge.run(m.id, 'general')}>Nhắc</Button> : null}
       </footer>
     </Card>
   )

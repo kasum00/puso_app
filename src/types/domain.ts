@@ -56,7 +56,7 @@ export interface FamilyMember {
  * Phạm vi dữ liệu có thể chia sẻ trong gia đình. Danh mục này là hợp đồng giữa UI và (tương lai) backend.
  * Frontend chỉ MÔ PHỎNG việc thực thi — backend phải tự kiểm tra quyền ở phía máy chủ.
  */
-export type AccessScope = 'summary' | 'vitals' | 'insights' | 'alerts' | 'meds' | 'appointments' | 'records' | 'sos' | 'device' | 'contact' | 'lifestyle' | 'lifestyle_sensitive'
+export type AccessScope = 'summary' | 'vitals' | 'insights' | 'alerts' | 'meds' | 'appointments' | 'records' | 'sos' | 'device' | 'contact' | 'lifestyle' | 'lifestyle_sensitive' | 'care_requests'
 /** Máy chủ: lời mời kết nối gia đình. */
 export interface InvitationRow { id: string; direction: 'sent' | 'received'; relationLabel: string; counterpart: string; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; expiresLabel: string }
 /** Máy chủ: quyền chủ dữ liệu đã cấp cho một người xem (người thân). */
@@ -204,6 +204,14 @@ export interface CareTask {
   dueLabel: string
   done: boolean
   icon?: string
+}
+
+/** Việc nhờ người thân (Phase 35): YÊU CẦU gửi tới chủ dữ liệu, chọn từ danh sách cố định (không văn bản tự do). Chỉ chủ dữ liệu trả lời; trả lời không ghi gì về sức khỏe. */
+export type CareKind = 'measure_bp' | 'measure_glucose' | 'take_meds' | 'call_back' | 'check_in'
+export type NudgeKind = 'measure_bp' | 'measure_glucose' | 'take_meds' | 'check_in' | 'general'
+export interface CareRequestRow {
+  id: string; memberId: MemberId; memberName: string; requesterId: string; requesterName: string; kind: CareKind
+  status: 'open' | 'done' | 'declined' | 'cancelled'; dueLabel: string; createdLabel: string
 }
 
 export interface Doctor {
@@ -363,11 +371,13 @@ export interface LifestyleEntryInfo {
   steps: number | null; activeMinutes: number | null; workoutType: string | null
   sleepMinutes: number | null; bedtime: string | null; wakeTime: string | null; awakenings: number | null; note: string | null
   /** Dinh dưỡng (Phase 33): nhãn người dùng tự chọn. `null` = chưa khai (KHÔNG phải 0); 0 = người dùng khai "không". */
-  kind?: 'workout' | 'sleep_diary' | 'meal' | 'diet_habit' | 'stress_checkin' | 'relaxation' | 'substance_log'
+  kind?: 'workout' | 'sleep_diary' | 'meal' | 'diet_habit' | 'stress_checkin' | 'relaxation' | 'substance_log' | 'social_contact'
   mealType?: string | null; foodGroups?: string[]; description?: string | null; portion?: string | null
   vegetableTimes?: number | null; fruitTimes?: number | null; sugaryDrinkTimes?: number | null; saltyFoodTimes?: number | null
   /** Căng thẳng / chất có hại (Phase 34, NHẠY CẢM): người dùng tự nhập. `null` = chưa khai; 0 chỉ khi người dùng khai 0. */
   stressLevel?: number | null; mood?: number | null; triggers?: string[]; relaxationType?: string | null; relaxationMinutes?: number | null; substance?: string | null; substanceCount?: number | null
+  /** Kết nối xã hội (Phase 35, NHẠY CẢM): người dùng tự ghi, KHÔNG suy từ tin nhắn/danh bạ/vị trí. `null` = chưa khai. */
+  socialType?: string | null; socialWith?: string | null; socialMinutes?: number | null; supportLevel?: number | null
 }
 export interface LifestyleSummaryInfo {
   status: 'available' | 'no_data'; from: string; to: string; days: number; daysWithData: number
@@ -376,8 +386,11 @@ export interface LifestyleSummaryInfo {
   /** Chỉ đếm/tổng từ những gì đã khai. Mục chưa từng khai vắng mặt trong `habits` (không phải 0). */
   stress?: StressSummary | null
   substances?: SubstanceSummary | null
+  social?: SocialSummary | null
   nutrition?: { mealsLogged: number; daysWithMeals: number; byMealType: Record<string, number>; mealsWithGroup: Record<string, number>; habits: Partial<Record<HabitField, { daysReported: number; total: number; daysNone: number }>> } | null
 }
+export interface SocialSummary { contacts: number; daysWithContact: number; byType: Record<string, number>; byWith: Record<string, number>; minutesReported: number; totalMinutes: number | null; support: { reports: number; average: number | null } }
+export interface SocialLogInput { occurredAt: string; socialType: string; socialWith?: string; socialMinutes?: number; supportLevel?: number; note?: string }
 export type SubstanceId = 'tobacco' | 'vaping' | 'alcohol' | 'passive_smoke'
 export interface CountBlock { daysReported: number; total: number; daysNone: number }
 export interface StressSummary { checkins: number; daysWithCheckins: number; stressLevel: { reports: number; average: number | null }; mood: { reports: number; average: number | null }; triggerCounts: Record<string, number>; relaxation: { sessions: number; minutesReported: number; totalMinutes: number | null; byType: Record<string, number> } }
@@ -389,7 +402,7 @@ export interface RelaxationLogInput { occurredAt: string; relaxationType: string
 export interface SubstanceLogInput { date: string; substance: SubstanceId; substanceCount: number; note?: string }
 export interface HabitLogInput { date: string; vegetableTimes?: number; fruitTimes?: number; sugaryDrinkTimes?: number; saltyFoodTimes?: number }
 /** `null` xóa trường tùy chọn; không gửi = giữ nguyên. */
-export interface EntryPatchInput { stressLevel?: number | null; mood?: number | null; triggers?: string[]; relaxationType?: string; relaxationMinutes?: number | null; substance?: SubstanceId; substanceCount?: number; occurredAt?: string; mealType?: string; foodGroups?: string[]; description?: string | null; portion?: string | null; note?: string | null
+export interface EntryPatchInput { socialType?: string; socialWith?: string | null; socialMinutes?: number | null; supportLevel?: number | null; stressLevel?: number | null; mood?: number | null; triggers?: string[]; relaxationType?: string; relaxationMinutes?: number | null; substance?: SubstanceId; substanceCount?: number; occurredAt?: string; mealType?: string; foodGroups?: string[]; description?: string | null; portion?: string | null; note?: string | null
   vegetableTimes?: number | null; fruitTimes?: number | null; sugaryDrinkTimes?: number | null; saltyFoodTimes?: number | null }
 export interface ActivityLogInput { steps?: number; activeMinutes?: number; workoutType?: string; note?: string }
 export interface SleepLogInput { bedtime: string; wakeTime: string; awakenings?: number; note?: string }

@@ -106,7 +106,7 @@ describe('reading, summaries, editing', () => {
     const empty = (await api.get(u, '/members/me/lifestyle/overview').expect(200)).body
     expect(empty.pillars.map((p: { pillar: string }) => p.pillar)).toEqual(['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social'])
     const st = (b: typeof empty) => Object.fromEntries(b.pillars.map((p: { pillar: string; status: string }) => [p.pillar, p.status]))
-    expect(st(empty)).toEqual({ nutrition: 'no_data', activity: 'no_data', sleep: 'no_data', stress: 'no_data', substances: 'no_data', social: 'not_available' })
+    expect(st(empty)).toEqual({ nutrition: 'no_data', activity: 'no_data', sleep: 'no_data', stress: 'no_data', substances: 'no_data', social: 'no_data' })
     expect(empty.pillars[1]).toMatchObject({ daysWithData7d: 0, lastRecordedAt: null, sources: [] })
     await log(u, activity()).expect(201)
     const after = (await api.get(u, '/members/me/lifestyle/overview').expect(200)).body

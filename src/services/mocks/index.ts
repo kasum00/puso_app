@@ -2,7 +2,7 @@ import * as S from '@/constants/seed'
 import { buildSeries } from '@/utils/series'
 import { db, patchDb } from './db'
 import type { MedicalCardData, Services } from '../interfaces'
-import type { ActivityLogInput, EntryPatchInput, HabitLogInput, MealLogInput, StressLogInput, RelaxationLogInput, SubstanceLogInput, LifestyleEntryInfo, LifestylePillar, LifestyleSummaryInfo, PillarState, SleepLogInput, AccessScope, ManualMeasurement, ManualMetric, MemberId, MetricKey, MetricPoint, RiskAssessment, ReportSection } from '@/types/domain'
+import type { ActivityLogInput, EntryPatchInput, HabitLogInput, MealLogInput, StressLogInput, RelaxationLogInput, SocialLogInput, SubstanceLogInput, LifestyleEntryInfo, LifestylePillar, LifestyleSummaryInfo, PillarState, SleepLogInput, AccessScope, ManualMeasurement, ManualMetric, MemberId, MetricKey, MetricPoint, RiskAssessment, ReportSection } from '@/types/domain'
 import type { LatestVitals } from '@/constants/seed'
 import {
   AccessDeniedError, PRESETS, SCOPES, canAccess, filterAlerts, filterAppointments, filterNotifications, filterTasks, redactMember, scopeLabel,
@@ -247,6 +247,8 @@ export const mockServices: Services = {
       patchDb((s) => ({ notifications: [{ id: uid('n'), title: 'Đã gửi nhắc đo (mô phỏng)', body: `Nhắc ${m.relationLabel} đo huyết áp.`, timeLabel: 'Vừa xong', read: false, category: 'system' as const }, ...s.notifications] }))
       return wait(undefined)
     },
+    // Phase 35 chỉ có ở chế độ máy chủ: mock không bịa yêu cầu của người thân.
+    listCareRequests: async () => wait([]), sendCareRequest: async () => wait(undefined), answerCareRequest: async () => wait(undefined), cancelCareRequest: async () => wait(undefined),
   },
   risk: {
     get: async (id) => { guard(id, 'insights'); return wait(riskFor(id)) },
@@ -401,16 +403,16 @@ export const mockServices: Services = {
   lifestyle: (() => {
     const store: LifestyleEntryInfo[] = []
     const day = (d: Date) => d.toISOString().slice(0, 10)
-    const mk = (e: Partial<LifestyleEntryInfo> & { pillar: LifestylePillar }): LifestyleEntryInfo => ({ id: `ls-${store.length + 1}`, localDate: day(new Date()), occurredAt: new Date().toISOString(), source: 'self_report', steps: null, activeMinutes: null, workoutType: null, sleepMinutes: null, bedtime: null, wakeTime: null, awakenings: null, note: null, kind: undefined, mealType: null, foodGroups: [], description: null, portion: null, vegetableTimes: null, fruitTimes: null, sugaryDrinkTimes: null, saltyFoodTimes: null, stressLevel: null, mood: null, triggers: [], relaxationType: null, relaxationMinutes: null, substance: null, substanceCount: null, ...e })
+    const mk = (e: Partial<LifestyleEntryInfo> & { pillar: LifestylePillar }): LifestyleEntryInfo => ({ id: `ls-${store.length + 1}`, localDate: day(new Date()), occurredAt: new Date().toISOString(), source: 'self_report', steps: null, activeMinutes: null, workoutType: null, sleepMinutes: null, bedtime: null, wakeTime: null, awakenings: null, note: null, kind: undefined, mealType: null, foodGroups: [], description: null, portion: null, vegetableTimes: null, fruitTimes: null, sugaryDrinkTimes: null, saltyFoodTimes: null, stressLevel: null, mood: null, triggers: [], relaxationType: null, relaxationMinutes: null, substance: null, substanceCount: null, socialType: null, socialWith: null, socialMinutes: null, supportLevel: null, ...e })
     const HABITS = ['vegetableTimes', 'fruitTimes', 'sugaryDrinkTimes', 'saltyFoodTimes'] as const
-    const released: LifestylePillar[] = ['nutrition', 'activity', 'sleep', 'stress', 'substances']
+    const released: LifestylePillar[] = ['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social']
     return {
       overview: async () => wait((['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social'] as LifestylePillar[]).map<PillarState>((pillar) => {
         if (!released.includes(pillar)) return { pillar, status: 'not_available', daysWithData7d: null, lastRecordedAt: null, sources: [] }
         const xs = store.filter((e) => e.pillar === pillar)
         return { pillar, status: xs.length ? 'available' : 'no_data', daysWithData7d: new Set(xs.map((e) => e.localDate)).size, lastRecordedAt: xs[0]?.occurredAt ?? null, sources: xs.length ? ['self_report'] : [] }
       })),
-      summary: async (_m: MemberId, pillar: 'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances', days: 7 | 14 | 28) => {
+      summary: async (_m: MemberId, pillar: 'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances' | 'social', days: 7 | 14 | 28) => {
         const xs = store.filter((e) => e.pillar === pillar); const to = day(new Date()); const from = day(new Date(Date.now() - (days - 1) * 86_400_000))
         const sum = (k: 'steps' | 'activeMinutes') => { const v = xs.map((e) => e[k]).filter((n): n is number => n !== null); return v.length ? v.reduce((a, b) => a + b, 0) : null }
         const sl = xs.map((e) => e.sleepMinutes).filter((n): n is number => n !== null); const aw = xs.map((e) => e.awakenings).filter((n): n is number => n !== null)
@@ -427,6 +429,7 @@ export const mockServices: Services = {
           activity: pillar === 'activity' && xs.length ? { totalSteps: sum('steps'), totalActiveMinutes: sum('activeMinutes'), workouts: xs.length } : null,
           nutrition: pillar === 'nutrition' && xs.length ? { mealsLogged: meals.length, daysWithMeals: new Set(meals.map((e) => e.localDate)).size, byMealType: tally(meals.map((e) => e.mealType ?? '').filter(Boolean)), mealsWithGroup: tally(meals.flatMap((e) => e.foodGroups ?? [])), habits } : null,
           stress: pillar === 'stress' && xs.length ? { checkins: checks.length, daysWithCheckins: new Set(checks.map((e) => e.localDate)).size, stressLevel: { reports: nn('stressLevel').length, average: av(nn('stressLevel')) }, mood: { reports: nn('mood').length, average: av(nn('mood')) }, triggerCounts: tally(checks.flatMap((e) => e.triggers ?? [])), relaxation: { sessions: relax.length, minutesReported: rm.length, totalMinutes: rm.length ? rm.reduce((a, b) => a + b, 0) : null, byType: tally(relax.map((e) => e.relaxationType ?? '').filter(Boolean)) } } : null,
+          social: pillar === 'social' && xs.length ? { contacts: xs.length, daysWithContact: new Set(xs.map((e) => e.localDate)).size, byType: tally(xs.map((e) => e.socialType ?? '').filter(Boolean)), byWith: tally(xs.map((e) => e.socialWith ?? '').filter(Boolean)), minutesReported: xs.filter((e) => typeof e.socialMinutes === 'number').length, totalMinutes: xs.some((e) => typeof e.socialMinutes === 'number') ? xs.reduce((a, e) => a + (e.socialMinutes ?? 0), 0) : null, support: { reports: xs.filter((e) => typeof e.supportLevel === 'number').length, average: av(xs.map((e) => e.supportLevel).filter((n): n is number => typeof n === 'number')) } } : null,
           substances: pillar === 'substances' && xs.length ? { entries: xs.length, bySubstance } : null,
           sleep: pillar === 'sleep' && xs.length ? { nights: sl.length, averageSleepMinutes: sl.length ? Math.round(sl.reduce((a, b) => a + b, 0) / sl.length) : null, diaryNights: aw.length, averageAwakenings: aw.length ? Math.round((aw.reduce((a, b) => a + b, 0) / aw.length) * 10) / 10 : null } : null })
       },
@@ -438,6 +441,7 @@ export const mockServices: Services = {
       addHabit: async (i: HabitLogInput) => { const e = mk({ pillar: 'nutrition', kind: 'diet_habit', localDate: i.date, vegetableTimes: i.vegetableTimes ?? null, fruitTimes: i.fruitTimes ?? null, sugaryDrinkTimes: i.sugaryDrinkTimes ?? null, saltyFoodTimes: i.saltyFoodTimes ?? null }); store.unshift(e); return wait(e) },
       addStress: async (i: StressLogInput) => { const e = mk({ pillar: 'stress', kind: 'stress_checkin', occurredAt: new Date(i.occurredAt).toISOString(), localDate: day(new Date(i.occurredAt)), stressLevel: i.stressLevel ?? null, mood: i.mood ?? null, triggers: i.triggers ?? [], note: i.note ?? null }); store.unshift(e); return wait(e) },
       addRelaxation: async (i: RelaxationLogInput) => { const e = mk({ pillar: 'stress', kind: 'relaxation', occurredAt: new Date(i.occurredAt).toISOString(), localDate: day(new Date(i.occurredAt)), relaxationType: i.relaxationType, relaxationMinutes: i.relaxationMinutes ?? null, note: i.note ?? null }); store.unshift(e); return wait(e) },
+      addSocial: async (i: SocialLogInput) => { const e = mk({ pillar: 'social', kind: 'social_contact', occurredAt: new Date(i.occurredAt).toISOString(), localDate: day(new Date(i.occurredAt)), socialType: i.socialType, socialWith: i.socialWith ?? null, socialMinutes: i.socialMinutes ?? null, supportLevel: i.supportLevel ?? null, note: i.note ?? null }); store.unshift(e); return wait(e) },
       addSubstance: async (i: SubstanceLogInput) => { const e = mk({ pillar: 'substances', kind: 'substance_log', localDate: i.date, substance: i.substance, substanceCount: i.substanceCount, note: i.note ?? null }); store.unshift(e); return wait(e) },
       updateEntry: async (id: string, patch: EntryPatchInput) => { const i = store.findIndex((e) => e.id === id); const cur = store[i] as LifestyleEntryInfo; const next = { ...cur, ...patch, ...(patch.occurredAt ? { occurredAt: new Date(patch.occurredAt).toISOString(), localDate: day(new Date(patch.occurredAt)) } : {}) } as LifestyleEntryInfo; store[i] = next; return wait(next) },
       deleteEntry: async (id: string) => { const i = store.findIndex((e) => e.id === id); if (i >= 0) store.splice(i, 1); return wait(undefined) },

@@ -156,6 +156,10 @@ model User {
   emergencyContactOf      EmergencyContact[]        @relation("EmContactLinked")
   lifestyleEntries        LifestyleEntry[]          @relation("LifestyleSubject")
   lifestyleAuthored       LifestyleEntry[]          @relation("LifestyleAuthor")
+  careTasksAsSubject      CareTask[]                @relation("CareTaskSubject")
+  careTasksAsRequester    CareTask[]                @relation("CareTaskRequester")
+  nudgesSent              CareNudge[]               @relation("CareNudgeSender")
+  nudgesReceived          CareNudge[]               @relation("CareNudgeRecipient")
 
   @@map("users")
 }
@@ -1254,4 +1258,35 @@ model LifestyleEntry {
 
   @@index([subjectUserId, pillar, localDate(sort: Desc), createdAt(sort: Desc), id(sort: Desc)], map: "lifestyle_entries_subject_idx")
   @@map("lifestyle_entries")
+}
+
+model CareTask {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectUserId   String    @map("subject_user_id") @db.Uuid
+  requesterUserId String    @map("requester_user_id") @db.Uuid
+  kind            String
+  dueAt           DateTime? @map("due_at") @db.Timestamptz(6)
+  status          String    @default("open")
+  respondedAt     DateTime? @map("responded_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  subject         User      @relation("CareTaskSubject", fields: [subjectUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  requester       User      @relation("CareTaskRequester", fields: [requesterUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([subjectUserId, createdAt(sort: Desc), id(sort: Desc)], map: "care_tasks_subject_idx")
+  @@index([requesterUserId, createdAt(sort: Desc), id(sort: Desc)], map: "care_tasks_requester_idx")
+  @@map("care_tasks")
+}
+
+model CareNudge {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  senderUserId    String   @map("sender_user_id") @db.Uuid
+  recipientUserId String   @map("recipient_user_id") @db.Uuid
+  kind            String
+  localDate       DateTime @map("local_date") @db.Date
+  createdAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  sender          User     @relation("CareNudgeSender", fields: [senderUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  recipient       User     @relation("CareNudgeRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([senderUserId, recipientUserId, localDate], map: "care_nudges_pair_idx")
+  @@map("care_nudges")
 }

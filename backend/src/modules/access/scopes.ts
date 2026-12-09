@@ -1,5 +1,5 @@
 /** The eleven data scopes (frontend `SCOPES`, AUTHORIZATION_MATRIX §1). No wildcard exists. */
-export const SCOPES = ['summary', 'vitals', 'insights', 'alerts', 'meds', 'appointments', 'records', 'sos', 'device', 'contact', 'lifestyle', 'lifestyle_sensitive'] as const
+export const SCOPES = ['summary', 'vitals', 'insights', 'alerts', 'meds', 'appointments', 'records', 'sos', 'device', 'contact', 'lifestyle', 'lifestyle_sensitive', 'care_requests'] as const
 export type Scope = (typeof SCOPES)[number]
 export const isScope = (v: unknown): v is Scope => typeof v === 'string' && (SCOPES as readonly string[]).includes(v)
 
@@ -12,8 +12,8 @@ export type PresetId = (typeof PRESET_IDS)[number]
  * this table, so editing it changes what FUTURE applications grant and nothing that already exists.
  */
 export const PRESETS: Readonly<Record<PresetId, readonly Scope[]>> = Object.freeze({
-  // `lifestyle` and `lifestyle_sensitive` are in NO preset (BD-95): it is granted explicitly, person by person.
-  full: SCOPES.filter((s) => s !== 'lifestyle' && s !== 'lifestyle_sensitive'),
+  // `lifestyle`, `lifestyle_sensitive` and `care_requests` are in NO preset (BD-95, BD-102): granted explicitly, person by person.
+  full: SCOPES.filter((s) => s !== 'lifestyle' && s !== 'lifestyle_sensitive' && s !== 'care_requests'),
   summary: ['summary', 'alerts', 'sos', 'contact', 'device'],
   alerts: ['alerts', 'sos', 'contact'],
   emergency: ['sos', 'contact'],
@@ -65,5 +65,8 @@ export const RESOURCES = {
   lifestyle_entry: { scope: 'lifestyle', category: 'lifestyle_entry', granteeWrite: false },
   // Phase 34. Stress and substance entries: `lifestyle` does NOT open them; only the subject writes.
   lifestyle_sensitive_entry: { scope: 'lifestyle_sensitive', category: 'lifestyle_sensitive_entry', granteeWrite: false },
+  // Phase 35. `care_requests` = permission to ASK the subject (a care task or a nudge). It is NOT a write on the subject's data and NOT implied by any read scope (BD-102):
+  // `granteeWrite` stays false; the requester never writes anything of the subject — the subject answers a request with a fixed choice.
+  care_request: { scope: 'care_requests', category: 'care_request', granteeWrite: false },
 } as const satisfies Record<string, { scope: Scope; category: string; granteeWrite: boolean }>
 export type ResourceType = keyof typeof RESOURCES

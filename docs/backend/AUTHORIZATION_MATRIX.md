@@ -119,8 +119,7 @@ Ký hiệu: ✅ cho phép • ❌403 `PERMISSION_DENIED` • ❌404 • 🔒 401
 | `POST /ai/conversations/{id}/messages` | ngữ cảnh: vitals+insights cho mỗi subject được nhắc tới | ✅ | dữ liệu người thân chỉ khi có cả 2 scope; nếu không → trả lời từ chối, không lỗi | — | từ chối | từ chối | — | 🔒 |
 | `GET /programs*`, `POST /programs/{id}/enrollments` | summary (xem tiến độ người thân) ⚠️ | ✅ | ✅ chỉ đọc tiến độ | ✅ ghi danh thay cần consent subject | ❌403 | ❌404 | ✅ bác sĩ phụ trách ⚠️ | 🔒 |
 | `GET/POST /members/{id}/goals`, `POST /goals/{id}/check-ins` | summary ⚠️ | ✅ | ✅ đọc | ⚠️ | ❌403 | ❌404 | — | 🔒 |
-| `GET /care-tasks`, `POST/PATCH/DELETE /care-tasks…` | summary | ✅ | ✅ (mock cho phép ghi khi có `summary`) | ✅ | ❌403 | ❌404 | — | 🔒 |
-| `POST /members/{id}/nudges` | relationship | — | ✅ | ✅ | ✅ (rate limit 3/ngày) | ❌404 | — | 🔒 |
+| `GET /care-tasks`, `POST/PATCH/DELETE /care-tasks…`, `POST /members/{id}/nudges` | `care_requests` (Phase 35, BD-102): xem bảng riêng bên dưới — **không** còn dựa vào `summary` | — | — | — | ❌403 | ❌404 | — | 🔒 |
 | `GET /me/data-requests`, `POST /data-requests/{id}/respond` | — | ✅ subject của yêu cầu | ❌404 | ❌404 | ❌404 | ❌404 | — | 🔒 |
 | `GET /resources/{kind}/{id}/owner` | — | ✅ | ✅ (chỉ trả id chủ, không nội dung) | ✅ | ✅ | ❌404 | — | 🔒 |
 
@@ -289,8 +288,20 @@ Tài nguyên mới trong `RESOURCES` (đều `granteeWrite:false`, BD-46): `aler
 |---|---|---|---|
 | `risk_assessment` | `insights` (+ `vitals_latest` cho dữ liệu nền) | không (chỉ hệ thống ghi qua dịch vụ) | consent `ai_analysis` của chủ thể; đọc của người khác ghi audit `data.risk_assessment.read`; người lạ 404, thiếu scope 403 |
 
+## Phase 35 — Yêu cầu chăm sóc và lời nhắc (đã triển khai, BD-102)
+Tài nguyên `care_request` → scope `care_requests`, `granteeWrite=false`, không preset nào chứa, không scope đọc nào ngầm có. Quyền này là quyền **hỏi** chủ dữ liệu, không phải đọc hay ghi dữ liệu của họ. Thiếu grant **hoặc** thiếu đồng thuận `lifestyle_family_checkin` của chủ ⇒ cùng một 403; kiểm lại ở mỗi lần gọi/đọc.
+
+| Endpoint | Chính chủ | Người thân có `care_requests` (+ đồng thuận của chủ) | Người thân chỉ có scope đọc (kể cả tất cả) | Người lạ |
+|---|---|---|---|---|
+| `POST /care-tasks`, `POST /members/{id}/nudges` | ❌422 (không tự nhờ mình) | ✅ (nudge ≤3/ngày/cặp ⇒ 429; trùng loại đang chờ ⇒ 409) | ❌403 (`scope=care_requests`) | ❌404 |
+| `GET /care-tasks?role=received` | ✅ chỉ yêu cầu của người **còn** được phép hỏi | — | — | rỗng |
+| `GET /care-tasks?role=sent` | rỗng | ✅ chỉ yêu cầu của mình, khi **còn** được phép | rỗng | rỗng |
+| `PATCH /care-tasks/{id}` (`done`/`declined`) | ✅ chỉ chủ | ❌404 (kể cả người nhờ) | ❌404 | ❌404 |
+| `DELETE /care-tasks/{id}` (rút lại) | ❌404 | ✅ chỉ người nhờ, khi còn `open` | ❌404 | ❌404 |
+| Thông báo `care.*` | ✅ nhận khi người gửi còn được phép | ✅ nhận `care.task_answered` khi còn `care_requests` | — | — |
+
 ## Phase 34 — Lifestyle nhạy cảm (đã triển khai)
-Tài nguyên `lifestyle_sensitive_entry` → scope `lifestyle_sensitive` (căng thẳng, chất có hại), `granteeWrite=false`, không preset nào chứa. `lifestyle` không mở các trụ cột này.
+Tài nguyên `lifestyle_sensitive_entry` → scope `lifestyle_sensitive` (căng thẳng, chất có hại; Phase 35: **kết nối xã hội** `social`), `granteeWrite=false`, không preset nào chứa. `lifestyle` không mở các trụ cột này.
 
 | Endpoint | Chính chủ | Người thân chỉ có `lifestyle` | Người thân có `lifestyle_sensitive` | Người lạ |
 |---|---|---|---|---|

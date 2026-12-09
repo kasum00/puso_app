@@ -47,7 +47,7 @@
 | L2 | `/lifestyle/:pillar` | Chi tiết trụ cột (1 route tham số, 6 biến thể; vận động/ngủ liên kết sang 06e/06d cho biểu đồ) | 32 |
 | L3 | `/lifestyle/:pillar/log` | Form ghi nhận (trường theo trụ cột) | 32 |
 | L4 | `/lifestyle/check-in` | Check-in tuần (căng thẳng 1 chạm + câu hỏi đã duyệt) | 34 |
-| L5 | `/family/check-ins/:id` | Người thân gửi → chủ dữ liệu đáp (đích của thông báo) | 35 |
+| L5 | `/family/check-ins/:id` | ~~Người thân gửi → chủ dữ liệu đáp (đích của thông báo)~~ — **không làm ở Phase 35**: màn 12d có sẵn là đích (BD-102), tránh màn thừa | — |
 | L6 | `/lifestyle/reminders` | Nhắc nhở theo trụ cột | 36 |
 
 Mở rộng màn hiện có (không thiết kế lại): 04 (thẻ lối vào, mục việc chăm sóc), 05, 06d/06e (nhập tay + nhãn nguồn), 11 (nudge), 12c + 21a (scope mới), 12d (care-task — chuyển U→R), 16a/16b (mục tiêu theo trụ cột), 17 (chương trình), 22 (loại thông báo), 72/73 (mục lối sống), 71 (không đổi).
@@ -69,7 +69,7 @@ Mở rộng màn hiện có (không thiết kế lại): 04 (thẻ lối vào, m
 | **32** | Nền tảng lối sống + **Vận động + Giấc ngủ** tự khai + dashboard (xem §7) | 31, BD-95…99 duyệt | 2.5 |
 | 33 ✅ cục bộ | **Dinh dưỡng** (nhật ký bữa ăn, danh mục cố định, thói quen trong ngày, đếm) — BD-100 | 32 | 1.5 |
 | 34 ✅ cục bộ | **Căng thẳng + Tránh chất có hại** (nhạy cảm, `lifestyle_sensitive`) — BD-101; check-in tuần L4/`lifestyle_instruments` **hoãn** chờ từ ngữ duyệt (BD-99) | 32; nội dung từ ngữ do clinical owner duyệt | 2 |
-| 35 | **Kết nối xã hội** + care-task/nudge (BD-11 phạm vi ghi: quyết định riêng) | 32, 34 | 2.5 |
+| 35 ✅ cục bộ | **Kết nối xã hội** + care-task/nudge (BD-11 phạm vi ghi: quyết định riêng) | 32, 34 | 2.5 |
 | 36 | Mục tiêu theo trụ cột + nhắc nhở trong ứng dụng + nội dung chương trình (chờ duyệt) | 32–35 | 1.5 |
 | 37 | Báo cáo lối sống + hoàn thiện dashboard + chia sẻ cho người thân theo scope | 32–36 | 1.5 |
 | 38 | Tích hợp & QA toàn bộ: E2E thật 6 trụ cột, riêng tư/IDOR, thị giác/trợ năng, hiệu năng, cập nhật checklist phát hành | 32–37 | 2 |

@@ -10,7 +10,7 @@ import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import { cn } from '@/utils/format'
 import type { LifestyleEntryInfo } from '@/types/domain'
-import { FOOD_GROUPS, HABITS, MEAL_TYPES, PORTIONS, RELAXATIONS, SCALE, SUBSTANCES, TRIGGERS, WORKOUTS, fmtMinutes, isLogPillar, isSensitive, pillarOf } from '../shared'
+import { FOOD_GROUPS, HABITS, MEAL_TYPES, PORTIONS, RELAXATIONS, SCALE, SOCIAL_TYPES, SOCIAL_WITH, SUBSTANCES, TRIGGERS, WORKOUTS, fmtMinutes, isLogPillar, isSensitive, pillarOf } from '../shared'
 
 const posInt = (v: string, max: number) => /^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= max
 
@@ -193,21 +193,48 @@ function SubstanceForm({ initial }: { initial?: LifestyleEntryInfo }) {
   )
 }
 
+/** Kết nối xã hội: bạn tự chọn nhãn cho lần liên lạc bạn muốn ghi. PUSO không đọc tin nhắn, danh bạ hay vị trí và không suy ra điều gì từ việc bạn không ghi. */
+function SocialForm({ initial }: { initial?: LifestyleEntryInfo }) {
+  const nav = useNavigate(); const add = useAct(services.lifestyle.addSocial, { success: 'Đã lưu ghi nhận' }); const upd = useUpdate()
+  const [type, setType] = useState<string | null>(initial?.socialType ?? null); const [who, setWho] = useState<string | null>(initial?.socialWith ?? null)
+  const [mins, setMins] = useState(initial?.socialMinutes != null ? String(initial.socialMinutes) : ''); const [sup, setSup] = useState<number | null>(initial?.supportLevel ?? null)
+  const [note, setNote] = useState(initial?.note ?? ''); const [at, setAt] = useState(localInput(initial ? new Date(initial.occurredAt) : new Date())); const [tried, setTried] = useState(false)
+  const timeErr = !at ? 'Chọn thời điểm' : Date.parse(at) > Date.now() + 5 * 60_000 ? 'Thời điểm không thể ở tương lai' : undefined
+  const mOk = mins.trim() === '' || posInt(mins, 600)
+  return (
+    <div className="flex flex-col gap-section">
+      <div role="radiogroup" aria-label="Hình thức" className="flex flex-wrap gap-2">{SOCIAL_TYPES.map((x) => <Chip key={x.id} role="radio" on={type === x.id} label={x.label} onClick={() => setType(x.id)} />)}</div>
+      {tried && !type && <p role="alert" className="font-label text-label-md text-needs-attention">Chọn hình thức.</p>}
+      <div role="radiogroup" aria-label="Với ai (không bắt buộc)" className="flex flex-wrap gap-2">{SOCIAL_WITH.map((x) => <Chip key={x.id} role="radio" on={who === x.id} label={x.label} onClick={() => setWho(who === x.id ? null : x.id)} />)}</div>
+      <Input label="Số phút (không bắt buộc)" inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value)} error={tried && !mOk ? 'Nhập số nguyên từ 1 đến 600' : undefined} />
+      <div role="radiogroup" aria-label="Cảm nhận được hỗ trợ" className="flex flex-col gap-2"><p className="font-label text-label-lg">Cảm nhận được hỗ trợ (không bắt buộc)</p>
+        <div className="flex gap-2">{SCALE.map((n) => <Chip key={n} role="radio" on={sup === n} label={String(n)} onClick={() => setSup(sup === n ? null : n)} />)}</div>
+        <p className="font-label text-label-sm text-secondary-text">1 = thấp nhất, 5 = cao nhất (bạn tự chọn). Bỏ trống nếu bạn không muốn khai.</p></div>
+      <Input label="Thời điểm" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} error={tried ? timeErr : undefined} />
+      <Input label="Ghi chú (không bắt buộc)" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+      <Button full disabled={add.pending || upd.pending} onClick={async () => { setTried(true); if (!type || !mOk || timeErr) return
+        const ok = initial ? await upd.attempt({ id: initial.id, patch: { occurredAt: at, socialType: type, socialWith: who, socialMinutes: mins.trim() ? Number(mins) : null, supportLevel: sup, note: note.trim() || null } })
+          : await add.attempt({ occurredAt: at, socialType: type, ...(who ? { socialWith: who } : {}), ...(mins.trim() ? { socialMinutes: Number(mins) } : {}), ...(sup !== null ? { supportLevel: sup } : {}), ...(note.trim() ? { note: note.trim() } : {}) })
+        if (ok) nav('/lifestyle/social') }}>{initial ? 'Lưu thay đổi' : 'Lưu ghi nhận'}</Button>
+    </div>
+  )
+}
+
 const TABS: Record<'nutrition' | 'stress', { id: string; label: string }[]> = { nutrition: [{ id: 'meal', label: 'Bữa ăn' }, { id: 'habit', label: 'Thói quen trong ngày' }], stress: [{ id: 'checkin', label: 'Căng thẳng & tâm trạng' }, { id: 'relax', label: 'Thư giãn' }] }
 
 /** Dinh dưỡng, căng thẳng, chất có hại: biểu mẫu theo loại ghi nhận; `?edit=<id>` mở đúng biểu mẫu với dữ liệu sẵn có. */
-function EntryForms({ pillar }: { pillar: 'nutrition' | 'stress' | 'substances' }) {
+function EntryForms({ pillar }: { pillar: 'nutrition' | 'stress' | 'substances' | 'social' }) {
   const [sp, setSp] = useSearchParams(); const editId = sp.get('edit')
   const entries = useSvc(['lifestyle', 'entries', 'self', pillar], () => services.lifestyle.listEntries('self', pillar), { enabled: !!editId })
-  const tabs = pillar === 'substances' ? [] : TABS[pillar]
+  const tabs = pillar === 'substances' || pillar === 'social' ? [] : TABS[pillar]
   const [mode, setMode] = useState(tabs.find((t) => t.id === sp.get('mode'))?.id ?? tabs[0]?.id ?? '')
   if (editId) return <QueryBoundary q={entries}>{(xs) => { const e = xs.find((x) => x.id === editId)
     if (!e) return <EmptyState icon="link_off" title="Không tìm thấy ghi nhận" body="Ghi nhận này không còn nữa." action={<LinkButton to={`/lifestyle/${pillar}`} variant="soft">Quay lại</LinkButton>} />
-    return e.kind === 'diet_habit' ? <HabitForm initial={e} /> : e.kind === 'meal' ? <MealForm initial={e} /> : e.kind === 'stress_checkin' ? <StressForm initial={e} /> : e.kind === 'relaxation' ? <RelaxForm initial={e} /> : <SubstanceForm initial={e} /> }}</QueryBoundary>
+    return e.kind === 'diet_habit' ? <HabitForm initial={e} /> : e.kind === 'meal' ? <MealForm initial={e} /> : e.kind === 'stress_checkin' ? <StressForm initial={e} /> : e.kind === 'relaxation' ? <RelaxForm initial={e} /> : e.kind === 'social_contact' ? <SocialForm initial={e} /> : <SubstanceForm initial={e} /> }}</QueryBoundary>
   return (
     <>
       {tabs.length > 0 && <div role="radiogroup" aria-label="Loại ghi nhận" className="flex gap-2">{tabs.map((t) => <button key={t.id} type="button" role="radio" aria-checked={mode === t.id} onClick={() => { setMode(t.id); setSp({ mode: t.id }, { replace: true }) }} className={cn('min-h-[48px] flex-1 rounded-full border font-label text-label-lg', mode === t.id ? 'bg-primary-deep-teal text-white border-transparent' : 'bg-card-surface border-border-subtle')}>{t.label}</button>)}</div>}
-      {pillar === 'nutrition' ? (mode === 'habit' ? <HabitForm /> : <MealForm />) : pillar === 'stress' ? (mode === 'relax' ? <RelaxForm /> : <StressForm />) : <SubstanceForm />}
+      {pillar === 'nutrition' ? (mode === 'habit' ? <HabitForm /> : <MealForm />) : pillar === 'stress' ? (mode === 'relax' ? <RelaxForm /> : <StressForm />) : pillar === 'social' ? <SocialForm /> : <SubstanceForm />}
     </>
   )
 }
@@ -221,7 +248,7 @@ export default function LifestyleLog() {
     <>
       <SubHeader title={`Ghi nhận ${p.label.toLowerCase()}`} back={`/lifestyle/${pillar}`} />
       <main className="px-page-margin flex flex-col gap-section">
-        <QueryBoundary q={consent}>{(ok) => ok || granted ? (pillar === 'nutrition' || pillar === 'stress' || pillar === 'substances' ? <EntryForms pillar={pillar} /> : pillar === 'activity' ? <ActivityForm /> : <SleepForm />) : <ConsentGate onDone={() => setGranted(true)} />}</QueryBoundary>
+        <QueryBoundary q={consent}>{(ok) => ok || granted ? (pillar === 'nutrition' || pillar === 'stress' || pillar === 'substances' || pillar === 'social' ? <EntryForms pillar={pillar} /> : pillar === 'activity' ? <ActivityForm /> : <SleepForm />) : <ConsentGate onDone={() => setGranted(true)} />}</QueryBoundary>
         {isSensitive(pillar) && <p className="font-label text-label-md text-secondary-text text-pretty" data-testid="sensitive-note">Mục riêng tư: chỉ bạn xem được. Người thân chỉ xem nếu bạn cấp riêng quyền “Lối sống nhạy cảm”; quyền “Lối sống tự khai” không bao gồm mục này.</p>}
         <p className="font-label text-label-md text-secondary-text text-pretty">Số liệu do bạn nhập và được gắn nhãn “Tự khai”. PUSO không đề xuất mức phù hợp và không tính calo; hãy hỏi bác sĩ nếu bạn cần định hướng.</p>
       </main>

@@ -2,12 +2,13 @@ import type { Priority } from './channels'
 
 export interface RenderContext { subjectName: string | null; medicationName?: string | null }
 export interface Template {
-  category: 'alert' | 'emergency' | 'system' | 'medication'
+  category: 'alert' | 'emergency' | 'system' | 'medication' | 'family'
   priority: Priority
   render: (params: Record<string, unknown>, ctx: RenderContext) => { title: string; body: string }
 }
 
 const who = (c: RenderContext) => c.subjectName ?? 'Người thân'
+const CARE_KIND: Record<string, string> = { measure_bp: 'đo huyết áp', measure_glucose: 'đo đường huyết', take_meds: 'uống thuốc theo lịch', call_back: 'gọi lại', check_in: 'hỏi thăm', general: 'hỏi thăm bạn' }
 
 /**
  * Notification text is rendered from a template and ids at READ time: no free text and no health value is ever stored in a
@@ -36,6 +37,20 @@ export const TEMPLATES: Record<string, Template> = {
   'medication.reminder': {
     category: 'medication', priority: 'normal',
     render: (_p, c) => ({ title: 'Nhắc uống thuốc', body: `Đến giờ ghi nhận liều${c.medicationName ? ` ${c.medicationName}` : ''}. Đây chỉ là lời nhắc trong ứng dụng; hãy tự xác nhận trong mục Thuốc.` }),
+  },
+  // Phase 35. A request/nudge from a relative is an in-app prompt and nothing more: it does not say the person was reached, and answering says nothing about health or feelings.
+  // Only a fixed `kind` / `status` code is stored; the sender's name is resolved at read time.
+  'care.task_requested': {
+    category: 'family', priority: 'normal',
+    render: (p, c) => ({ title: `${who(c)} gửi một yêu cầu`, body: `${who(c)} nhờ bạn: ${CARE_KIND[String(p.kind)] ?? 'một việc chăm sóc'}. Bạn có thể đánh dấu đã làm hoặc từ chối trong mục Việc chăm sóc. Đây chỉ là lời nhắn trong ứng dụng.` }),
+  },
+  'care.nudge': {
+    category: 'family', priority: 'normal',
+    render: (p, c) => ({ title: `${who(c)} nhắc bạn`, body: `${who(c)} nhắc bạn: ${CARE_KIND[String(p.kind)] ?? 'hỏi thăm bạn'}. Đây chỉ là lời nhắn trong ứng dụng.` }),
+  },
+  'care.task_answered': {
+    category: 'family', priority: 'normal',
+    render: (p, c) => ({ title: `${who(c)} đã trả lời yêu cầu`, body: `${who(c)} ${p.status === 'declined' ? 'đã từ chối' : 'đã đánh dấu đã làm'} yêu cầu: ${CARE_KIND[String(p.kind)] ?? 'một việc chăm sóc'}.` }),
   },
   'security.refresh_reuse': {
     category: 'system', priority: 'high',

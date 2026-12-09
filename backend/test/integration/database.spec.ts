@@ -31,7 +31,7 @@ describe('reference data (migrations)', () => {
 
   it('consent purposes are seeded as DRAFT (version 0, unpublished) — no approved legal text exists yet', async () => {
     const rows = await app.consentPurpose.findMany()
-    expect(rows.map((r) => r.code).sort()).toEqual(['ai_analysis', 'device_data', 'emergency_location', 'family_sharing', 'lifestyle_self_report', 'notifications', 'provider_sharing'])
+    expect(rows.map((r) => r.code).sort()).toEqual(['ai_analysis', 'device_data', 'emergency_location', 'family_sharing', 'lifestyle_family_checkin', 'lifestyle_self_report', 'notifications', 'provider_sharing'])
     expect(rows.every((r) => r.version === 0 && r.publishedAt === null)).toBe(true)
   })
 

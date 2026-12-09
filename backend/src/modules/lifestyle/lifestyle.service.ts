@@ -14,7 +14,7 @@ import { addDays, isValidTimeZone, localDateOf } from '../medications'
 import { startOfLocalDay } from '../medications'
 import { HABIT_FIELDS, PILLARS, SUBSTANCES, WRITABLE_PILLARS, isSensitivePillar, type LifestyleEntryCreateBody, type LifestyleEntryListQuery, type LifestyleEntryPatchBody, type LifestyleSummaryQuery, type Pillar } from './schemas'
 
-type Kind = 'workout' | 'sleep_diary' | 'meal' | 'diet_habit' | 'stress_checkin' | 'relaxation' | 'substance_log'
+type Kind = 'workout' | 'sleep_diary' | 'meal' | 'diet_habit' | 'stress_checkin' | 'relaxation' | 'substance_log' | 'social_contact'
 type Resource = 'lifestyle_entry' | 'lifestyle_sensitive_entry'
 const resourceOf = (pillar: string): Resource => (isSensitivePillar(pillar) ? 'lifestyle_sensitive_entry' : 'lifestyle_entry')
 const scopeOf = (pillar: string): 'lifestyle' | 'lifestyle_sensitive' => (isSensitivePillar(pillar) ? 'lifestyle_sensitive' : 'lifestyle')
@@ -31,6 +31,8 @@ export interface LifestyleEntryView {
   vegetableTimes: number | null; fruitTimes: number | null; sugaryDrinkTimes: number | null; saltyFoodTimes: number | null
   /** Stress / substances (Phase 34, sensitive): what the person typed. `null` = not reported; 0 only when the person reported 0. */
   stressLevel: number | null; mood: number | null; triggers: string[]; relaxationType: string | null; relaxationMinutes: number | null; substance: string | null; substanceCount: number | null
+  /** Social (Phase 35, sensitive): labels and numbers the person typed. Never inferred from messages, contacts or location. */
+  socialType: string | null; socialWith: string | null; socialMinutes: number | null; supportLevel: number | null
   sleepMinutes: number | null; bedtime: string | null; wakeTime: string | null; awakenings: number | null
   note: string | null; createdAt: string
 }
@@ -40,7 +42,7 @@ export interface PillarOverview { pillar: Pillar; status: 'available' | 'no_data
 export interface LifestyleOverview { memberId: string; generatedAt: string; pillars: PillarOverview[] }
 
 export interface LifestyleSummary {
-  memberId: string; pillar: 'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances'; from: string; to: string; days: number; status: 'available' | 'no_data'
+  memberId: string; pillar: 'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances' | 'social'; from: string; to: string; days: number; status: 'available' | 'no_data'
   daysWithData: number; sources: SourceLabel[]
   activity: { totalSteps: number | null; totalActiveMinutes: number | null; workouts: number } | null
   sleep: { nights: number; averageSleepMinutes: number | null; diaryNights: number; averageAwakenings: number | null } | null
@@ -55,12 +57,14 @@ export interface LifestyleSummary {
     triggerCounts: Record<string, number>; relaxation: { sessions: number; minutesReported: number; totalMinutes: number | null; byType: Record<string, number> }
   } | null
   substances: { entries: number; bySubstance: Record<string, { daysReported: number; total: number; daysNone: number }> } | null
+  /** Phase 35 (sensitive): counts, sums and a plain average of what the person logged. No isolation/loneliness score, no comparison. */
+  social: { contacts: number; daysWithContact: number; byType: Record<string, number>; byWith: Record<string, number>; minutesReported: number; totalMinutes: number | null; support: { reports: number; average: number | null } } | null
 }
 
 interface ERow {
   id: string; subject: string; pillar: Pillar; kind: Kind; local_date: Date; occurred_at: Date; data: Record<string, unknown>; measurement_ids: string[]; created_at: Date
 }
-const METRICS: Record<'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances', string[]> = { nutrition: [], stress: [], substances: [], activity: ['steps', 'active_minutes'], sleep: ['sleep_duration'] }
+const METRICS: Record<'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances' | 'social', string[]> = { nutrition: [], stress: [], substances: [], social: [], activity: ['steps', 'active_minutes'], sleep: ['sleep_duration'] }
 const labelOf = (src: string): SourceLabel => (src === 'manual' ? 'self_report' : 'device')
 
 /**
@@ -123,6 +127,7 @@ export class LifestyleService {
         mealType: str('mealType'), foodGroups: Array.isArray(d.foodGroups) ? (d.foodGroups as unknown[]).filter((x): x is string => typeof x === 'string') : [], description: str('description'), portion: str('portion'),
         vegetableTimes: num('vegetableTimes'), fruitTimes: num('fruitTimes'), sugaryDrinkTimes: num('sugaryDrinkTimes'), saltyFoodTimes: num('saltyFoodTimes'),
         stressLevel: num('stressLevel'), mood: num('mood'), triggers: Array.isArray(d.triggers) ? (d.triggers as unknown[]).filter((x): x is string => typeof x === 'string') : [], relaxationType: str('relaxationType'), relaxationMinutes: num('relaxationMinutes'), substance: str('substance'), substanceCount: num('substanceCount'),
+        socialType: str('socialType'), socialWith: str('socialWith'), socialMinutes: num('socialMinutes'), supportLevel: num('supportLevel'),
         sleepMinutes: byMetric('sleep_duration'), bedtime: str('bedtime'), wakeTime: str('wakeTime'), awakenings: typeof d.awakenings === 'number' ? d.awakenings : null,
         note: str('note'), createdAt: r.created_at.toISOString(),
       }
@@ -156,7 +161,7 @@ export class LifestyleService {
       let localDate: string
       if (body.pillar === 'activity') { occurred = new Date(body.occurredAt); kind = 'workout'; localDate = localDateOf(occurred, tz) }
       else if (body.pillar === 'sleep') { occurred = new Date(body.wakeTime); kind = 'sleep_diary'; localDate = localDateOf(occurred, tz) }
-      else if (body.kind === 'meal' || body.kind === 'stress_checkin' || body.kind === 'relaxation') { occurred = new Date(body.occurredAt); kind = body.kind; this.checkInstant(occurred, now, 'occurredAt'); localDate = localDateOf(occurred, tz) }
+      else if (body.kind === 'meal' || body.kind === 'stress_checkin' || body.kind === 'relaxation' || body.kind === 'social_contact') { occurred = new Date(body.occurredAt); kind = body.kind; this.checkInstant(occurred, now, 'occurredAt'); localDate = localDateOf(occurred, tz) }
       else { kind = body.kind; localDate = body.date; this.checkDate(body.date, localDateOf(now, tz), 'date'); occurred = startOfLocalDay(body.date, tz) }
       const [n] = await tx.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM lifestyle_entries WHERE subject_user_id = ${subjectId}::uuid AND pillar = ${body.pillar} AND local_date = ${localDate}::date AND deleted_at IS NULL`
       if (Number(n?.n ?? 0) >= MAX_ENTRIES_PER_DAY) throw new AppError('LIMIT_REACHED', 'Đã đạt số lần ghi tối đa trong ngày')
@@ -187,6 +192,11 @@ export class LifestyleService {
       } else if (body.kind === 'relaxation') {
         data.relaxationType = body.relaxationType
         if (body.relaxationMinutes !== undefined) data.relaxationMinutes = body.relaxationMinutes
+      } else if (body.kind === 'social_contact') {
+        data.socialType = body.socialType
+        if (body.socialWith) data.socialWith = body.socialWith
+        if (body.socialMinutes !== undefined) data.socialMinutes = body.socialMinutes
+        if (body.supportLevel !== undefined) data.supportLevel = body.supportLevel
       } else {
         data.substance = body.substance
         data.substanceCount = body.substanceCount // 0 is an explicit "none"
@@ -205,7 +215,7 @@ export class LifestyleService {
     return this.guardedRead(actorId, subjectId, ctx, q.pillar ? resourceOf(q.pillar) : 'lifestyle_entry', async (tx, sensitive) => {
       const conds: Prisma.Sql[] = [Prisma.sql`e.subject_user_id = ${subjectId}::uuid`, Prisma.sql`e.deleted_at IS NULL`]
       if (q.pillar) conds.push(Prisma.sql`e.pillar = ${q.pillar}`)
-      else if (!sensitive) conds.push(Prisma.sql`e.pillar NOT IN ('stress', 'substances')`)
+      else if (!sensitive) conds.push(Prisma.sql`e.pillar NOT IN ('stress', 'substances', 'social')`)
       if (q.from) conds.push(Prisma.sql`e.local_date >= ${q.from}::date`)
       if (q.to) conds.push(Prisma.sql`e.local_date <= ${q.to}::date`)
       if (q.cursor) {
@@ -231,7 +241,7 @@ export class LifestyleService {
       const allowed: Record<string, string[]> = {
         workout: ['workoutType', 'note'], sleep_diary: ['awakenings', 'note'],
         meal: ['occurredAt', 'mealType', 'foodGroups', 'description', 'portion', 'note'], diet_habit: [...HABIT_FIELDS, 'note'],
-        stress_checkin: ['occurredAt', 'stressLevel', 'mood', 'triggers', 'note'], relaxation: ['occurredAt', 'relaxationType', 'relaxationMinutes', 'note'], substance_log: ['substance', 'substanceCount', 'note'],
+        stress_checkin: ['occurredAt', 'stressLevel', 'mood', 'triggers', 'note'], relaxation: ['occurredAt', 'relaxationType', 'relaxationMinutes', 'note'], substance_log: ['substance', 'substanceCount', 'note'], social_contact: ['occurredAt', 'socialType', 'socialWith', 'socialMinutes', 'supportLevel', 'note'],
       }
       for (const k of Object.keys(body)) if (!(allowed[row.kind] as string[]).includes(k)) bad(k, 'Không áp dụng cho loại ghi nhận này')
       set('workoutType', body.workoutType); set('awakenings', body.awakenings); set('note', body.note)
@@ -240,7 +250,7 @@ export class LifestyleService {
         set('mealType', body.mealType); set('foodGroups', body.foodGroups); set('description', body.description); set('portion', body.portion)
         if (!(Array.isArray(data.foodGroups) && data.foodGroups.length > 0) && !data.description) bad('foodGroups', 'Cần nhóm thực phẩm hoặc mô tả')
       }
-      if (body.occurredAt !== undefined && (row.kind === 'meal' || row.kind === 'stress_checkin' || row.kind === 'relaxation')) {
+      if (body.occurredAt !== undefined && (row.kind === 'meal' || row.kind === 'stress_checkin' || row.kind === 'relaxation' || row.kind === 'social_contact')) {
         occurredSql = new Date(body.occurredAt); this.checkInstant(occurredSql, this.clock.now(), 'occurredAt')
         localSql = localDateOf(occurredSql, row.time_zone); touchTime = true
       }
@@ -251,6 +261,7 @@ export class LifestyleService {
       }
       if (row.kind === 'relaxation') { set('relaxationType', body.relaxationType); set('relaxationMinutes', body.relaxationMinutes) }
       if (row.kind === 'substance_log') { set('substance', body.substance); set('substanceCount', body.substanceCount) }
+      if (row.kind === 'social_contact') { set('socialType', body.socialType); set('socialWith', body.socialWith); set('socialMinutes', body.socialMinutes); set('supportLevel', body.supportLevel) }
       if (row.kind === 'diet_habit') {
         for (const h of HABIT_FIELDS) set(h, body[h])
         if (!HABIT_FIELDS.some((h) => typeof data[h] === 'number')) bad('vegetableTimes', 'Cần ít nhất một mục')
@@ -295,7 +306,7 @@ export class LifestyleService {
       for (const pillar of PILLARS) {
         // A viewer without `lifestyle_sensitive` sees these pillars exactly as unreleased ones: no counts, no dates — nothing that says data exists.
         if (!(WRITABLE_PILLARS as readonly string[]).includes(pillar) || (isSensitivePillar(pillar) && !sensitive)) { pillars.push({ pillar, status: 'not_available', daysWithData7d: null, lastRecordedAt: null, sources: [] }); continue }
-        const p = pillar as 'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances'
+        const p = pillar as 'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances' | 'social'
         const rows = await tx.$queryRaw<{ d: Date; at: Date; src: string }[]>`
           SELECT (m.measured_at AT TIME ZONE ${tz})::date AS d, m.measured_at AS at, m.source AS src FROM health_measurements m
            WHERE m.subject_user_id = ${subjectId}::uuid AND m.metric = ANY (${METRICS[p]}) AND m.deleted_at IS NULL
@@ -323,11 +334,11 @@ export class LifestyleService {
            AND m.measured_at >= ${from}::date - 1 AND (m.measured_at AT TIME ZONE ${tz})::date BETWEEN ${from}::date AND ${to}::date`
       const entries = await tx.$queryRaw<{ kind: string; data: Record<string, unknown>; d: Date }[]>`SELECT e.kind, e.data, e.local_date AS d FROM lifestyle_entries e WHERE e.subject_user_id = ${subjectId}::uuid AND e.pillar = ${q.pillar} AND e.deleted_at IS NULL AND e.local_date BETWEEN ${from}::date AND ${to}::date ORDER BY e.created_at, e.id`
       const ymd = (d: Date): string => d.toISOString().slice(0, 10)
-      const entryPillar = q.pillar === 'nutrition' || q.pillar === 'stress' || q.pillar === 'substances'
+      const entryPillar = q.pillar === 'nutrition' || q.pillar === 'stress' || q.pillar === 'substances' || q.pillar === 'social'
       const days = new Set([...rows.map((r) => ymd(r.d)), ...(entryPillar ? entries.map((e) => ymd(e.d)) : [])])
       const sources = [...new Set(rows.map((r) => labelOf(r.src)))].sort()
       const base = { memberId: subjectId, pillar: q.pillar, from, to, days: q.days, daysWithData: days.size, sources }
-      const none = { activity: null, sleep: null, nutrition: null, stress: null, substances: null }
+      const none = { activity: null, sleep: null, nutrition: null, stress: null, substances: null, social: null }
       if (rows.length === 0 && entries.length === 0) return { ...base, ...none, status: 'no_data' as const }
       const avg = (xs: number[]): number | null => (xs.length === 0 ? null : Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10)
       const nums = (k: string, kind?: string): number[] => entries.filter((e) => !kind || e.kind === kind).map((e) => e.data[k]).filter((x): x is number => typeof x === 'number')
@@ -340,6 +351,14 @@ export class LifestyleService {
           stressLevel: { reports: nums('stressLevel').length, average: avg(nums('stressLevel')) }, mood: { reports: nums('mood').length, average: avg(nums('mood')) },
           triggerCounts: tally(checks.flatMap((e) => (Array.isArray(e.data.triggers) ? (e.data.triggers as unknown[]).filter((x): x is string => typeof x === 'string') : []))),
           relaxation: { sessions: relax.length, minutesReported: mins.length, totalMinutes: mins.length === 0 ? null : mins.reduce((a, b) => a + b, 0), byType: tally(relax.map((e) => e.data.relaxationType).filter((x): x is string => typeof x === 'string')) },
+        } }
+      }
+      if (q.pillar === 'social') {
+        const mins = nums('socialMinutes'); const sup = nums('supportLevel')
+        return { ...base, ...none, status: 'available' as const, social: {
+          contacts: entries.length, daysWithContact: new Set(entries.map((e) => ymd(e.d))).size,
+          byType: tally(entries.map((e) => e.data.socialType).filter((x): x is string => typeof x === 'string')), byWith: tally(entries.map((e) => e.data.socialWith).filter((x): x is string => typeof x === 'string')),
+          minutesReported: mins.length, totalMinutes: mins.length === 0 ? null : mins.reduce((a, b) => a + b, 0), support: { reports: sup.length, average: avg(sup) },
         } }
       }
       if (q.pillar === 'substances') {

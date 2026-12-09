@@ -9,7 +9,7 @@ import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import type { LifestyleEntryInfo, LifestyleSummaryInfo } from '@/types/domain'
 import { cn } from '@/utils/format'
-import { HABITS, SUBSTANCES, fmtDate, isSensitive, relaxLabel, substanceLabel, triggerLabel, fmtDateTime, fmtMinutes, groupLabel, isLogPillar, isPillar, mealTypeLabel, pillarOf, portionLabel, workoutLabel, type LogPillar } from '../shared'
+import { HABITS, SUBSTANCES, socialTypeLabel, socialWithLabel, fmtDate, isSensitive, relaxLabel, substanceLabel, triggerLabel, fmtDateTime, fmtMinutes, groupLabel, isLogPillar, isPillar, mealTypeLabel, pillarOf, portionLabel, workoutLabel, type LogPillar } from '../shared'
 
 const Stat = ({ label, value }: { label: string; value: string }) => <div className="flex flex-col"><dt className="font-label text-label-md text-secondary-text">{label}</dt><dd className="font-metric text-metric-md tabular-nums">{value}</dd></div>
 
@@ -31,6 +31,12 @@ function Summary({ pillar, s }: { pillar: LogPillar; s: LifestyleSummaryInfo }) 
           <Stat label="Số lần thư giãn" value={String(s.stress.relaxation.sessions)} />
           <Stat label="Tổng phút thư giãn đã khai" value={s.stress.relaxation.totalMinutes === null ? 'chưa khai' : `${s.stress.relaxation.totalMinutes} phút`} />
           {Object.entries(s.stress.relaxation.byType).map(([k, n]) => <Stat key={k} label={relaxLabel(k)} value={String(n)} />)}</>}
+        {pillar === 'social' && s.social && <>
+          <Stat label="Số lần liên lạc đã ghi" value={String(s.social.contacts)} /><Stat label="Số ngày có ghi" value={`${s.social.daysWithContact}/${s.days}`} />
+          {Object.entries(s.social.byType).map(([k, n]) => <Stat key={k} label={socialTypeLabel(k)} value={String(n)} />)}
+          {Object.entries(s.social.byWith).map(([k, n]) => <Stat key={k} label={`Với: ${socialWithLabel(k)}`} value={String(n)} />)}
+          <Stat label="Tổng phút đã khai" value={s.social.totalMinutes === null ? 'chưa khai' : `${s.social.totalMinutes} phút`} />
+          <Stat label="Cảm nhận được hỗ trợ (TB, thang 1–5)" value={s.social.support.average === null ? 'chưa khai' : `${String(s.social.support.average).replace('.', ',')} (${s.social.support.reports} lần khai)`} /></>}
         {pillar === 'activity' && s.activity && <><Stat label="Tổng số bước" value={n(s.activity.totalSteps, '')} /><Stat label="Tổng phút vận động" value={n(s.activity.totalActiveMinutes, 'phút')} /><Stat label="Số lần ghi" value={String(s.activity.workouts)} /></>}
         {pillar === 'sleep' && s.sleep && <><Stat label="Số đêm có ghi" value={String(s.sleep.nights)} /><Stat label="Trung bình mỗi đêm" value={s.sleep.averageSleepMinutes === null ? '—' : fmtMinutes(s.sleep.averageSleepMinutes)} />
           <Stat label="Lần thức giấc (TB)" value={s.sleep.averageAwakenings === null ? '—' : String(s.sleep.averageAwakenings).replace('.', ',')} /></>}
@@ -51,9 +57,10 @@ function Summary({ pillar, s }: { pillar: LogPillar; s: LifestyleSummaryInfo }) 
 
 function EntryRow({ e, onDelete, busy }: { e: LifestyleEntryInfo; onDelete: () => void; busy: boolean }) {
   const meal = e.kind === 'meal'; const habit = e.kind === 'diet_habit'
-  const stressKinds = e.kind === 'stress_checkin' || e.kind === 'relaxation' || e.kind === 'substance_log'
+  const stressKinds = e.kind === 'stress_checkin' || e.kind === 'relaxation' || e.kind === 'substance_log' || e.kind === 'social_contact'
   const parts = e.kind === 'stress_checkin' ? [e.stressLevel != null ? `Căng thẳng ${e.stressLevel}/5` : '', e.mood != null ? `Tâm trạng ${e.mood}/5` : '', (e.triggers ?? []).map(triggerLabel).join(', ')].filter(Boolean)
     : e.kind === 'relaxation' ? [relaxLabel(e.relaxationType), e.relaxationMinutes != null ? `${e.relaxationMinutes} phút` : ''].filter(Boolean)
+    : e.kind === 'social_contact' ? [socialTypeLabel(e.socialType), socialWithLabel(e.socialWith) ? `Với ${socialWithLabel(e.socialWith)}` : '', e.socialMinutes != null ? `${e.socialMinutes} phút` : '', e.supportLevel != null ? `Hỗ trợ ${e.supportLevel}/5` : ''].filter(Boolean)
     : e.kind === 'substance_log' ? [substanceLabel(e.substance), e.substanceCount != null ? `${e.substanceCount} (bạn tự nhập)` : ''].filter(Boolean)
     : meal ? [mealTypeLabel(e.mealType), e.description ?? '', (e.foodGroups ?? []).map(groupLabel).join(', '), portionLabel(e.portion)].filter(Boolean)
     : habit ? HABITS.filter((h) => typeof e[h.id] === 'number').map((h) => `${h.label}: ${e[h.id]}`)
@@ -82,7 +89,7 @@ export default function PillarDetail() {
     <>
       <SubHeader title={p.label} back="/lifestyle" right={<LinkButton to={`/lifestyle/${pillar}/log`} icon="add" variant="ghost">Ghi nhận</LinkButton>} />
       <main className="px-page-margin flex flex-col gap-section">
-        {isSensitive(pillar) ? <NoticeBanner tone="missing" icon="lock" title="Riêng tư — do bạn tự ghi" body="Chỉ bạn xem được. Người thân chỉ xem nếu bạn cấp riêng quyền “Lối sống nhạy cảm”. PUSO không đánh giá, chẩn đoán hay suy luận từ dữ liệu này." />
+        {isSensitive(pillar) ? <NoticeBanner tone="missing" icon="lock" title="Riêng tư — do bạn tự ghi" body="Chỉ bạn xem được. Người thân chỉ xem nếu bạn cấp riêng quyền “Lối sống nhạy cảm”. PUSO không đánh giá, chẩn đoán hay suy luận từ dữ liệu này (kể cả không suy ra cô đơn từ việc bạn không ghi)." />
           : <NoticeBanner tone="missing" icon="edit_note" title="Do bạn tự ghi" body="Chưa có số liệu từ đồng hồ." {...(pillar === 'sleep' || pillar === 'activity' ? { to: pillar === 'sleep' ? '/health/vitals/sleep' : '/health/vitals/activity', cta: 'Xem biểu đồ' } : {})} />}
         <div role="radiogroup" aria-label="Khoảng thời gian" className="flex gap-2">
           {([7, 14, 28] as const).map((d) => <button key={d} type="button" role="radio" aria-checked={days === d} onClick={() => setDays(d)} className={cn('min-h-[48px] flex-1 rounded-full border font-label text-label-lg', days === d ? 'bg-primary-deep-teal text-white border-transparent' : 'bg-card-surface border-border-subtle')}>{d} ngày</button>)}

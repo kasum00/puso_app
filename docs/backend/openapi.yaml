@@ -2153,93 +2153,137 @@ paths:
     get:
       tags:
       - family
-      summary: Việc chăm sóc (lọc theo member)
+      summary: "Việc chăm sóc: nhờ tôi / tôi đã nhờ"
       operationId: getCareTasks
-      description: '**Authorization:** self hoặc `summary` của member.
+      description: >-
+        **Authorization:** chỉ người dùng hiện tại (`role=received` = người thân nhờ tôi; `role=sent` = tôi đã nhờ). Một việc chỉ hiện khi người nhờ **còn** quyền `care_requests` và đồng thuận `lifestyle_family_checkin` của chủ dữ liệu còn hiệu lực (thu hồi có hiệu lực ngay).
 
 
-        **Screens:** 04, 12d'
+        **Screens:** 12d
       parameters:
-      - name: memberId
+      - name: role
         in: query
         required: false
         schema:
           type: string
-          description: UUID or 'me'
+          enum:
+          - received
+          - sent
+          default: received
       - name: status
         in: query
         required: false
         schema:
           type: string
+          enum:
+          - open
+          - done
+          - declined
+          - cancelled
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CareTaskList'
-        '401':
+                $ref: "#/components/schemas/CareTaskList"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
-          description: PERMISSION_DENIED
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-    post:
-      tags:
-      - family
-      summary: Tạo việc chăm sóc
-      operationId: postCareTasks
-      description: '**Authorization:** `summary` của member.
-
-
-        **Screens:** 12d'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CareTaskCreate'
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CareTask'
-        '401':
-          description: UNAUTHENTICATED
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
-          description: PERMISSION_DENIED
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '422':
+                $ref: "#/components/schemas/Problem"
+        "422":
           description: VALIDATION_FAILED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
+    post:
+      tags:
+      - family
+      summary: Nhờ người thân một việc (yêu cầu, không ghi thay)
+      operationId: postCareTasks
+      description: >-
+        **Authorization:** quan hệ active + quyền `care_requests` **do chủ dữ liệu cấp** (không quyền đọc nào ngầm có) + đồng thuận `lifestyle_family_checkin` của chủ. Không ghi gì vào dữ liệu của chủ; loại việc là lựa chọn cố định (BD-97, BD-102). Tối đa 5 việc đang chờ / 10 việc mỗi ngày cho mỗi cặp; trùng loại đang chờ → 409. Tạo thông báo trong ứng dụng cho chủ (không SMS/push).
+
+
+        **Screens:** 12d
+      parameters:
+      - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CareTaskCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CareTask"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: PERMISSION_DENIED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: CONFLICT | LIMIT_REACHED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /care-tasks/{taskId}:
     patch:
       tags:
       - family
-      summary: Sửa / đánh dấu xong
+      summary: Chủ dữ liệu trả lời yêu cầu (đã làm / từ chối)
       operationId: patchCareTasksTaskId
-      description: '**Authorization:** `summary` của member.
+      description: >-
+        **Authorization:** chỉ **chủ dữ liệu** (người được nhờ); người nhờ và người lạ nhận 404. Trả lời bằng lựa chọn cố định, không ghi gì về sức khỏe hay cảm xúc. Việc đã trả lời/đã hủy → 409.
 
 
-        **Screens:** 04, 12d'
+        **Screens:** 12d
       parameters:
       - name: taskId
         in: path
@@ -2252,41 +2296,49 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CareTaskPatch'
+              $ref: "#/components/schemas/CareTaskPatch"
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CareTask'
-        '401':
+                $ref: "#/components/schemas/CareTask"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
-          description: PERMISSION_DENIED
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: CONFLICT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
     delete:
       tags:
       - family
-      summary: Xóa việc
+      summary: Người nhờ rút lại yêu cầu đang chờ
       operationId: deleteCareTasksTaskId
-      description: '**Authorization:** người tạo.
+      description: >-
+        **Authorization:** chỉ **người nhờ**, khi việc còn `open` (chuyển thành `cancelled`, không xóa vật lý). Chủ dữ liệu và người lạ nhận 404.
 
 
-        **Screens:** 12d'
+        **Screens:** 12d
       parameters:
       - name: taskId
         in: path
@@ -2295,69 +2347,93 @@ paths:
           type: string
           format: uuid
       responses:
-        '204':
+        "204":
           description: No Content
-        '401':
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
+                $ref: "#/components/schemas/Problem"
+        "404":
           description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: CONFLICT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/nudges:
     post:
       tags:
       - family
-      summary: Nhắc người thân đo/uống thuốc
+      summary: Nhắc người thân (trong ứng dụng)
       operationId: postMembersMemberIdNudges
-      description: '**Authorization:** quan hệ active + `summary`.
+      description: >-
+        **Authorization:** quan hệ active + quyền `care_requests` do chủ cấp + đồng thuận `lifestyle_family_checkin`. Tối đa 3 lần/ngày/cặp (429). Chỉ thông báo trong ứng dụng, **không** SMS/push; người nhận tắt hộp thư vẫn nhận 202 (người gửi không biết). Thông báo chỉ chứa mã loại, không giá trị sức khỏe.
 
 
-        **Screens:** 11'
+        **Screens:** 11
       parameters:
       - name: memberId
         in: path
         required: true
         schema:
           type: string
-          description: UUID of the data subject, or 'me'
-          pattern: ^(me|[0-9a-fA-F-]{36})$
+          description: UUID
+      - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NudgeCreate'
+              $ref: "#/components/schemas/NudgeCreate"
       responses:
-        '202':
+        "202":
           description: Accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Nudge'
-        '401':
+                $ref: "#/components/schemas/Nudge"
+        "401":
           description: UNAUTHENTICATED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
+                $ref: "#/components/schemas/Problem"
+        "403":
           description: PERMISSION_DENIED
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
-        '429':
-          description: RATE_LIMITED
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: NOT_FOUND
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Problem'
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: VALIDATION_FAILED | IDEMPOTENCY_KEY_REUSED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: RATE_LIMITED
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-implemented: true
   /members/{memberId}/access:
     get:
       tags:
@@ -7243,6 +7319,7 @@ paths:
           - sleep
           - stress
           - substances
+          - social
       - name: days
         in: query
         required: false
@@ -7627,6 +7704,7 @@ components:
       - contact
       - lifestyle
       - lifestyle_sensitive
+      - care_requests
     Preset:
       type: string
       enum:
@@ -7660,6 +7738,7 @@ components:
       - emergency_location
       - notifications
       - lifestyle_self_report
+      - lifestyle_family_checkin
     PageInfo:
       type: object
       additionalProperties: false
@@ -9234,30 +9313,57 @@ components:
         memberId:
           type: string
           format: uuid
-        title:
+          description: Chủ dữ liệu (người được nhờ)
+        memberName:
+          anyOf:
+          - type: string
+          - type: "null"
+        requesterId:
           type: string
+          format: uuid
+        requesterName:
+          anyOf:
+          - type: string
+          - type: "null"
+        kind:
+          type: string
+          enum:
+          - measure_bp
+          - measure_glucose
+          - take_meds
+          - call_back
+          - check_in
         dueAt:
           anyOf:
           - type: string
             format: date-time
-          - type: 'null'
-        done:
-          type: boolean
-        doneAt:
+          - type: "null"
+        status:
+          type: string
+          enum:
+          - open
+          - done
+          - declined
+          - cancelled
+        respondedAt:
           anyOf:
           - type: string
             format: date-time
-          - type: 'null'
-        assigneeUserId:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
+          - type: "null"
+        createdAt:
+          type: string
+          format: date-time
       required:
       - id
       - memberId
-      - title
-      - done
+      - memberName
+      - requesterId
+      - requesterName
+      - kind
+      - dueAt
+      - status
+      - respondedAt
+      - createdAt
     CareTaskList:
       type: object
       additionalProperties: false
@@ -9270,36 +9376,40 @@ components:
       - items
     CareTaskCreate:
       type: object
-      additionalProperties: false
       properties:
         memberId:
           type: string
-        title:
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        kind:
           type: string
-          maxLength: 120
+          enum:
+          - measure_bp
+          - measure_glucose
+          - take_meds
+          - call_back
+          - check_in
         dueAt:
           type: string
           format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
       required:
       - memberId
-      - title
+      - kind
+      additionalProperties: false
     CareTaskPatch:
       type: object
-      additionalProperties: false
       properties:
-        title:
+        status:
           type: string
-          maxLength: 120
-        dueAt:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-        done:
-          type: boolean
+          enum:
+          - done
+          - declined
+      required:
+      - status
+      additionalProperties: false
     NudgeCreate:
       type: object
-      additionalProperties: false
       properties:
         kind:
           type: string
@@ -9307,10 +9417,11 @@ components:
           - measure_bp
           - measure_glucose
           - take_meds
-          - sync_device
+          - check_in
           - general
       required:
       - kind
+      additionalProperties: false
     Nudge:
       type: object
       additionalProperties: false
@@ -9365,6 +9476,8 @@ components:
               type: boolean
             lifestyle_sensitive:
               type: boolean
+            care_requests:
+              type: boolean
           required:
           - summary
           - vitals
@@ -9378,6 +9491,8 @@ components:
           - contact
           - lifestyle
           - lifestyle_sensitive
+          - care_requests
+          - care_requests
         level:
           anyOf:
           - type: string
@@ -9459,7 +9574,7 @@ components:
       properties:
         scopes:
           minItems: 1
-          maxItems: 12
+          maxItems: 13
           type: array
           items:
             type: string
@@ -9476,6 +9591,7 @@ components:
             - contact
             - lifestyle
             - lifestyle_sensitive
+            - care_requests
         level:
           type: string
           enum:
@@ -9515,7 +9631,7 @@ components:
       properties:
         scopes:
           minItems: 1
-          maxItems: 12
+          maxItems: 13
           type: array
           items:
             type: string
@@ -9532,6 +9648,7 @@ components:
             - contact
             - lifestyle
             - lifestyle_sensitive
+            - care_requests
         message:
           type: string
           maxLength: 200
@@ -9593,7 +9710,7 @@ components:
       properties:
         scopes:
           minItems: 1
-          maxItems: 12
+          maxItems: 13
           type: array
           items:
             type: string
@@ -9610,6 +9727,7 @@ components:
             - contact
             - lifestyle
             - lifestyle_sensitive
+            - care_requests
         expiresAt:
           anyOf:
           - type: string
@@ -9683,7 +9801,7 @@ components:
           - decline
         scopes:
           minItems: 1
-          maxItems: 12
+          maxItems: 13
           type: array
           items:
             type: string
@@ -9700,6 +9818,7 @@ components:
             - contact
             - lifestyle
             - lifestyle_sensitive
+            - care_requests
         expiresAt:
           anyOf:
           - type: string
@@ -12112,6 +12231,10 @@ components:
       - awakenings
       - note
       - createdAt
+      - socialType
+      - socialWith
+      - socialMinutes
+      - supportLevel
       properties:
         id:
           type: string
@@ -12138,6 +12261,7 @@ components:
           - stress_checkin
           - relaxation
           - substance_log
+          - social_contact
         localDate:
           type: string
           format: date
@@ -12277,6 +12401,41 @@ components:
           - integer
           - "null"
           description: Số lần/đơn vị người dùng tự nhập, không quy đổi; null = chưa khai; 0 = khai "không"
+        socialType:
+          type:
+          - string
+          - "null"
+          enum:
+          - call
+          - video_call
+          - message
+          - visit
+          - group_activity
+          - volunteering
+          - other
+          - null
+        socialWith:
+          type:
+          - string
+          - "null"
+          enum:
+          - family
+          - friend
+          - neighbor
+          - community
+          - colleague
+          - other
+          - null
+        socialMinutes:
+          type:
+          - integer
+          - "null"
+          description: Số phút người dùng tự nhập; null = chưa khai
+        supportLevel:
+          type:
+          - integer
+          - "null"
+          description: Nhãn 1–5 do người dùng chọn (từ ngữ nháp, BD-99); null = chưa khai
     LifestyleEntryPage:
       type: object
       additionalProperties: false
@@ -12367,6 +12526,7 @@ components:
       - nutrition
       - stress
       - substances
+      - social
       properties:
         memberId:
           type: string
@@ -12379,6 +12539,7 @@ components:
           - sleep
           - stress
           - substances
+          - social
         from:
           type: string
           format: date
@@ -12577,6 +12738,52 @@ components:
                   vaping: *a16
                   alcohol: *a16
                   passive_smoke: *a16
+        social:
+          oneOf:
+          - type: "null"
+          - type: object
+            additionalProperties: false
+            required:
+            - contacts
+            - daysWithContact
+            - byType
+            - byWith
+            - minutesReported
+            - totalMinutes
+            - support
+            properties:
+              contacts:
+                type: integer
+              daysWithContact:
+                type: integer
+              byType:
+                type: object
+                additionalProperties:
+                  type: integer
+              byWith:
+                type: object
+                additionalProperties:
+                  type: integer
+              minutesReported:
+                type: integer
+              totalMinutes:
+                type:
+                - integer
+                - "null"
+              support:
+                type: object
+                additionalProperties: false
+                required:
+                - reports
+                - average
+                properties:
+                  reports:
+                    type: integer
+                  average:
+                    type:
+                    - number
+                    - "null"
+            description: Đếm, tổng và trung bình của những gì người dùng tự ghi. Không điểm cô đơn, không so sánh, không suy từ việc vắng mặt.
     LifestyleEntryCreate:
       anyOf:
       - type: object
@@ -12834,6 +13041,55 @@ components:
         - substance
         - substanceCount
         additionalProperties: false
+      - type: object
+        properties:
+          pillar:
+            type: string
+            const: social
+          kind:
+            type: string
+            const: social_contact
+          occurredAt:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          socialType:
+            type: string
+            enum:
+            - call
+            - video_call
+            - message
+            - visit
+            - group_activity
+            - volunteering
+            - other
+          socialWith:
+            type: string
+            enum:
+            - family
+            - friend
+            - neighbor
+            - community
+            - colleague
+            - other
+          socialMinutes:
+            type: integer
+            minimum: 1
+            maximum: 600
+          supportLevel:
+            type: integer
+            minimum: 1
+            maximum: 5
+          note:
+            type: string
+            minLength: 1
+            maxLength: 200
+        required:
+        - pillar
+        - kind
+        - occurredAt
+        - socialType
+        additionalProperties: false
     LifestyleEntryPatch:
       type: object
       properties:
@@ -12978,4 +13234,37 @@ components:
           type: integer
           minimum: 0
           maximum: 99
+        socialType:
+          type: string
+          enum:
+          - call
+          - video_call
+          - message
+          - visit
+          - group_activity
+          - volunteering
+          - other
+        socialWith:
+          anyOf:
+          - type: string
+            enum:
+            - family
+            - friend
+            - neighbor
+            - community
+            - colleague
+            - other
+          - type: "null"
+        socialMinutes:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 600
+          - type: "null"
+        supportLevel:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 5
+          - type: "null"
       additionalProperties: false

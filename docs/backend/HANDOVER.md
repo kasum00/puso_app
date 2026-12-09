@@ -7,7 +7,7 @@
 |---|---|---|
 | Frontend | React 19/Vite, 75 màn hình; chế độ `mock` (thiết kế) và `http` (backend thật) | `PHASE_29_REPORT.md`, `PHASE_29_1_REPORT.md`, `FRONTEND_API_MAPPING.md` |
 | Backend | NestJS 11 (API + worker), Prisma, PostgreSQL 16, Redis/BullMQ, MinIO(S3), ClamAV, risk-engine khung | `SYSTEM_ARCHITECTURE.md`, `BACKEND_MODULE_DESIGN.md` |
-| API | **133/147 operation đã triển khai** (Phase 32 thêm 6: lối sống tự khai) (`x-implemented: true`), hợp đồng `openapi.yaml` được kiểm tự động mỗi test tích hợp | `openapi.yaml`, `contract.spec.ts` |
+| API | **138/147 operation đã triển khai** (Phase 32 thêm 6: lối sống tự khai; Phase 35 thêm 5: `/care-tasks` ×4 và `POST /members/{id}/nudges`) (`x-implemented: true`), hợp đồng `openapi.yaml` được kiểm tự động mỗi test tích hợp | `openapi.yaml`, `contract.spec.ts` |
 | Bảo mật | Argon2id, OTP, JWT EdDSA, refresh rotation + cửa sổ phục hồi 3 s (BD-85), AccessPolicy/đồng thuận, nhật ký kiểm toán, rate limit, quét tệp fail-closed | `SECURITY_ARCHITECTURE.md`, `THREAT_MODEL.md` |
 | Vận hành (Phase 31) | cảnh báo `/internal/ops-status`, sao lưu/khôi phục kiểm chứng, xác thực env, khóa xóa dữ liệu, runbook | `PHASE_31_REPORT.md`, `runbooks/` |
 
@@ -21,7 +21,7 @@
 | L | 3 | cục bộ/không cần backend |
 Chế độ `http` không bao giờ phục vụ dữ liệu mock; chỉ một phần màn R có hành trình E2E riêng, phần còn lại kiểm bằng kiểu/đơn vị.
 
-## 3. API đã triển khai theo nhóm (133 operation; nhóm `lifestyle` — 6 operation — xem `PHASE_32_REPORT.md`…`PHASE_34_REPORT.md`)
+## 3. API đã triển khai theo nhóm (138 operation; nhóm `lifestyle` — 6 operation — xem `PHASE_32_REPORT.md`…`PHASE_34_REPORT.md`; nhóm `family` thêm yêu cầu chăm sóc/lời nhắc — `PHASE_35_REPORT.md`)
 Xác thực/phiên/OTP · hồ sơ, hồ sơ sức khỏe, tiền sử, đồng thuận, nhật ký truy cập, yêu cầu xóa tài khoản · gia đình: lời mời, quan hệ, grant, yêu cầu quyền · số đo sức khỏe (đọc, chuỗi, baseline, nhập tay, lô ingest chế độ fixture) · cảnh báo, thông báo, SOS/khẩn cấp · thuốc/liều/tuân thủ · hồ sơ y tế + tệp (vé tải lên, quét, tải xuống) · cơ sở/bác sĩ/lịch/đặt lịch (`pending`), báo cáo + liên kết chia sẻ, mục tiêu/chương trình · trợ lý AI và insights (`AI_UNAVAILABLE` khi không có nhà cung cấp) · đánh giá nguy cơ (`not_available`). 14 operation còn lại là thiết kế chưa triển khai (care-task/nudge, `resources/owner`, thiết bị, thanh toán…).
 
 ## 4. Kiểm thử

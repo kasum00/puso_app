@@ -1,6 +1,6 @@
 /** `family` adapters beyond the member list (FRONTEND_API_MAPPING §3.3): invitations, viewer-side permissions, owner-side grants, access requests. */
 import type { Services } from '../interfaces'
-import type { AccessScope, FamilyPermission, GrantRow, IncomingAccessRequest, InvitationRow, MemberId } from '@/types/domain'
+import type { AccessScope, CareKind, CareRequestRow, FamilyPermission, GrantRow, IncomingAccessRequest, InvitationRow, MemberId } from '@/types/domain'
 import { SCOPES } from '@/services/access/policy'
 import { ApiError, api, memberIds } from './client'
 import { toE164 } from './index'
@@ -13,7 +13,18 @@ interface InvDto { id: string; relationLabel?: string; status: InvitationRow['st
 interface GrantDto { id: string; granteeType: string; granteeUserId?: string | null; granteeName?: string; scopes: AccessScope[]; level: 'read' | 'read_write'; expiresAt?: string | null }
 interface ReqDto { id: string; requesterName: string; subjectId: string; scopes: AccessScope[]; message?: string | null; status: string; createdAt?: string }
 
+interface CareDto { id: string; memberId: string; memberName: string | null; requesterId: string; requesterName: string | null; kind: CareKind; status: CareRequestRow['status']; dueAt: string | null; createdAt: string }
+const dueDay = (iso: string | null) => (iso ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(new Date(iso)) : '')
+
 export const familyMore: Partial<Services['family']> = {
+  async sendNudge(m, kind = 'general') { await api.postKeyed(`/members/${mid(m)}/nudges`, { kind }) },
+  async listCareRequests(role) {
+    const r = await api.get<Page<CareDto>>('/care-tasks', { role })
+    return r.items.map((t) => ({ id: t.id, memberId: memberIds.toUi(t.memberId), memberName: t.memberName ?? '', requesterId: t.requesterId, requesterName: t.requesterName ?? '', kind: t.kind, status: t.status, dueLabel: dueDay(t.dueAt), createdLabel: day(t.createdAt) }))
+  },
+  async sendCareRequest({ memberId, kind, dueAt }) { await api.postKeyed('/care-tasks', { memberId: mid(memberId), kind, ...(dueAt ? { dueAt } : {}) }) },
+  async answerCareRequest(id, status) { await api.patch(`/care-tasks/${id}`, { status }) },
+  async cancelCareRequest(id) { await api.del(`/care-tasks/${id}`) },
   async invite({ relation, contact }) {
     const phone = toE164(contact.replace(/\s/g, ''))
     // "Người chăm sóc" means THEY look after ME; every other relation is me caring for them (the invitee still decides what to share).

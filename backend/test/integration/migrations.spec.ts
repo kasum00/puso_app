@@ -78,7 +78,7 @@ it('applies every migration to an empty database; status clean; no drift against
   // Partial indexes exist only in SQL (Prisma cannot express them and `migrate diff` does not report them): this list is their guard.
   const partial = await db.$queryRaw<{ n: string }[]>`SELECT indexname AS n FROM pg_indexes WHERE schemaname = 'public' AND indexdef LIKE '% WHERE %' AND tablename NOT LIKE '%\_p%' AND tablename NOT LIKE '%\_default' ORDER BY 1`
   expect(partial.map((r) => r.n)).toEqual([
-    'access_grants_active_provider_idx', 'access_grants_active_user_idx', 'access_grants_by_grantee_idx', 'access_requests_pending_idx', 'auth_sessions_revoked_idx',
+    'access_grants_active_provider_idx', 'access_grants_active_user_idx', 'access_grants_by_grantee_idx', 'access_requests_pending_idx', 'auth_sessions_revoked_idx', 'care_tasks_open_uq',
     'deletion_requests_one_pending_idx', 'doctors_provider_idx', 'dose_events_open_idx', 'emergency_contacts_linked_idx', 'emergency_events_open_idx', 'family_invitations_pending_idx', 'file_objects_scan_idx', 'health_alerts_open_dedup_idx',
     'health_measurements_group_idx', 'health_measurements_latest_idx', 'health_measurements_list_idx', 'health_records_subject_idx', 'medical_history_items_user_idx',
     'notification_deliveries_status_idx', 'notifications_dedup_idx', 'notifications_unread_idx', 'outbox_events_unpublished_idx', 'program_enrollments_active_uq', 'refresh_tokens_replaced_by_idx',
@@ -171,7 +171,7 @@ it('upgrades a Phase 19.1 database (migration 20261204000100 applied) to Phase 2
     sessions: await db.$queryRaw`SELECT id, revoke_reason FROM auth_sessions ORDER BY id`,
     audit: await db.$queryRaw`SELECT action, subject_user_id FROM audit_logs ORDER BY action`,
   }).toEqual(before)
-  expect(await db.$queryRaw`SELECT code, version, published_at FROM consent_purposes WHERE code <> 'lifestyle_self_report' ORDER BY code`).toEqual(purposesBefore) // Phase 32 adds one purpose; the Phase 20 upgrade itself must not touch the others
+  expect(await db.$queryRaw`SELECT code, version, published_at FROM consent_purposes WHERE code NOT IN ('lifestyle_self_report', 'lifestyle_family_checkin') ORDER BY code`).toEqual(purposesBefore) // Phases 32 and 35 add one purpose each; the Phase 20 upgrade itself must not touch the others
   // Existing profile is "not onboarded" (NULL), not silently completed.
   expect((await db.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM user_profiles WHERE onboarding_completed_at IS NOT NULL`)[0]?.n).toBe(0)
   for (const t of ['health_profiles', 'medical_history_items', 'consent_records', 'deletion_requests']) {

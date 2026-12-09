@@ -25,13 +25,14 @@ export const SCOPES: { id: AccessScope; label: string; description: string }[] =
   { id: 'device', label: 'Trạng thái thiết bị', description: 'Kết nối, pin và lần đồng bộ gần nhất của đồng hồ' },
   { id: 'contact', label: 'Thông tin liên hệ', description: 'Số điện thoại để gọi trực tiếp' },
   { id: 'lifestyle', label: 'Lối sống tự khai', description: 'Dinh dưỡng, vận động và giấc ngủ do chính người đó ghi nhận (không nằm trong mức "Toàn bộ")' },
-  { id: 'lifestyle_sensitive', label: 'Lối sống nhạy cảm', description: 'Căng thẳng và chất có hại do chính người đó ghi nhận — riêng tư, cấp riêng, không đi kèm mục "Lối sống tự khai" (không nằm trong mức "Toàn bộ")' },
+  { id: 'lifestyle_sensitive', label: 'Lối sống nhạy cảm', description: 'Căng thẳng, chất có hại và kết nối xã hội do chính người đó ghi nhận — riêng tư, cấp riêng, không đi kèm mục "Lối sống tự khai" (không nằm trong mức "Toàn bộ")' },
+  { id: 'care_requests', label: 'Gửi yêu cầu & nhắc', description: 'Cho phép người này gửi yêu cầu (đo huyết áp, uống thuốc, gọi lại…) và lời nhắc trong ứng dụng. Không xem được dữ liệu nào và không ghi thay — bạn tự trả lời từng yêu cầu (không nằm trong mức "Toàn bộ")' },
 ]
 export const scopeLabel = (s: AccessScope) => SCOPES.find((x) => x.id === s)?.label ?? s
 
 /** Mức quyền theo tài liệu nghiệp vụ (mục X.4). Mỗi mức là một tập phạm vi. */
 export const PRESETS: { id: 'full' | 'summary' | 'alerts' | 'emergency' | 'appointments'; label: string; description: string; scopes: AccessScope[] }[] = [
-  { id: 'full', label: 'Toàn bộ', description: 'Mọi dữ liệu trong danh sách bên dưới, trừ các mục lối sống (cấp riêng)', scopes: SCOPES.map((s) => s.id).filter((s) => s !== 'lifestyle' && s !== 'lifestyle_sensitive') },
+  { id: 'full', label: 'Toàn bộ', description: 'Mọi dữ liệu trong danh sách bên dưới, trừ các mục lối sống và quyền gửi yêu cầu (cấp riêng)', scopes: SCOPES.map((s) => s.id).filter((s) => s !== 'lifestyle' && s !== 'lifestyle_sensitive' && s !== 'care_requests') },
   { id: 'summary', label: 'Chỉ tóm tắt sức khỏe', description: 'Trạng thái chung, cảnh báo và liên hệ — không có số đo chi tiết', scopes: ['summary', 'alerts', 'sos', 'contact', 'device'] },
   { id: 'alerts', label: 'Chỉ cảnh báo', description: 'Chỉ nhận cảnh báo bất thường và SOS', scopes: ['alerts', 'sos', 'contact'] },
   { id: 'emergency', label: 'Chỉ khi khẩn cấp', description: 'Chỉ thẻ y tế và vị trí khi kích hoạt SOS', scopes: ['sos', 'contact'] },

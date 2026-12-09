@@ -3,3 +3,4 @@ export { AccessPolicy, type Decision, type PolicyRequest, type EffectiveAccess }
 export { ACCESS_REQUEST_BODIES, MemberParamSchema } from './schemas'
 export { SCOPES, PRESETS, RESOURCES, type Scope, type ResourceType } from './scopes'
 export { DataRequestsService, type OperatorDataRequestInput, type ProviderConnectionView } from './data-requests.service'
+export { authorizeRequest, mayRequest, CARE_CONSENT, CARE_INBOUND_TEMPLATES } from './care-eligibility'

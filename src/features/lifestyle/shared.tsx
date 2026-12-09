@@ -7,13 +7,13 @@ export const PILLARS: { id: LifestylePillar; icon: string; label: string; blurb:
   { id: 'sleep', icon: 'bedtime', label: 'Giấc ngủ', blurb: 'Giờ ngủ, giờ dậy, số lần thức giấc' },
   { id: 'stress', icon: 'self_improvement', label: 'Quản lý căng thẳng', blurb: 'Tự đánh giá căng thẳng, tâm trạng và thư giãn — riêng tư' },
   { id: 'substances', icon: 'smoke_free', label: 'Tránh chất có hại', blurb: 'Thuốc lá, vape, rượu bia, khói thuốc — riêng tư' },
-  { id: 'social', icon: 'diversity_3', label: 'Kết nối xã hội', blurb: 'Liên lạc và hoạt động cùng người thân' },
+  { id: 'social', icon: 'diversity_3', label: 'Kết nối xã hội', blurb: 'Liên lạc và hoạt động bạn chọn ghi — riêng tư' },
 ]
 export const isPillar = (v: string | undefined): v is LifestylePillar => PILLARS.some((p) => p.id === v)
-export type LogPillar = 'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances'
-export const isLogPillar = (v: string | undefined): v is LogPillar => v === 'nutrition' || v === 'activity' || v === 'sleep' || v === 'stress' || v === 'substances'
-/** Căng thẳng và chất có hại cần scope riêng `lifestyle_sensitive` để người thân đọc (Phase 34). */
-export const isSensitive = (v: string | undefined): boolean => v === 'stress' || v === 'substances'
+export type LogPillar = 'nutrition' | 'activity' | 'sleep' | 'stress' | 'substances' | 'social'
+export const isLogPillar = (v: string | undefined): v is LogPillar => v === 'nutrition' || v === 'activity' || v === 'sleep' || v === 'stress' || v === 'substances' || v === 'social'
+/** Căng thẳng, chất có hại và kết nối xã hội cần scope riêng `lifestyle_sensitive` để người thân đọc (Phase 34–35). */
+export const isSensitive = (v: string | undefined): boolean => v === 'stress' || v === 'substances' || v === 'social'
 export const pillarOf = (id: LifestylePillar) => PILLARS.find((p) => p.id === id) as (typeof PILLARS)[number]
 
 export const WORKOUTS: { id: string; label: string }[] = [
@@ -44,6 +44,11 @@ export const RELAXATIONS: { id: string; label: string }[] = [{ id: 'breathing', 
 export const SUBSTANCES: { id: 'tobacco' | 'vaping' | 'alcohol' | 'passive_smoke'; label: string }[] = [{ id: 'tobacco', label: 'Thuốc lá' }, { id: 'vaping', label: 'Vape / thuốc lá điện tử' }, { id: 'alcohol', label: 'Rượu bia' }, { id: 'passive_smoke', label: 'Hít khói thuốc người khác' }]
 export const triggerLabel = (id: string) => TRIGGERS.find((x) => x.id === id)?.label ?? ''
 export const relaxLabel = (id: string | null | undefined) => RELAXATIONS.find((x) => x.id === id)?.label ?? ''
+/** Nhãn người dùng gán cho lần liên lạc họ chọn ghi — không suy từ tin nhắn/danh bạ/vị trí (BD-97). Chờ clinical owner duyệt từ ngữ (BD-99). */
+export const SOCIAL_TYPES: { id: string; label: string }[] = [{ id: 'call', label: 'Gọi điện' }, { id: 'video_call', label: 'Gọi video' }, { id: 'message', label: 'Nhắn tin' }, { id: 'visit', label: 'Gặp mặt' }, { id: 'group_activity', label: 'Sinh hoạt nhóm' }, { id: 'volunteering', label: 'Tình nguyện' }, { id: 'other', label: 'Khác' }]
+export const SOCIAL_WITH: { id: string; label: string }[] = [{ id: 'family', label: 'Gia đình' }, { id: 'friend', label: 'Bạn bè' }, { id: 'neighbor', label: 'Hàng xóm' }, { id: 'community', label: 'Cộng đồng' }, { id: 'colleague', label: 'Đồng nghiệp' }, { id: 'other', label: 'Khác' }]
+export const socialTypeLabel = (id: string | null | undefined) => SOCIAL_TYPES.find((x) => x.id === id)?.label ?? ''
+export const socialWithLabel = (id: string | null | undefined) => SOCIAL_WITH.find((x) => x.id === id)?.label ?? ''
 export const substanceLabel = (id: string | null | undefined) => SUBSTANCES.find((x) => x.id === id)?.label ?? ''
 
 export const fmtDate = (iso: string) => new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(iso))

@@ -10,9 +10,9 @@ export const WORKOUT_TYPES = ['walking', 'running', 'cycling', 'swimming', 'stre
 /** The six pillars exist as identifiers; only `activity` and `sleep` accept entries in Phase 32. */
 export const PILLARS = ['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social'] as const
 export type Pillar = (typeof PILLARS)[number]
-export const WRITABLE_PILLARS = ['nutrition', 'activity', 'sleep', 'stress', 'substances'] as const
+export const WRITABLE_PILLARS = ['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social'] as const
 /** Phase 34: these pillars need the separate `lifestyle_sensitive` scope; `lifestyle` never opens them (BD-95). */
-export const SENSITIVE_PILLARS = ['stress', 'substances'] as const
+export const SENSITIVE_PILLARS = ['stress', 'substances', 'social'] as const
 export const isSensitivePillar = (p: string): boolean => (SENSITIVE_PILLARS as readonly string[]).includes(p)
 
 /** Phase 34 LABELS the person applies — not a classification, not a judgement. Wording is DRAFT until the clinical owner approves it (BD-99). */
@@ -20,6 +20,9 @@ export const STRESS_TRIGGERS = ['work', 'study', 'family', 'money', 'health', 'r
 export const RELAXATION_TYPES = ['breathing', 'meditation', 'stretching', 'music', 'nature', 'hobby', 'other'] as const
 /** No unit conversion (BD-98): `count` is the number of times / items the person typed. */
 export const SUBSTANCES = ['tobacco', 'vaping', 'alcohol', 'passive_smoke'] as const
+/** Phase 35: labels the person applies to a contact they chose to log. Never inferred from messages, contacts or location; wording is DRAFT (BD-99). */
+export const SOCIAL_TYPES = ['call', 'video_call', 'message', 'visit', 'group_activity', 'volunteering', 'other'] as const
+export const SOCIAL_WITH = ['family', 'friend', 'neighbor', 'community', 'colleague', 'other'] as const
 const Scale = z.number().int().min(1).max(5)
 
 /** Phase 33. Fixed lists are LABELS the person applies to what they ate — not nutrient data and not a judgement (BD-98/BD-99). */
@@ -80,7 +83,12 @@ const Substance = z
   .object({ pillar: z.literal('substances'), kind: z.literal('substance_log'), date, substance: z.enum(SUBSTANCES), substanceCount: z.number().int().min(0).max(99), note: Note.optional() })
   .strict()
 
-export const LifestyleEntryCreateSchema = z.union([Activity, Sleep, Meal, Habit, Stress, Relaxation, Substance])
+/** One entry = one contact/activity the person chose to log. There is no "no contact" entry and no inference from absence. `supportLevel` is a 1–5 label the person picks. */
+const Social = z
+  .object({ pillar: z.literal('social'), kind: z.literal('social_contact'), occurredAt: Instant, socialType: z.enum(SOCIAL_TYPES), socialWith: z.enum(SOCIAL_WITH).optional(), socialMinutes: z.number().int().min(1).max(600).optional(), supportLevel: Scale.optional(), note: Note.optional() })
+  .strict()
+
+export const LifestyleEntryCreateSchema = z.union([Activity, Sleep, Meal, Habit, Stress, Relaxation, Substance, Social])
 
 /**
  * Activity/sleep: only descriptive fields (a wrong quantity is corrected by deleting and logging again — the numbers live in health_measurements, one source of truth).
@@ -93,6 +101,7 @@ export const LifestyleEntryPatchSchema = z
     vegetableTimes: Times.nullable().optional(), fruitTimes: Times.nullable().optional(), sugaryDrinkTimes: Times.nullable().optional(), saltyFoodTimes: Times.nullable().optional(),
     stressLevel: Scale.nullable().optional(), mood: Scale.nullable().optional(), triggers: z.array(z.enum(STRESS_TRIGGERS)).max(STRESS_TRIGGERS.length).refine((a) => new Set(a).size === a.length, { message: 'Tác nhân bị lặp' }).optional(),
     relaxationType: z.enum(RELAXATION_TYPES).optional(), relaxationMinutes: z.number().int().min(1).max(240).nullable().optional(), substance: z.enum(SUBSTANCES).optional(), substanceCount: z.number().int().min(0).max(99).optional(),
+    socialType: z.enum(SOCIAL_TYPES).optional(), socialWith: z.enum(SOCIAL_WITH).nullable().optional(), socialMinutes: z.number().int().min(1).max(600).nullable().optional(), supportLevel: Scale.nullable().optional(),
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: 'Không có gì để cập nhật' })

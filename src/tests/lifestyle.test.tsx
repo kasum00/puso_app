@@ -20,9 +20,9 @@ const wrap = (ui: ReactNode, path: string, pattern = '*') => render(
 beforeEach(() => { latencyMs.value = 0; useMockDb.getState().reset(); useUi.setState({ activeMemberId: 'self', demoState: 'default' } as never) })
 
 describe('Lối sống (Phase 32) — tự khai, không điểm', () => {
-  it('scope `lifestyle` và `lifestyle_sensitive` tồn tại nhưng KHÔNG nằm trong mức nào, kể cả "Toàn bộ"', () => {
-    expect(SCOPES.some((s) => s.id === 'lifestyle')).toBe(true); expect(SCOPES.some((s) => s.id === 'lifestyle_sensitive')).toBe(true)
-    for (const p of PRESETS) { expect(p.scopes).not.toContain('lifestyle'); expect(p.scopes).not.toContain('lifestyle_sensitive') }
+  it('scope `lifestyle`, `lifestyle_sensitive` và `care_requests` tồn tại nhưng KHÔNG nằm trong mức nào, kể cả "Toàn bộ"', () => {
+    for (const id of ['lifestyle', 'lifestyle_sensitive', 'care_requests']) expect(SCOPES.some((s) => s.id === id)).toBe(true)
+    for (const p of PRESETS) { expect(p.scopes).not.toContain('lifestyle'); expect(p.scopes).not.toContain('lifestyle_sensitive'); expect(p.scopes).not.toContain('care_requests') }
   })
 
   it('màn bổ sung không làm đổi registry 75 màn', () => {
@@ -31,18 +31,18 @@ describe('Lối sống (Phase 32) — tự khai, không điểm', () => {
     expect(EXTRA_SCREENS.every((s) => !SCREENS.some((x) => x.path === s.path))).toBe(true)
   })
 
-  it('dashboard: 6 trụ cột, 1 trụ cột chưa phát hành nói "Chưa khả dụng", không điểm/nhận định', async () => {
+  it('dashboard: 6 trụ cột đều đã phát hành, không điểm/nhận định', async () => {
     wrap(<LifestyleDashboard />, '/lifestyle')
     for (const n of ['Dinh dưỡng', 'Vận động', 'Giấc ngủ', 'Quản lý căng thẳng', 'Tránh chất có hại', 'Kết nối xã hội']) expect(await screen.findByText(n)).toBeInTheDocument()
-    expect(screen.getAllByText(/Chưa khả dụng/)).toHaveLength(1)
-    expect(screen.getAllByText(/Chưa có ghi nhận trong 7 ngày/)).toHaveLength(5) // 5 trụ cột đã phát hành, chưa ghi: không có số 0 bịa
+    expect(screen.queryByText(/Chưa khả dụng/)).toBeNull()
+    expect(screen.getAllByText(/Chưa có ghi nhận trong 7 ngày/)).toHaveLength(6) // 6 trụ cột đã phát hành, chưa ghi: không có số 0 bịa
     for (const id of ['nutrition', 'activity', 'sleep', 'stress', 'substances', 'social']) expect(screen.getByTestId(`pillar-${id}`).textContent).not.toMatch(/điểm|nguy cơ|\bTốt\b|\bỔn định\b|\d+\/100/i)
     expect(screen.getByText(/Dữ liệu do bạn tự ghi/)).toBeInTheDocument()
   })
 
-  it('trụ cột chưa phát hành: chi tiết và form ghi nhận đều nói chưa khả dụng, không form', async () => {
-    wrap(<PillarDetail />, '/lifestyle/social', '/lifestyle/:pillar')
-    expect(await screen.findByText('Chưa khả dụng')).toBeInTheDocument()
+  it('đường dẫn trụ cột không tồn tại: nói không có, không form', async () => {
+    wrap(<PillarDetail />, '/lifestyle/loneliness', '/lifestyle/:pillar')
+    expect(await screen.findByText('Không có trụ cột này')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Ghi nhận/ })).toBeNull()
   })
 
@@ -166,5 +166,32 @@ describe('Lối sống (Phase 32) — tự khai, không điểm', () => {
     expect(within(lvl).getByRole('radio', { name: '3', checked: true })).toBeInTheDocument()
     await u.click(within(lvl).getByRole('radio', { name: '5' })); await u.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
     await waitFor(async () => expect((await services.lifestyle.listEntries('self', 'stress'))[0]?.stressLevel).toBe(5))
+  })
+
+  it('kết nối xã hội: cần hình thức; số phút/hỗ trợ để trống ≠ 0; tóm tắt chỉ đếm, không điểm cô đơn', async () => {
+    const u = userEvent.setup()
+    const form = wrap(<LifestyleLog />, '/lifestyle/social/log', '/lifestyle/:pillar/log')
+    await u.click(await screen.findByRole('button', { name: 'Lưu ghi nhận' }))
+    expect(await screen.findByText('Chọn hình thức.')).toBeInTheDocument()
+    expect(screen.getByTestId('sensitive-note')).toBeInTheDocument()
+    await u.click(screen.getByRole('radio', { name: 'Gọi điện' })); await u.click(screen.getByRole('radio', { name: 'Gia đình' }))
+    await u.click(screen.getByRole('button', { name: 'Lưu ghi nhận' }))
+    await waitFor(() => expect(useUi.getState().toast).toBeTruthy())
+    form.unmount()
+    wrap(<PillarDetail />, '/lifestyle/social', '/lifestyle/:pillar')
+    const sum = await screen.findByTestId('lifestyle-summary')
+    expect(sum).toHaveTextContent('Số lần liên lạc đã ghi1'); expect(sum).toHaveTextContent('Tổng phút đã khaichưa khai'); expect(sum).toHaveTextContent('Cảm nhận được hỗ trợ (TB, thang 1–5)chưa khai')
+    expect(sum.textContent).not.toMatch(/cô đơn|nguy cơ|\d+\/100/i)
+    expect(await screen.findByTestId('lifestyle-entry')).toHaveTextContent('Gọi điện • Với Gia đình')
+  })
+
+  it('sửa ghi nhận xã hội qua ?edit= điền sẵn; bỏ chọn hỗ trợ lưu thành null', async () => {
+    const u = userEvent.setup(); const { services } = await import('@/services')
+    const e = await services.lifestyle.addSocial({ occurredAt: new Date().toISOString(), socialType: 'visit', supportLevel: 4 })
+    wrap(<LifestyleLog />, `/lifestyle/social/log?edit=${e.id}`, '/lifestyle/:pillar/log')
+    const grp = await screen.findByRole('radiogroup', { name: 'Cảm nhận được hỗ trợ' })
+    expect(within(grp).getByRole('radio', { name: '4', checked: true })).toBeInTheDocument()
+    await u.click(within(grp).getByRole('radio', { name: '4' })); await u.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    await waitFor(async () => expect((await services.lifestyle.listEntries('self', 'social'))[0]?.supportLevel).toBeNull())
   })
 })

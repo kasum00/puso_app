@@ -281,7 +281,7 @@ describe('consent ledger', () => {
   it('lists every purpose as not granted for a new user; version 0 is the development placeholder', async () => {
     const u = await signUp()
     const { items } = (await api.get(u, '/me/consents').expect(200)).body
-    expect(items.map((i: { purpose: string }) => i.purpose)).toEqual(['ai_analysis', 'device_data', 'emergency_location', 'family_sharing', 'lifestyle_self_report', 'notifications', 'provider_sharing'])
+    expect(items.map((i: { purpose: string }) => i.purpose)).toEqual(['ai_analysis', 'device_data', 'emergency_location', 'family_sharing', 'lifestyle_family_checkin', 'lifestyle_self_report', 'notifications', 'provider_sharing'])
     expect(items.every((i: { granted: boolean; updatedAt: unknown; textVersion: string }) => i.granted === false && i.updatedAt === null && i.textVersion === '0')).toBe(true)
     expect(items.find((i: { purpose: string }) => i.purpose === 'device_data').required).toBe(true)
   })

@@ -83,6 +83,8 @@ const CONSENT_TEXT: Record<string, { label: string; description: string }> = {
   provider_sharing: { label: 'Chia sẻ với cơ sở y tế', description: 'Chỉ chia sẻ khi bạn gửi yêu cầu hoặc đồng ý cho từng lần.' },
   emergency_location: { label: 'Vị trí khi SOS', description: 'Chỉ ghi vị trí trong lúc một sự kiện SOS đang diễn ra.' },
   notifications: { label: 'Thông báo', description: 'Nhận thông báo cảnh báo và nhắc nhở.' },
+  lifestyle_self_report: { label: 'Ghi nhận lối sống tự khai', description: 'Cho phép lưu những gì bạn tự ghi về vận động, ngủ, ăn uống, căng thẳng, chất có hại và kết nối xã hội.' },
+  lifestyle_family_checkin: { label: 'Nhận yêu cầu và nhắc từ người thân', description: 'Cho phép người thân mà bạn cấp riêng quyền “Gửi yêu cầu & nhắc” gửi yêu cầu và lời nhắc trong ứng dụng. Bạn tự trả lời từng yêu cầu; có thể thu hồi bất cứ lúc nào.' },
 }
 interface ConsentDto { purpose: string; granted: boolean; required: boolean; textVersion: string }
 let consentVersions: Record<string, string> = {}
@@ -100,7 +102,7 @@ const consent: Services['consent'] = {
 }
 
 /* ───────── access + family ───────── */
-const SCOPE_IDS: AccessScope[] = ['summary', 'vitals', 'insights', 'alerts', 'meds', 'appointments', 'records', 'sos', 'device', 'contact']
+const SCOPE_IDS: AccessScope[] = ['summary', 'vitals', 'insights', 'alerts', 'meds', 'appointments', 'records', 'sos', 'device', 'contact', 'lifestyle', 'lifestyle_sensitive', 'care_requests']
 const access: Services['access'] = {
   async getAccess(m) {
     const a = await api.get<{ scopes: Record<AccessScope, boolean> }>(`/members/${mid(m)}/access`)

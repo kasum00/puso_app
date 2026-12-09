@@ -30,4 +30,7 @@ Phase 20 chỉ **ghi nhận yêu cầu và ngắt truy cập** (BD-33). Việc x
 Thời hạn từng loại dữ liệu; ai được xóa/khôi phục; xử lý bản sao lưu khi người dùng xóa; lưu bất biến nhật ký kiểm toán ra kho ngoài (WORM); thời hạn giữ vị trí SOS.
 
 ## Phase 32 — dữ liệu lối sống
-`lifestyle_entries` (kể cả bữa ăn/thói quen dinh dưỡng, Phase 33; căng thẳng, thư giãn, chất có hại — **nhạy cảm**, Phase 34) và số đo đi kèm là dữ liệu sức khỏe tự khai: **không có job xóa tự động**. Người dùng xóa từng ghi nhận (xóa mềm, kèm số đo trong cùng giao dịch). Xóa thật/hết hạn lưu giữ chờ quyết định pháp lý như mọi dữ liệu sức khỏe (mục 5).
+`lifestyle_entries` (kể cả bữa ăn/thói quen dinh dưỡng, Phase 33; căng thẳng, thư giãn, chất có hại, kết nối xã hội — **nhạy cảm**, Phase 34–35) và số đo đi kèm là dữ liệu sức khỏe tự khai: **không có job xóa tự động**. Người dùng xóa từng ghi nhận (xóa mềm, kèm số đo trong cùng giao dịch). Xóa thật/hết hạn lưu giữ chờ quyết định pháp lý như mọi dữ liệu sức khỏe (mục 5).
+
+## Phase 35 — yêu cầu chăm sóc và lời nhắc
+`care_tasks` (yêu cầu + trạng thái `open|done|declined|cancelled`, chỉ mã loại — không văn bản, không giá trị sức khỏe) và `care_nudges` (mã loại + ngày, dùng đếm giới hạn 3/ngày/cặp) là dữ liệu quan hệ gia đình, không phải dữ liệu sức khỏe. **Chưa có job xóa**; xóa cứng khi một trong hai tài khoản bị xóa (`ON DELETE CASCADE`). Thời hạn lưu sau khi hoàn thành/hủy chờ quyết định pháp lý (đề xuất mục 5: 1 năm); thông báo `care.*` hết hạn như thông báo thường.

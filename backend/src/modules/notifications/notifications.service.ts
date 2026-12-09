@@ -5,6 +5,8 @@ import { decodeCursor, toPage, type Page } from '../../common/pagination/cursor'
 import { Clock } from '../../common/time/clock'
 import { PrismaService, type Tx } from '../../infra/prisma/prisma.service'
 import { AccessPolicy } from '../access'
+import { CARE_INBOUND_TEMPLATES, mayRequest } from '../access'
+import { ConsentService } from '../consent'
 import { DEFAULT_PREFS, loadPrefs } from './create'
 import { TEMPLATES } from './templates'
 import type { NotificationListQuery, NotificationPreferencesBody } from './schemas'
@@ -21,7 +23,7 @@ const apiPriority = (p: string): NotificationView['priority'] => (p === 'emergen
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService, private readonly policy: AccessPolicy, private readonly clock: Clock) {}
+  constructor(private readonly prisma: PrismaService, private readonly policy: AccessPolicy, private readonly clock: Clock, private readonly consent: ConsentService) {}
 
   /**
    * The inbox is filtered by what the recipient may see NOW, not by what they could see when the notification was written:
@@ -38,8 +40,13 @@ export class NotificationsService {
         AND EXISTS (SELECT 1 FROM care_relationships r WHERE r.status = 'active'
                     AND ((r.viewer_user_id = c.user_id AND r.subject_user_id = c.contact_user_id) OR (r.viewer_user_id = c.contact_user_id AND r.subject_user_id = c.user_id)))`
     for (const c of contacts) pairs.push({ s: c.s, sc: 'emergency_contact' })
+    // Requests/nudges FROM a relative (BD-102): visible only while that sender may STILL ask this user (grant + consent re-checked now), so a revocation or a withdrawal hides them at once.
+    const senders = await tx.$queryRaw<{ s: string }[]>`SELECT DISTINCT n.about_subject_id::text AS s FROM notifications n WHERE n.recipient_user_id = ${userId}::uuid AND n.template_code = ANY(${[...CARE_INBOUND_TEMPLATES]}) AND n.about_subject_id IS NOT NULL`
+    const allowed: string[] = []
+    for (const x of senders) if (await mayRequest(this.policy, this.consent, x.s, userId, tx)) allowed.push(x.s)
     return Prisma.sql`n.recipient_user_id = ${userId}::uuid AND (n.expires_at IS NULL OR n.expires_at > ${this.clock.now()})
       AND (n.about_subject_id IS NULL OR n.about_subject_id = ${userId}::uuid
+           OR (n.template_code = ANY(${[...CARE_INBOUND_TEMPLATES]}) AND n.about_subject_id = ANY(${allowed}::uuid[]))
            OR EXISTS (SELECT 1 FROM unnest(${pairs.map((p) => p.s)}::uuid[], ${pairs.map((p) => p.sc)}::text[]) v(s, sc) WHERE v.s = n.about_subject_id AND v.sc = n.about_scope))`
   }
 

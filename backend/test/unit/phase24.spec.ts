@@ -41,7 +41,7 @@ describe('notification templates', () => {
       expect(title.length).toBeGreaterThan(0)
       expect(body.length).toBeGreaterThan(0)
       expect(`${title} ${body}`).not.toMatch(/180|10\.7|\+84|mmHg|bpm|SpO/i)
-      expect(code).toMatch(/^(emergency|alert|security|medication)./)
+      expect(code).toMatch(/^(emergency|alert|security|medication|care)./)
     }
   })
 

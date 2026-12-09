@@ -591,12 +591,12 @@ Ký hiệu: **R** = Real API (đã chạy với backend thật); **P** = Partial
 | 08a | Chi tiết hội thoại | R | cùng 08; không có mô hình thật |
 | 09 | Cảnh báo | R | `alert.*` |
 | 10 | Chi tiết cảnh báo | R |  |
-| 11 | Gia đình | P | thành viên/lời mời thật; **"nhắc nhở" (nudge) không có backend** (BD-11) nên ẩn |
+| 11 | Gia đình | R | thành viên/lời mời thật; nút **"Nhắc"** (`POST /members/{id}/nudges`, trong ứng dụng, ≤3/ngày/cặp) chỉ hiện khi người thân đã cấp `care_requests` (Phase 35, BD-102) |
 | 12 | Sức khỏe người thân | R | số đo thật qua `access`; ghi chú trung lập |
 | 12a | Thêm người thân | R | `POST /family/invitations` (Idempotency-Key, E.164); **không có SMS** — UI nói rõ |
 | 12b | Lời mời | R | hộp thư lời mời nhận/gửi: chấp nhận, từ chối, hủy; E2E thật |
 | 12c | Quyền chia sẻ | R | chế độ xem của người thân (chỉ đọc) + "Yêu cầu quyền" (`POST /members/{id}/access-requests`); chủ dữ liệu cấp/thu hồi ở 21a; E2E thật |
-| 12d | Việc chăm sóc | U | không có endpoint care-task (BD-11): EmptyState trung thực |
+| 12d | Việc chăm sóc | R | Phase 35 (BD-102): `GET/POST /care-tasks`, `PATCH` (chủ trả lời), `DELETE` (người nhờ rút); loại việc cố định, không văn bản tự do; bật nhận yêu cầu = consent `lifestyle_family_checkin`; E2E thật. Mock không bịa yêu cầu |
 | 13 | SOS | R | ghi sự kiện thật; "PUSO không tự gọi cấp cứu — hãy gọi 115"; không điều phối (`dispatchStatus=not_supported`) |
 | 13a | Đếm ngược | R |  |
 | 13b | Theo dõi phản hồi | R | timeline = ghi nhận + thông báo người liên hệ; không hàm ý cứu hộ |
@@ -633,7 +633,7 @@ Ký hiệu: **R** = Real API (đã chạy với backend thật); **P** = Partial
 ## Phase 32 — Lifestyle (màn bổ sung L1–L3, ngoài ma trận 75 màn)
 | Màn | Service | API | Trạng thái |
 |---|---|---|---|
-| L1 `/lifestyle` | `lifestyle.overview` | `GET /members/me/lifestyle/overview` | R (6 trụ cột; chỉ `social` chưa phát hành → "Chưa khả dụng"; stress/substances gắn "Riêng tư") |
+| L1 `/lifestyle` | `lifestyle.overview` | `GET /members/me/lifestyle/overview` | R (6 trụ cột đều đã phát hành (Phase 35); stress/substances/social gắn "Riêng tư") |
 | L2 `/lifestyle/:pillar` | `summary`, `listEntries`, `deleteEntry` | `GET …/lifestyle/summary`, `GET …/lifestyle/entries`, `DELETE /lifestyle/entries/{id}` | R (nutrition, activity, sleep; nutrition thêm `updateEntry` → `PATCH /lifestyle/entries/{id}`, nút Sửa `?edit=`) |
-| L3 `/lifestyle/:pillar/log` | `consentGranted`, `grantConsent`, `addActivity`, `addSleep`, `addMeal`, `addHabit` (Phase 33), `addStress`, `addRelaxation`, `addSubstance` (Phase 34, nhạy cảm; sửa qua `updateEntry`) | `GET|PUT /me/consents/lifestyle_self_report`, `POST /members/me/lifestyle/entries` (`Idempotency-Key`) | R (nutrition: bữa ăn + thói quen trong ngày; activity; sleep) |
+| L3 `/lifestyle/:pillar/log` | `consentGranted`, `grantConsent`, `addActivity`, `addSleep`, `addMeal`, `addHabit` (Phase 33), `addStress`, `addRelaxation`, `addSubstance` (Phase 34), `addSocial` (Phase 35) — nhạy cảm; sửa qua `updateEntry` | `GET|PUT /me/consents/lifestyle_self_report`, `POST /members/me/lifestyle/entries` (`Idempotency-Key`) | R (nutrition: bữa ăn + thói quen trong ngày; activity; sleep) |
 Lối vào: thẻ ở 04 và 05 (chỉ hồ sơ của mình); liên kết "Ghi nhận tự khai" ở 06d/06e (chế độ http). Mock chỉ giữ bộ nhớ tạm rỗng, không số liệu minh họa.

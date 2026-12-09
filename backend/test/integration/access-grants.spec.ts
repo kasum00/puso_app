@@ -58,7 +58,7 @@ describe('family invitations and relationships', () => {
     const list = (await api.get(son, '/family/members').expect(200)).body.items
     expect(list).toHaveLength(2)
     expect(list[1]).toMatchObject({ memberId: father.userId, displayName: 'Bố', relationLabel: 'Con', access: { scopes: [], level: 'read' }, status: null, device: null, contact: null })
-    expect(list[1].redacted).toHaveLength(12)
+    expect(list[1].redacted).toHaveLength(13)
   })
 
   it('create answers identically whether or not the invited phone has an account (no enumeration)', async () => {

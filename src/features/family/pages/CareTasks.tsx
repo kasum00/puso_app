@@ -7,6 +7,7 @@ import { BottomSheet } from '@/components/ui/Overlays'
 import { EmptyState, QueryBoundary } from '@/components/ui/States'
 import { useAct, useSvc } from '@/hooks/useSvc'
 import { apiMode, services } from '@/services'
+import CareRequests from './CareRequests'
 
 export default function CareTasks() {
   const q = useSvc(['tasks'], () => (apiMode === 'http' ? Promise.resolve([]) : services.family.listTasks()))
@@ -16,7 +17,7 @@ export default function CareTasks() {
     <>
       <SubHeader title="Việc chăm sóc gia đình" subtitle={apiMode === 'http' ? undefined : 'Hôm nay • 02/12/2026'} back="/family" right={apiMode === 'http' ? undefined : <IconButton icon="add" label="Thêm việc chăm sóc" className="text-primary-deep-teal" onClick={() => setOpen(true)} />} />
       <main className="px-page-margin flex flex-col gap-section">
-        {apiMode === 'http' && <EmptyState icon="task_alt" title="Việc chăm sóc chưa khả dụng" body="Máy chủ chưa hỗ trợ giao và theo dõi việc chăm sóc (cần quyết định về quyền ghi thay người thân). PUSO không lưu việc nào ở bản này." />}
+        {apiMode === 'http' && <CareRequests />}
         {apiMode !== 'http' && <QueryBoundary q={q}>{(all) => {
           const list = all.filter((t) => t.memberId !== 'self'); const todo = list.filter((t) => !t.done); const done = list.filter((t) => t.done)
           const row = (t: (typeof list)[number]) => <CareTaskRow key={t.id} icon={t.icon ?? 'task_alt'} title={t.title} meta={`${t.memberId === 'father' ? 'Bố' : 'Mẹ'} • Phụ trách: ${t.assignee} • ${t.dueLabel}`} done={t.done} onToggle={() => void toggle.run(t.id)} />
