@@ -340,3 +340,9 @@ Tài nguyên `lifestyle_entry` → scope `lifestyle`; `granteeWrite=false` (BD-4
 | `GET /members/{id}/lifestyle/{overview,summary,entries}` | lifestyle | ✅ | ✅ đọc (ghi audit `data.lifestyle_entry.read`) | ❌403 | ❌403 | ❌404 |
 | `POST /members/{id}/lifestyle/entries` | — | ✅ cần consent `lifestyle_self_report` | ❌403 (kể cả `read_write`) | ❌403 | ❌403 | ❌404 |
 | `PATCH|DELETE /lifestyle/entries/{id}` | — | ✅ | ❌403 | ❌403 | ❌403 | ❌404 |
+
+## Phase 38 — Kiểm hợp nhất (không scope/endpoint mới)
+Bảng Phase 32–37 ở trên được kiểm lại bằng **một** test (`phase38.spec.ts`): 7 tác nhân (vô danh, người lạ, có quan hệ không scope, `lifestyle`, `lifestyle_sensitive`, cả hai, đã thu hồi) × mọi route đọc/ghi/id/nhắc nhở/báo cáo. Kết quả chốt:
+- Vô danh ⇒ 401. Người lạ ⇒ 404 cho thành viên; người có quan hệ nhưng thiếu scope ⇒ 403. Với route theo id: người lạ nhận **cùng** 404 cho id thật và id ngẫu nhiên; người có quan hệ không scope nhận 403 (thật) / 404 (ngẫu nhiên) — **giới hạn đã biết**, không lộ nội dung (BD-10).
+- Tổng quan không lọc của người chỉ có `lifestyle`: trụ cột riêng tư là `not_available`, không số đếm/ngày/nguồn; không đường nào khác (danh sách, mục tiêu, báo cáo, thông báo, nudge) chứa nội dung nhạy cảm.
+- Chỉ chủ ghi/sửa/xóa ghi nhận, mục tiêu, nhắc nhở (route nhắc nhở luôn 404 cho người khác). Thu hồi scope/đồng ý có hiệu lực ở lần đọc kế tiếp, kể cả snapshot và liên kết.

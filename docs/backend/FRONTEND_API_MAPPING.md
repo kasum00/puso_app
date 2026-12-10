@@ -642,3 +642,9 @@ Ký hiệu: **R** = Real API (đã chạy với backend thật); **P** = Partial
 | L1 (mở rộng Phase 37) `/lifestyle` | `listGoals('self')`, `medication.adherence('self')` | `GET /members/me/lifestyle/goals`, dữ liệu thuốc có sẵn | R (chỉ số đếm mục tiêu, "đã đạt" tách riêng; thuốc hiển thị lại, không 0%) |
 | 12c (mở rộng Phase 37) hồ sơ người thân | liên kết tới L7 khi có scope `lifestyle`/`lifestyle_sensitive` | — | R |
 Lối vào: thẻ ở 04 và 05 (chỉ hồ sơ của mình); liên kết "Ghi nhận tự khai" ở 06d/06e (chế độ http). Mock chỉ giữ bộ nhớ tạm rỗng, không số liệu minh họa.
+
+### Phase 38 — độ phủ kiểm thử các màn Lối sống
+| Màn | E2E thật | Kiểm giao diện/trợ năng (Phase 38) |
+|---|---|---|
+| L1 `/lifestyle`, L2 `/lifestyle/:pillar`, L3 `/lifestyle/:pillar/log`, L6 `/lifestyle/reminders`, L7 `/lifestyle/report`, 12 (liên kết L7 cho người thân) | `phase32…phase38` (hành trình tích hợp `phase38`: 6 trụ cột, xóa, mục tiêu, nhắc, báo cáo, người thân theo scope, thu hồi, liên kết) | 0 lỗi bố cục/console ở 390/320 (chữ rất lớn)/đơn giản/tương phản cao; sửa đích chạm chip 48 px và cấp tiêu đề |
+Không có thay đổi hợp đồng API; không operation mới (`x-implemented` vẫn 147/154).

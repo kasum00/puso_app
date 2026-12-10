@@ -134,9 +134,10 @@ describe('log redaction', () => {
       req: { headers: { authorization: 'Bearer abc.def', cookie: '__Host-puso_rt=xyz' }, body: { password: 'pw' } },
       reading: { value: 141, value2: 92, note: 'đau đầu' },
       user: { phone: '+84901234567', password: 'hunter2' },
+      entry: { stressLevel: 4, substanceCount: 31337, socialMinutes: 4242, relaxationMinutes: 5151, steps: 8765, foodGroups: ['bí mật'], description: 'ghi chú ăn uống', socialWith: 'bạn thân' }, // lifestyle fields (Phase 32–37)
     })
     const out = lines.join('')
-    for (const leaked of ['abc.def', 'xyz', 'hunter2', '141', '92', 'đau đầu', '+84901234567', '"pw"']) expect(out).not.toContain(leaked)
+    for (const leaked of ['abc.def', 'xyz', 'hunter2', '141', '92', 'đau đầu', '+84901234567', '"pw"', '31337', '4242', '5151', '8765', 'bí mật', 'ghi chú ăn uống', 'bạn thân']) expect(out).not.toContain(leaked)
     expect(out).toContain('[REDACTED]')
   })
 })

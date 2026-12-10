@@ -33,7 +33,7 @@ function ActivityForm() {
     <div className="flex flex-col gap-section">
       <Input label="Số bước" inputMode="numeric" value={steps} onChange={(e) => setSteps(e.target.value)} error={tried && !sOk ? 'Nhập số nguyên từ 1 đến 100.000' : undefined} />
       <Input label="Số phút vận động" inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value)} error={tried && !mOk ? 'Nhập số nguyên từ 1 đến 1.440' : undefined} />
-      <div role="radiogroup" aria-label="Loại vận động" className="flex flex-wrap gap-2">{WORKOUTS.map((w) => <button key={w.id} type="button" role="radio" aria-checked={type === w.id} onClick={() => setType(type === w.id ? null : w.id)} className={cn('min-h-[48px] rounded-full border px-4 font-label text-label-lg', type === w.id ? 'bg-primary-deep-teal text-white border-transparent' : 'bg-card-surface border-border-subtle')}>{w.label}</button>)}</div>
+      <div role="radiogroup" aria-label="Loại vận động" className="flex flex-wrap gap-2">{WORKOUTS.map((w) => <button key={w.id} type="button" role="radio" aria-checked={type === w.id} onClick={() => setType(type === w.id ? null : w.id)} className={cn('min-h-[48px] min-w-[48px] rounded-full border px-4 font-label text-label-lg', type === w.id ? 'bg-primary-deep-teal text-white border-transparent' : 'bg-card-surface border-border-subtle')}>{w.label}</button>)}</div>
       <Input label="Ghi chú (không bắt buộc)" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
       {tried && !some && <p role="alert" className="font-label text-label-md text-needs-attention">Nhập số bước hoặc số phút vận động.</p>}
       <Button full disabled={add.pending} onClick={async () => { setTried(true); if (!some || !sOk || !mOk) return
@@ -63,7 +63,7 @@ function SleepForm() {
 
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 const Chip = ({ on, label, role, onClick }: { on: boolean; label: string; role: 'radio' | 'checkbox'; onClick: () => void }) => (
-  <button type="button" role={role} aria-checked={on} onClick={onClick} className={cn('min-h-[48px] rounded-full border px-4 font-label text-label-lg', on ? 'bg-primary-deep-teal text-white border-transparent' : 'bg-card-surface border-border-subtle')}>{label}</button>)
+  <button type="button" role={role} aria-checked={on} onClick={onClick} className={cn('min-h-[48px] min-w-[48px] rounded-full border px-4 font-label text-label-lg', on ? 'bg-primary-deep-teal text-white border-transparent' : 'bg-card-surface border-border-subtle')}>{label}</button>)
 
 /** Bữa ăn: nhãn bạn chọn + mô tả bạn gõ. Không kcal, không gam, không nhận diện ảnh. */
 function MealForm({ initial }: { initial?: LifestyleEntryInfo }) {

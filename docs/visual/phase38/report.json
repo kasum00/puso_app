@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2026-12-09T19:26:20.525Z",
+  "base": "http://127.0.0.1:4173",
+  "screens": {
+    "12": {
+      "id": "12",
+      "name": "Sức khỏe người thân",
+      "stitch": "12._s_c_kh_e_ng_i_th_n_family_detail",
+      "route": "/family/:memberId",
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "390x844": [],
+        "412x915": [],
+        "375x812": [],
+        "430x932": [],
+        "1440x900": [],
+        "768x1024": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": [],
+        "simple390": [],
+        "hc390": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1505,
+      "pending": false,
+      "finalUrl": "/family/father"
+    },
+    "L1": {
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "390x844": [],
+        "375x812": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "768x1024": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": [],
+        "simple390": [],
+        "hc390": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1416,
+      "pending": false,
+      "finalUrl": "/lifestyle"
+    },
+    "L2": {
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "390x844": [],
+        "375x812": [],
+        "412x915": [],
+        "430x932": [],
+        "1440x900": [],
+        "768x1024": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": [],
+        "simple390": [],
+        "hc390": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1276,
+      "pending": false,
+      "finalUrl": "/lifestyle/activity"
+    },
+    "L3": {
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "390x844": [],
+        "412x915": [],
+        "375x812": [],
+        "430x932": [],
+        "1440x900": [],
+        "768x1024": [],
+        "320x568@xlarge": [],
+        "390x844@xlarge": [],
+        "simple390": [],
+        "hc390": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 844,
+      "pending": false,
+      "finalUrl": "/lifestyle/activity/log"
+    },
+    "L6": {
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "390x844": [],
+        "412x915": [],
+        "375x812": [],
+        "430x932": [],
+        "1440x900": [],
+        "768x1024": [],
+        "320x568@xlarge": [],
+        "simple390": [],
+        "390x844@xlarge": [],
+        "hc390": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1036,
+      "pending": false,
+      "finalUrl": "/lifestyle/reminders"
+    },
+    "L7": {
+      "viewports": {
+        "320x568": [],
+        "360x800": [],
+        "390x844": [],
+        "412x915": [],
+        "375x812": [],
+        "430x932": [],
+        "1440x900": [],
+        "768x1024": [],
+        "320x568@xlarge": [],
+        "simple390": [],
+        "390x844@xlarge": [],
+        "hc390": []
+      },
+      "errors": [],
+      "failures": [],
+      "pageHeight": 1482,
+      "pending": false,
+      "finalUrl": "/lifestyle/report"
+    }
+  }
+}

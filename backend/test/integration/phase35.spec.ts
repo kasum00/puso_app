@@ -5,7 +5,7 @@ import { Redis } from 'ioredis'
 import request from 'supertest'
 import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
 import { bearer, harness, type User } from './access-helpers'
-import { H, D, iso } from './health-helpers'
+import { H, D, iso, pinDate } from './health-helpers'
 
 /**
  * Phase 35: self-reported social connection, care tasks (a REQUEST from a relative, answered by the subject) and in-app nudges.
@@ -44,6 +44,7 @@ async function pair(scopes: string[] = ['care_requests'], opts: { checkin?: bool
 }
 
 describe('social connection (self-report, sensitive)', () => {
+  pinDate() // deterministic clock: this block counts entries per LOCAL day, so it must give the same result at any time of day (care-task blocks use DB-side timestamps and are left on real time)
   const withConsent = async () => { const u = await signUp('Người dùng'); await consent(u, 'lifestyle_self_report').expect(200); return u }
 
   it('needs lifestyle_self_report consent; stores what was typed as self_report; no measurement, no derived field', async () => {

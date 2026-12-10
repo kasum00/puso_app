@@ -6,7 +6,7 @@ import { PrismaService, type Tx } from '../../infra/prisma/prisma.service'
 import { AccessPolicy, authorizeRequest, mayRequest } from '../access'
 import type { RequestContext } from '../auth'
 import { ConsentService } from '../consent'
-import { localDateOf } from '../medications'
+import { localDateOf, addDays, startOfLocalDay } from '../medications'
 import { createNotification, NOTIFICATION_CHANNELS, type ChannelAdapter } from '../notifications'
 
 import { MAX_NUDGES_PER_PAIR_PER_DAY, MAX_OPEN_TASKS_PER_PAIR, MAX_TASKS_PER_PAIR_PER_DAY, type CareTaskCreateBody, type CareTaskListQuery, type CareTaskPatchBody, type NudgeCreateBody } from './schemas'
@@ -18,7 +18,8 @@ export interface CareTaskView {
 interface Row { id: string; subject: string; requester: string; kind: string; due_at: Date | null; status: CareTaskView['status']; responded_at: Date | null; created_at: Date }
 const TZ = 'Asia/Ho_Chi_Minh'
 /** Seconds to wait: the cap is per local day, so 24 h is a safe upper bound (never 0). */
-const untilNextDay = () => 86_400
+/** The daily caps reset at the next local midnight: Retry-After is the real number of seconds until then (at least 1), not a constant day. */
+const untilNextDay = (now: Date): number => Math.max(1, Math.ceil((startOfLocalDay(addDays(localDateOf(now, TZ), 1), TZ).getTime() - now.getTime()) / 1000))
 
 /**
  * Care tasks and nudges (Phase 35, BD-97/BD-102). A task is a REQUEST a relative sends to the subject: the subject answers with a fixed choice and
@@ -61,7 +62,7 @@ export class CareService {
       if (Number(open?.n ?? 0) >= MAX_OPEN_TASKS_PER_PAIR) throw new AppError('LIMIT_REACHED', 'Đã đạt số việc đang chờ tối đa')
       const today = localDateOf(now, TZ)
       const [made] = await tx.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM care_tasks WHERE requester_user_id = ${actorId}::uuid AND subject_user_id = ${subjectId}::uuid AND (created_at AT TIME ZONE ${TZ})::date = ${today}::date`
-      if (Number(made?.n ?? 0) >= MAX_TASKS_PER_PAIR_PER_DAY) throw new AppError('RATE_LIMITED', 'Đã gửi quá nhiều việc trong ngày', { retryAfter: untilNextDay() })
+      if (Number(made?.n ?? 0) >= MAX_TASKS_PER_PAIR_PER_DAY) throw new AppError('RATE_LIMITED', 'Đã gửi quá nhiều việc trong ngày', { retryAfter: untilNextDay(now) })
       const [row] = await tx.$queryRaw<Row[]>`INSERT INTO care_tasks (subject_user_id, requester_user_id, kind, due_at) VALUES (${subjectId}::uuid, ${actorId}::uuid, ${body.kind}, ${body.dueAt ? new Date(body.dueAt) : null})
         RETURNING id::text, subject_user_id::text AS subject, requester_user_id::text AS requester, kind, due_at, status, responded_at, created_at`
       const task = row as Row
@@ -137,7 +138,7 @@ export class CareService {
       const now = this.clock.now()
       const today = localDateOf(now, TZ)
       const [n] = await tx.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM care_nudges WHERE sender_user_id = ${actorId}::uuid AND recipient_user_id = ${memberId}::uuid AND local_date = ${today}::date`
-      if (Number(n?.n ?? 0) >= MAX_NUDGES_PER_PAIR_PER_DAY) throw new AppError('RATE_LIMITED', 'Đã nhắc quá số lần cho phép trong ngày', { retryAfter: untilNextDay() })
+      if (Number(n?.n ?? 0) >= MAX_NUDGES_PER_PAIR_PER_DAY) throw new AppError('RATE_LIMITED', 'Đã nhắc quá số lần cho phép trong ngày', { retryAfter: untilNextDay(now) })
       const [row] = await tx.$queryRaw<{ id: string; created_at: Date }[]>`INSERT INTO care_nudges (sender_user_id, recipient_user_id, kind, local_date) VALUES (${actorId}::uuid, ${memberId}::uuid, ${body.kind}, ${today}::date) RETURNING id::text, created_at`
       const nudge = row as { id: string; created_at: Date }
       await createNotification(tx, { recipientUserId: memberId, templateCode: 'care.nudge', params: { kind: body.kind }, aboutSubjectId: actorId, linkPath: '/family/tasks', sourceKey: `care:nudge:${nudge.id}` }, this.adapters, now)

@@ -21,7 +21,7 @@ const COMPOSE_PROJECT = process.env.COMPOSE_PROJECT_NAME ?? 'puso'
 const PG = `${COMPOSE_PROJECT}-postgres-1`
 const MINIO_VOLUME = `${COMPOSE_PROJECT}_miniodata`
 const NODE_IMAGE = 'node:22.21-bookworm-slim' // already built into the backend image; used only for tar
-const COUNT_TABLES = ['users', 'auth_sessions', 'consent_records', 'file_objects', 'health_records', 'health_measurements', 'medications', 'dose_events', 'audit_logs']
+const COUNT_TABLES = ['users', 'auth_sessions', 'consent_records', 'file_objects', 'health_records', 'health_measurements', 'medications', 'dose_events', 'audit_logs', 'lifestyle_entries', 'lifestyle_goals', 'lifestyle_reminders', 'care_tasks', 'care_nudges']
 
 function loadDotEnv(): void {
   const f = path.join(ROOT, '.env')

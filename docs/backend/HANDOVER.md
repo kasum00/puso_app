@@ -1,4 +1,6 @@
-# Bàn giao dự án PUSO — trạng thái cục bộ sau Phase 31
+# Bàn giao dự án PUSO — trạng thái cục bộ sau Phase 38 (nghiệm thu cục bộ)
+
+> Đọc kèm `PHASE_38_REPORT.md` (kết quả cổng cuối), `FINAL_ACCEPTANCE.md` (checklist + backlog) và `runbooks/local-operations.md` §9 (cài đặt/khởi động/tắt/xử lý sự cố). Các số trong bảng bên dưới là của Phase 31 nếu không ghi khác; số mới nhất: backend unit 243, integration 657 (41 suite), vitest 185, E2E mock 11, E2E thật 23.
 
 > Tổng hợp từ các báo cáo phase hiện có; không thay thế chúng. **Hệ thống đạt mức sẵn sàng CỤC BỘ (dữ liệu tổng hợp). Chưa sẵn sàng staging/production** — xem `RELEASE_READINESS.md`. Mọi số đo hiệu năng là một máy, không phải bằng chứng quy mô.
 

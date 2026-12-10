@@ -109,7 +109,7 @@ describe('lifestyle goals: progress is derived from entries; missing ≠ 0 ≠ u
     expect((await one(u, g.id))?.progress).toMatchObject({ value: 0, state: 'within_limit', fraction: null })
     await log(u, subst({ substanceCount: 5 })).expect(201)
     expect((await one(u, g.id))?.progress).toMatchObject({ value: 5, state: 'over_limit' })
-    expect(json((await goals(u).expect(200)).body)).not.toMatch(/failed|unmet|risk|score|bad|good|nguy|điểm/i)
+    expect(json((await goals(u).expect(200)).body).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, "<id>")).not.toMatch(/failed|unmet|risk|score|bad|good|nguy|điểm/i)
   })
 
   it('counts come from the same data as the summary; entries of another pillar do not count', async () => {

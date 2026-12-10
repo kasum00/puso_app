@@ -43,3 +43,13 @@ export function healthApi(getHttp: () => import('http').Server) {
 
 export const rec = (over: Record<string, unknown> = {}) => ({ clientRecordId: randomUUID().slice(0, 12), metric: 'heart_rate', measuredAt: iso(H), value: 70, ...over })
 export const batch = (records: unknown[], over: Record<string, unknown> = {}) => ({ batchId: randomUUID(), deviceId: randomUUID(), records, ...over })
+
+/**
+ * Deterministic time for the lifestyle specs: `Date` is pinned (nothing else is faked) to 15:00 Asia/Ho_Chi_Minh on a fixed day, so "2–10 hours ago"
+ * never crosses a local midnight whatever time the suite runs. Pinned in the PAST so nothing can be "in the future" for the database.
+ */
+export const PINNED_NOW = '2026-12-08T08:00:00.000Z'
+export function pinDate(now: string = PINNED_NOW): void {
+  beforeEach(() => { jest.useFakeTimers({ now: new Date(now), doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] }) })
+  afterEach(() => { jest.useRealTimers() })
+}

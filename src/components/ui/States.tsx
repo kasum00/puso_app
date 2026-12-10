@@ -15,7 +15,7 @@ export function SkeletonList({ rows = 3 }: { rows?: number }) {
 export function EmptyState({ icon = 'inbox', title, body, action }: { icon?: string; title: string; body: string; action?: ReactNode }) {
   return (
     <div className="bg-missing-surface text-on-missing-surface rounded-xl p-6 flex flex-col items-center text-center gap-2">
-      <Icon name={icon} className="text-[2rem]" /><h3 className="font-title text-title-md">{title}</h3>
+      <Icon name={icon} className="text-[2rem]" /><h2 className="font-title text-title-md">{title}</h2>
       <p className="font-body text-body-md">{body}</p>{action}
     </div>
   )

@@ -12,7 +12,7 @@ import { isSensitivePillar, type LifestyleReminderCreateBody, type LifestyleRemi
 
 /** An abuse bound per person (not a clinical limit). */
 export const MAX_REMINDERS = 12
-/** A reminder older than this when the worker finally sees it (outage, restart) is skipped, not sent late: "time to log" 6 hours later is noise. */
+/** A reminder older than this when the worker finally sees it (outage, restart) is skipped, not sent late: "time to log" hours later is noise. */
 export const MISSED_GRACE_MS = 3 * 3_600_000
 
 export interface LifestyleReminderView { id: string; pillar: Pillar; localTime: string; weekdays: number[]; timeZone: string; enabled: boolean; nextDueAt: string | null }

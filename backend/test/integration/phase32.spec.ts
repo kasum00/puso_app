@@ -5,7 +5,7 @@ import { Redis } from 'ioredis'
 import request from 'supertest'
 import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
 import { bearer, harness, type User } from './access-helpers'
-import { H, iso } from './health-helpers'
+import { H, iso, pinDate } from './health-helpers'
 
 /**
  * Phase 32: self-reported activity and sleep (BD-95/BD-96). Numbers live ONLY in health_measurements, one entry = one write transaction,
@@ -21,6 +21,7 @@ const http = () => app.getHttpServer()
 beforeAll(async () => { app = await startTestApp({ sms }) })
 afterAll(async () => { await app.close(); await migrator.$disconnect(); redis.disconnect() })
 beforeEach(async () => { await sms.settled(); await resetRedis(redis); sms.clear() })
+pinDate() // deterministic clock: the suite gives the same result at any time of day
 
 const log = (u: User, body: Record<string, unknown>, memberId = 'me', key: string = randomUUID()) => request(http()).post(`/api/v1/members/${memberId}/lifestyle/entries`).set(bearer(u.access)).set('Idempotency-Key', key).send(body)
 const activity = (over: Record<string, unknown> = {}) => ({ pillar: 'activity', occurredAt: iso(H), steps: 4200, activeMinutes: 35, workoutType: 'walking', ...over })
@@ -94,7 +95,7 @@ describe('writing', () => {
   it('bounds entries per pillar per day (409 LIMIT_REACHED)', async () => {
     const u = await withConsent()
     await migrator.$executeRawUnsafe(`INSERT INTO lifestyle_entries (subject_user_id, pillar, kind, local_date, occurred_at, time_zone, created_by)
-      SELECT $1::uuid, 'activity', 'workout', (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, now(), 'Asia/Ho_Chi_Minh', $1::uuid FROM generate_series(1, 20)`, u.userId)
+      SELECT $1::uuid, 'activity', 'workout', '2026-12-08'::date, '2026-12-08T08:00:00Z'::timestamptz, 'Asia/Ho_Chi_Minh', $1::uuid FROM generate_series(1, 20)`, u.userId)
     await migrator.$executeRawUnsafe(`UPDATE users SET time_zone = 'Asia/Ho_Chi_Minh' WHERE id = $1::uuid`, u.userId)
     expect((await log(u, activity({ occurredAt: new Date().toISOString() })).expect(409)).body.code).toBe('LIMIT_REACHED')
   })
@@ -113,7 +114,7 @@ describe('reading, summaries, editing', () => {
     expect(st(after).activity).toBe('available')
     expect(after.pillars[1]).toMatchObject({ daysWithData7d: 1, sources: ['self_report'] })
     expect(st(after).sleep).toBe('no_data')
-    expect(JSON.stringify(after)).not.toMatch(/score|risk|good|bad/i)
+    expect(JSON.stringify(after).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, "<id>")).not.toMatch(/score|risk|good|bad/i)
   })
 
   it('summary: totals and averages of what was recorded; empty window is no_data with nulls', async () => {

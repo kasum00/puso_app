@@ -5,7 +5,7 @@ import { Redis } from 'ioredis'
 import request from 'supertest'
 import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
 import { bearer, harness, type User } from './access-helpers'
-import { H, D, iso } from './health-helpers'
+import { H, D, iso, pinDate } from './health-helpers'
 
 /**
  * Phase 34: self-reported stress/mood, relaxation and substance use (tobacco, vaping, alcohol, passive smoke). SENSITIVE: `lifestyle` never opens them,
@@ -21,6 +21,7 @@ const http = () => app.getHttpServer()
 beforeAll(async () => { app = await startTestApp({ sms }) })
 afterAll(async () => { await app.close(); await migrator.$disconnect(); redis.disconnect() })
 beforeEach(async () => { await sms.settled(); await resetRedis(redis); sms.clear() })
+pinDate() // deterministic clock: the suite gives the same result at any time of day
 
 const SECRET = 'ghichu-rieng-tu-xyz'
 const today = () => new Date().toISOString().slice(0, 10)
@@ -91,8 +92,8 @@ describe('idempotency and the daily limit', () => {
     const u = await withConsent()
     await migrator.$executeRawUnsafe(`UPDATE users SET time_zone = 'Asia/Ho_Chi_Minh' WHERE id = $1::uuid`, u.userId)
     await migrator.$executeRawUnsafe(`INSERT INTO lifestyle_entries (subject_user_id, pillar, kind, local_date, occurred_at, time_zone, created_by)
-      SELECT $1::uuid, 'substances', 'substance_log', (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, now(), 'Asia/Ho_Chi_Minh', $1::uuid FROM generate_series(1, 20)`, u.userId)
-    const hcm = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
+      SELECT $1::uuid, 'substances', 'substance_log', '2026-12-08'::date, '2026-12-08T08:00:00Z'::timestamptz, 'Asia/Ho_Chi_Minh', $1::uuid FROM generate_series(1, 20)`, u.userId)
+    const hcm = '2026-12-08'
     expect((await log(u, subst({ date: hcm })).expect(409)).body.code).toBe('LIMIT_REACHED')
     expect((await log(u, stress({ occurredAt: new Date().toISOString() }))).status).toBe(201)
   })

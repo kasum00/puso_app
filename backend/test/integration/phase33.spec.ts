@@ -5,7 +5,7 @@ import { Redis } from 'ioredis'
 import request from 'supertest'
 import { CapturingSmsSender, resetRedis, startTestApp } from './helpers'
 import { bearer, harness, type User } from './access-helpers'
-import { H, D, iso } from './health-helpers'
+import { H, D, iso, pinDate } from './health-helpers'
 
 /**
  * Phase 33: self-reported nutrition (meals + daily habit counts). Labels and counts the person typed — no calories, no food recognition,
@@ -21,6 +21,7 @@ const http = () => app.getHttpServer()
 beforeAll(async () => { app = await startTestApp({ sms }) })
 afterAll(async () => { await app.close(); await migrator.$disconnect(); redis.disconnect() })
 beforeEach(async () => { await sms.settled(); await resetRedis(redis); sms.clear() })
+pinDate() // deterministic clock: the suite gives the same result at any time of day
 
 const log = (u: User, body: Record<string, unknown>, memberId = 'me', key: string = randomUUID()) => request(http()).post(`/api/v1/members/${memberId}/lifestyle/entries`).set(bearer(u.access)).set('Idempotency-Key', key).send(body)
 const meal = (over: Record<string, unknown> = {}) => ({ pillar: 'nutrition', kind: 'meal', occurredAt: iso(H), mealType: 'lunch', foodGroups: ['vegetables', 'grains_starch'], description: 'Cơm rau', portion: 'medium', ...over })
@@ -84,7 +85,7 @@ describe('idempotency and the daily limit', () => {
     const u = await withConsent()
     await migrator.$executeRawUnsafe(`UPDATE users SET time_zone = 'Asia/Ho_Chi_Minh' WHERE id = $1::uuid`, u.userId)
     await migrator.$executeRawUnsafe(`INSERT INTO lifestyle_entries (subject_user_id, pillar, kind, local_date, occurred_at, time_zone, created_by)
-      SELECT $1::uuid, 'nutrition', 'meal', (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, now(), 'Asia/Ho_Chi_Minh', $1::uuid FROM generate_series(1, 20)`, u.userId)
+      SELECT $1::uuid, 'nutrition', 'meal', '2026-12-08'::date, '2026-12-08T08:00:00Z'::timestamptz, 'Asia/Ho_Chi_Minh', $1::uuid FROM generate_series(1, 20)`, u.userId)
     expect((await log(u, meal({ occurredAt: new Date().toISOString() })).expect(409)).body.code).toBe('LIMIT_REACHED')
     expect((await log(u, { pillar: 'activity', occurredAt: new Date().toISOString(), steps: 1000 })).status).toBe(201) // another pillar is unaffected
   })

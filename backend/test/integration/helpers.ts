@@ -212,7 +212,10 @@ let phoneLast = -1
  * never repeat within ~11 days of runs and cannot meet an older account. Test runs are sequential (`--runInBand`);
  * two test processes started at once against one database would share a clock and could collide.
  */
+const REAL_EPOCH_AT_LOAD = Date.now()
+/** Real wall time even when a spec pins `Date` (see `pinDate`): `performance` is never faked. */
+const realNow = (): number => REAL_EPOCH_AT_LOAD + Math.round(performance.now())
 export function uniquePhone(): string {
-  phoneLast = Math.max(phoneLast + 1, Math.floor(Date.now() / 10) % 100_000_000)
+  phoneLast = Math.max(phoneLast + 1, Math.floor(realNow() / 10) % 100_000_000)
   return `+846${String(phoneLast % 100_000_000).padStart(8, '0')}`
 }

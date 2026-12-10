@@ -48,7 +48,7 @@ function Summary({ pillar, s }: { pillar: LogPillar; s: LifestyleSummaryInfo }) 
         </div>)}
       {pillar === 'nutrition' && s.nutrition && (
         <div className="pt-3" data-testid="habit-summary">
-          <h3 className="font-title text-title-sm">Thói quen trong ngày</h3>
+          <h2 className="font-title text-title-sm">Thói quen trong ngày</h2>
           <ul className="font-body text-body-md">{HABITS.map((h) => { const x = s.nutrition?.habits[h.id]; return <li key={h.id}>{h.label}: {x ? `${x.total} lần trong ${x.daysReported} ngày có khai${x.daysNone ? ` (${x.daysNone} ngày khai 0)` : ''}` : 'chưa khai'}</li> })}</ul>
         </div>)}
       <p className="font-label text-label-sm text-secondary-text pt-3">Tính từ {fmtDate(s.from)} đến {fmtDate(s.to)}, chỉ từ những gì bạn đã ghi. Không có điểm số hay so sánh.</p>

@@ -27,11 +27,13 @@ for (const d of [OUT, join(OUT, 'app'), join(OUT, 'stitch'), FULL]) mkdirSync(d,
 
 const reg = readFileSync('src/app/router/screens.ts', 'utf8')
 const screens = [...reg.matchAll(/S\('(\w+)', '([^']*)', '([^']*)', '(\w+)', '([^']+)'/g)].map((m) => ({ id: m[1], name: m[2], stitch: m[3], path: m[5] }))
+  // Phase 38: screens outside the 75-screen registry (EXTRA_SCREENS, e.g. Lifestyle L1…L7) — included only when named with --only (they have no Stitch counterpart).
+  .concat([...reg.matchAll(/X\('(\w+)', '([^']*)', '([^']+)', '(\w+)'\)/g)].map((m) => ({ id: m[1], name: m[2], stitch: '', path: m[3] })).filter((x) => ONLY.split(',').includes(x.id)))
   .filter((s) => !ONLY || ONLY.split(',').includes(s.id))
-const PARAMS = { alertId: 'al-bp-father', memberId: 'father', providerId: 'hosp-ydp', doctorId: 'doc-nam', appointmentId: 'apt-father-cardio', recordId: 'rec-lab-1018' }
+const PARAMS = { pillar: 'activity', alertId: 'al-bp-father', memberId: 'father', providerId: 'hosp-ydp', doctorId: 'doc-nam', appointmentId: 'apt-father-cardio', recordId: 'rec-lab-1018' }
 const fill = (p) => p.replace(/:(\w+)/g, (_, k) => PARAMS[k])
 const SIZES = { '320x568': [320, 568], '360x800': [360, 800], '375x812': [375, 812], '412x915': [412, 915], '430x932': [430, 932], '768x1024': [768, 1024], '1440x900': [1440, 900] }
-const ALL_JOBS = ['base', ...Object.keys(SIZES), 'xl320', 'xl390', ...(STITCH ? ['stitch'] : [])]
+const ALL_JOBS = ['base', ...Object.keys(SIZES), 'xl320', 'xl390', 'simple390', 'hc390', ...(STITCH ? ['stitch'] : [])]
 const JOBS = arg('--jobs', '') ? arg('--jobs', '').split(',') : ALL_JOBS
 const XL_SHOTS = new Set(['04', '05', '06', '12', '13', '71'])
 
@@ -68,10 +70,10 @@ const measure = () => {
   return [...dedup.values()].slice(0, 12)
 }
 
-async function appPage(size, scale) {
+async function appPage(size, scale, flags = {}) {
   const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1, reducedMotion: 'reduce', locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' })
   ctx.setDefaultTimeout(15000); ctx.setDefaultNavigationTimeout(15000)
-  await ctx.addInitScript((s) => { try { localStorage.setItem('puso-ui-v1', JSON.stringify({ state: { activeMemberId: 'self', textScale: s, highContrast: false, reducedMotion: true, simpleMode: false, voiceGuidance: false }, version: 2 })) } catch { /* */ } }, scale)
+  await ctx.addInitScript((s) => { try { localStorage.setItem('puso-ui-v1', JSON.stringify({ state: { activeMemberId: 'self', textScale: s.scale, highContrast: !!s.flags.highContrast, reducedMotion: true, simpleMode: !!s.flags.simpleMode, voiceGuidance: false }, version: 2 })) } catch { /* */ } }, { scale, flags })
   const page = await ctx.newPage(); const errors = []
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)) })
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message.slice(0, 200)))
@@ -86,8 +88,8 @@ const settle = async (page) => { await page.waitForLoadState('networkidle', { ti
 
 async function runAppJob(job) {
   const todo = screens.filter((s) => !done.has(`${job}|${s.id}`)); if (!todo.length) return
-  const xl = job.startsWith('xl'); const size = job === 'base' ? [390, 844] : xl ? (job === 'xl320' ? [320, 568] : [390, 844]) : SIZES[job]
-  let env = await appPage(size, xl ? 'xlarge' : 'normal')
+  const xl = job.startsWith('xl'); const flags = job === 'simple390' ? { simpleMode: true } : job === 'hc390' ? { highContrast: true } : {}; const size = ['base', 'simple390', 'hc390'].includes(job) ? [390, 844] : xl ? (job === 'xl320' ? [320, 568] : [390, 844]) : SIZES[job]
+  let env = await appPage(size, xl ? 'xlarge' : 'normal', flags)
   for (const s of todo) {
     const st = Date.now(); env.errors.length = 0; const url = fill(s.path)
     try {
@@ -106,7 +108,7 @@ async function runAppJob(job) {
       })(), 45000, `${job} ${s.id}`)
     } catch (e) {
       processed++; save({ job, id: s.id, ok: false, url, error: String(e.message ?? e).slice(0, 300), ms: Date.now() - st }); log(`${job} ${s.id} FAILED ${e.message}`)
-      await env.ctx.close().catch(() => {}); env = await appPage(size, xl ? 'xlarge' : 'normal') // trang có thể đang treo → tạo context mới
+      await env.ctx.close().catch(() => {}); env = await appPage(size, xl ? 'xlarge' : 'normal', flags) // trang có thể đang treo → tạo context mới
     }
   }
   await env.ctx.close().catch(() => {})

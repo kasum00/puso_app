@@ -53,3 +53,20 @@ npm run ops:restore -- ../backups/puso-backup-<…> puso_restored     # chỉ v�
 
 ## 8. Giới hạn trung thực
 Chưa có PITR, chưa có sao lưu ngoài máy/khác tài khoản, chưa có mã hóa bản sao, chưa diễn tập trên hạ tầng thật (xem `RELEASE_READINESS.md`). RPO/RTO chỉ là **mục tiêu** (SECURITY_ARCHITECTURE §8), chưa được chứng minh. Diễn tập local: sao lưu ≈ 8 s, kiểm chứng ≈ 30 s trên DB kiểm thử 34,9 MB — không ngoại suy.
+
+## 9. Cài đặt từ gói phát hành, khởi động, tắt, xử lý sự cố (Phase 38)
+**Cài đặt (máy mới):** Node 22, Docker Desktop, PowerShell. Giải nén gói `puso-local-release-*.zip`, kiểm `SHA256SUMS` (`Get-FileHash -Algorithm SHA256 <tệp>` so với dòng tương ứng). Sao `backend/.env.example` → `backend/.env` và điền **giá trị tự tạo cho môi trường dev** (gói **không** chứa bí mật). Ở thư mục gốc: `npm ci`; ở `backend/`: `npm ci; npx prisma generate`. Sau đó làm §1.
+**Khởi động đầy đủ:** §1 (Docker → `postgres redis minio clamav` → migrate → `start:dev` + `start:dev:worker`), rồi frontend `VITE_API_MODE=http npm run dev` ở thư mục gốc. Worker **bắt buộc** nếu muốn nhắc nhở lối sống, quét tệp và thông báo chạy.
+**Tắt:** Ctrl+C api/worker/frontend (SIGTERM đóng hàng đợi sạch), rồi `docker compose --profile files down` (**không** dùng `-v`: sẽ xóa volume DB).
+**Xử lý sự cố**
+| Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
+|---|---|---|
+| `Can't reach database server at 127.0.0.1:55432` | Docker Desktop đã tắt/khởi động lại, container `Exited (255)` | Bật Docker Desktop; `docker start puso-postgres-1 puso-redis-1 puso-minio-1 puso-clamav-1`; chờ `healthy` (ClamAV vài phút) |
+| `global-setup`: `permission denied to terminate process` | Kết nối cũ còn giữ DB `puso_test` | Chạy lại `npm run test:int:fresh`; nếu lặp lại, tắt tiến trình jest/node còn treo |
+| Test/E2E chạy cùng lúc lỗi lung tung | Hai tiến trình dùng chung DB | Chỉ chạy **một** bộ test mỗi lần |
+| E2E thật: `Timed out waiting 60000ms from config.webServer` | Backend chưa build hoặc dịch vụ chưa lên | `npm run build` ở `backend/`, kiểm §2, chạy lại |
+| 401 hàng loạt khi test dời đồng hồ | Token hết hạn (TTL tối đa 3600 s) | Giữ thay đổi đồng hồ trong một giờ (xem `phase38.spec.ts`) |
+| 429 khi đăng ký nhiều người dùng test | Giới hạn OTP/IP | `resetRedis` trong test, hoặc đợi hết cửa sổ |
+| Nhắc nhở lối sống không đến | Worker không chạy, thiếu đồng ý `lifestyle_self_report`, hộp thông báo đã tắt, hoặc đã trễ >3 giờ (bị bỏ qua) | Bật worker; kiểm đồng ý; xem `/internal/ops-status` |
+| Ảnh `docs/visual` bị đổi sau E2E | E2E ghi ảnh | `git checkout docs/visual` |
+| Biểu tượng trống | Dùng biểu tượng mới chưa nằm trong bộ con | `npm run icons:subset` |

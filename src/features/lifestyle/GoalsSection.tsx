@@ -54,7 +54,7 @@ function AddGoal({ pillar }: { pillar: LogPillar }) {
   const ok = /^\d+([.,]\d)?$/.test(target.trim()) && Number(target.replace(',', '.')) > 0 && Number(target.replace(',', '.')) <= 1_000_000
   return (
     <Card className="flex flex-col gap-3" data-testid="goal-form">
-      <h3 className="font-title text-title-sm">Đặt mục tiêu của bạn</h3>
+      <h2 className="font-title text-title-sm">Đặt mục tiêu của bạn</h2>
       <Select label="Bạn muốn theo dõi" value={measure} onChange={(e) => { setMeasure(e.target.value); setDirection('at_least') }}>{measures.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</Select>
       {m?.limit && <Select label="Kiểu mục tiêu" value={direction} onChange={(e) => setDirection(e.target.value as 'at_least' | 'at_most')}><option value="at_least">Ít nhất</option><option value="at_most">Nhiều nhất (giới hạn bạn tự chọn)</option></Select>}
       <Input label={`Mức bạn chọn${m?.unit ? ` (${m.unit})` : ''}`} inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} error={tried && !ok ? 'Nhập một số lớn hơn 0' : undefined} />

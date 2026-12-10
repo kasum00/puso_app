@@ -620,3 +620,10 @@ Chủ dự án đã duyệt 10 điểm dưới đây; Phase 25 **đối chiếu 
 - `PATCH /lifestyle/entries/{id}` **chỉ sửa trường mô tả** (loại tập, số lần thức giấc, ghi chú); sửa số lượng = xóa rồi ghi lại — để giữ một nguồn sự thật (số đo không bị sửa ngầm). Xóa là xóa mềm, kéo theo xóa số đo đi kèm trong cùng giao dịch.
 - Màn bổ sung L1–L3 nằm ở `EXTRA_SCREENS`, **không** nằm trong registry 75 màn Stitch. Dashboard ở Phase 32 chỉ cho hồ sơ của chính mình (API đã hỗ trợ đọc theo thành viên; giao diện người thân ở Phase 37).
 - Người thân có scope `lifestyle` nhận 403 khi ghi/xóa/sửa (khớp cách xử lý số đo), người không liên quan nhận 404.
+
+### BD-105 — Kết luận kiểm Phase 38 (không thay đổi hành vi ngoài các sửa đã nêu)
+- **`Retry-After` của trần chăm sóc = số giây thật tới 00:00 Asia/Ho_Chi_Minh kế tiếp** (trước đó xấp xỉ).
+- **Log che thêm trường lối sống** (`REDACT_PATHS`): mọi số/văn bản tự khai của sáu trụ cột nằm trong danh sách.
+- **403 cho người có quan hệ không scope được giữ** (BD-10) dù cho phép dò id UUID; ghi nhận là giới hạn, quyết định thay đổi thuộc sản phẩm.
+- **Không bật xóa dữ liệu không hồi phục**; chính sách lưu giữ cho dữ liệu lối sống vẫn mở (BD-33).
+- Test dùng đồng hồ ghim chỉ cho `Date` (`pinDate`), không bao giờ ghim timer thật; trần theo ngày của việc nhờ không ghim vì so với `now()` của DB.
