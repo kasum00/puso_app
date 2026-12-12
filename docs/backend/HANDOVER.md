@@ -1,6 +1,6 @@
 # Bàn giao dự án PUSO — trạng thái cục bộ sau Phase 38 (nghiệm thu cục bộ)
 
-> Đọc kèm `PHASE_38_REPORT.md` (kết quả cổng cuối), `FINAL_ACCEPTANCE.md` (checklist + backlog) và `runbooks/local-operations.md` §9 (cài đặt/khởi động/tắt/xử lý sự cố). Các số trong bảng bên dưới là của Phase 31 nếu không ghi khác; số mới nhất: backend unit 243, integration 657 (41 suite), vitest 185, E2E mock 11, E2E thật 23.
+> Xác minh cuối: `PHASE_38_1_REPORT.md`; artifact receipt `release/phase38_1-evidence/verification.json` ở gốc repo; lệnh máy tính/điện thoại ở runbook §10. Đọc kèm `PHASE_38_REPORT.md` (kết quả cổng cuối), `FINAL_ACCEPTANCE.md` (checklist + backlog) và `runbooks/local-operations.md` §9 (cài đặt/khởi động/tắt/xử lý sự cố). Các số trong bảng bên dưới là của Phase 31 nếu không ghi khác; số mới nhất: backend unit 243, integration 657 (41 suite), vitest 185, E2E mock 11, E2E thật 23.
 
 > Tổng hợp từ các báo cáo phase hiện có; không thay thế chúng. **Hệ thống đạt mức sẵn sàng CỤC BỘ (dữ liệu tổng hợp). Chưa sẵn sàng staging/production** — xem `RELEASE_READINESS.md`. Mọi số đo hiệu năng là một máy, không phải bằng chứng quy mô.
 
@@ -46,7 +46,7 @@ Phase 23 (thiết bị, ingest thật; chờ phần cứng BD-14/BD-50) · LLM t
 | Hosting, IaC, secret manager, PITR, pager/on-call, dashboard | chọn nhà cung cấp sau đánh giá pháp lý (BD-15, L2) |
 | SMS, push, LLM, hosting | hợp đồng + đánh giá pháp lý (L2/L3) |
 | Pentest bên ngoài, ASVS L2 độc lập, tải quy mô thật | bên thứ ba / hạ tầng thật |
-| CVE hệ điều hành Debian chưa vá (17 HIGH/CRITICAL backend; 47 HIGH risk-engine) | quyết định image nền |
+| CVE còn lại sau Phase 38.1 (9 HIGH/CRITICAL mỗi backend/migrate; 47 HIGH risk-engine; fixable ngoài OS xem báo cáo) | quyết định image nền |
 | Văn bản đồng thuận, lưu giữ/xóa, thông báo vi phạm | pháp lý (L1) |
 | Hạn mức dung lượng, thời hạn backfill 90 ngày, ngưỡng cảnh báo | chủ sản phẩm duyệt |
 | Ngưỡng/baseline/nội dung chương trình lâm sàng | clinical owner |

@@ -92,7 +92,7 @@ describe('health data authorization (reads)', () => {
     expect((await hx.latest(viewer, subject.userId)).status).toBe(403)
     await share(subject, viewer, ['vitals'])
     expect((await hx.latest(viewer, subject.userId)).status).toBe(200)
-    await redis.flushall()
+    await redis.flushdb() // only this suite's isolated DB; preserve local/dev queues
     expect((await hx.latest(viewer, subject.userId)).status).toBe(200) // the decision never depended on Redis
   })
 

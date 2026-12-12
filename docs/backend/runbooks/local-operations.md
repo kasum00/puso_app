@@ -62,7 +62,7 @@ Chưa có PITR, chưa có sao lưu ngoài máy/khác tài khoản, chưa có mã
 | Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
 | `Can't reach database server at 127.0.0.1:55432` | Docker Desktop đã tắt/khởi động lại, container `Exited (255)` | Bật Docker Desktop; `docker start puso-postgres-1 puso-redis-1 puso-minio-1 puso-clamav-1`; chờ `healthy` (ClamAV vài phút) |
-| `global-setup`: `permission denied to terminate process` | Kết nối cũ còn giữ DB `puso_test` | Chạy lại `npm run test:int:fresh`; nếu lặp lại, tắt tiến trình jest/node còn treo |
+| `global-setup`: `permission denied to terminate process` | Kết nối cũ còn giữ DB `puso_test` | Xác định và dừng đúng Jest/API đang giữ `puso_test`, chờ kết nối đóng rồi mới chạy `npm run test:int:fresh`; không tăng quyền migrator |
 | Test/E2E chạy cùng lúc lỗi lung tung | Hai tiến trình dùng chung DB | Chỉ chạy **một** bộ test mỗi lần |
 | E2E thật: `Timed out waiting 60000ms from config.webServer` | Backend chưa build hoặc dịch vụ chưa lên | `npm run build` ở `backend/`, kiểm §2, chạy lại |
 | 401 hàng loạt khi test dời đồng hồ | Token hết hạn (TTL tối đa 3600 s) | Giữ thay đổi đồng hồ trong một giờ (xem `phase38.spec.ts`) |
@@ -70,3 +70,46 @@ Chưa có PITR, chưa có sao lưu ngoài máy/khác tài khoản, chưa có mã
 | Nhắc nhở lối sống không đến | Worker không chạy, thiếu đồng ý `lifestyle_self_report`, hộp thông báo đã tắt, hoặc đã trễ >3 giờ (bị bỏ qua) | Bật worker; kiểm đồng ý; xem `/internal/ops-status` |
 | Ảnh `docs/visual` bị đổi sau E2E | E2E ghi ảnh | `git checkout docs/visual` |
 | Biểu tượng trống | Dùng biểu tượng mới chưa nằm trong bộ con | `npm run icons:subset` |
+
+## 10. Lệnh chạy bản đã build và truy cập LAN (Phase 38.1)
+Từ thư mục giải nén, sau khi tạo `backend/.env` bằng bí mật dev riêng và cài/build theo §9. Mở ba terminal PowerShell:
+
+```powershell
+# Terminal 1: backend + dịch vụ; giữ cổng dữ liệu chỉ ở loopback
+cd backend
+docker compose --profile files up -d postgres redis minio clamav
+npm run ops:validate-env -- .env --target development
+npm run db:migrate
+npm start
+```
+```powershell
+# Terminal 2: thư mục gốc bản giải nén
+cd backend
+npm run start:worker
+```
+```powershell
+# Terminal 3: thư mục gốc; máy tính mở http://localhost:5173
+$env:VITE_API_MODE='http'
+npm run dev -- --host 0.0.0.0 --port 5173 --strictPort
+```
+Điện thoại cùng Wi-Fi: mở `http://192.168.1.69:5173` (IP quan sát lúc kiểm chứng; xem IP hiện tại bằng `ipconfig`). Chỉ frontend nhận kết nối LAN, `/api` proxy tới API loopback. Nếu Windows chặn, cho phép Node trên mạng **Private**; không mở cổng DB/Redis/MinIO ra LAN. HTTP trên địa chỉ LAN không giữ được cookie `__Host-puso_rt; Secure`: để dùng phiên đăng nhập đầy đủ cần HTTPS được điện thoại tin cậy, không bỏ thuộc tính Secure.
+
+**HTTPS LAN cho dev** (cần OpenSSL, IP máy hiện tại; chỉ dùng dữ liệu tổng hợp). Từ thư mục gốc, tạo CA/cert ngoài Git:
+
+```powershell
+$lan='192.168.1.69' # thay nếu ipconfig cho IP khác
+New-Item -ItemType Directory -Force .scratch_lan | Out-Null
+openssl req -x509 -newkey rsa:2048 -nodes -days 7 -keyout .scratch_lan/ca.key -out .scratch_lan/ca.crt -subj '/CN=PUSO Local Dev CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign'
+openssl req -newkey rsa:2048 -nodes -keyout .scratch_lan/server.key -out .scratch_lan/server.csr -subj "/CN=$lan"
+"subjectAltName=IP:$lan,DNS:localhost`nextendedKeyUsage=serverAuth`nkeyUsage=digitalSignature,keyEncipherment`nbasicConstraints=CA:FALSE" | Set-Content -Encoding ascii .scratch_lan/server.ext
+openssl x509 -req -in .scratch_lan/server.csr -CA .scratch_lan/ca.crt -CAkey .scratch_lan/ca.key -CAcreateserial -days 7 -out .scratch_lan/server.crt -extfile .scratch_lan/server.ext
+```
+Cài **chỉ `ca.crt`** và bật tin cậy CA trên điện thoại theo hệ điều hành (không chuyển `.key`). Dừng API/frontend bằng Ctrl+C; chạy lại API ở terminal 1 với `$env:APP_ORIGIN='https://192.168.1.69:5173'; npm start`. Terminal 3 từ thư mục gốc:
+
+```powershell
+$env:VITE_API_MODE='http'
+node --input-type=module -e "import {createServer} from 'vite'; import fs from 'node:fs'; const s=await createServer({server:{host:'0.0.0.0',port:5173,strictPort:true,https:{key:fs.readFileSync('.scratch_lan/server.key'),cert:fs.readFileSync('.scratch_lan/server.crt')}}}); await s.listen(); s.printUrls()"
+```
+Mở `https://192.168.1.69:5173`. Chưa kiểm trên điện thoại thật, chưa chứng minh upload/download tệp trên LAN (URL MinIO local cần cấu hình HTTPS riêng); không coi các lệnh này là bằng chứng thiết bị thật.
+
+**Tắt**: Ctrl+C ở cả ba terminal, rồi từ `backend/`: `docker compose --profile files --profile app stop`. Giữ nguyên volume; không thêm `-v`. Gói không kèm `.env`, CA hay private key. Khóa/CA dev hết hạn sau 7 ngày; không dùng cho staging/production.

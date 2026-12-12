@@ -7,7 +7,7 @@
 
 FROM node:22.21-bookworm-slim AS deps
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 RUN npm ci
 
@@ -28,7 +28,8 @@ ENV NODE_ENV=production
 # applied, and npm/npx/corepack — whose bundled dependencies (tar, glob, cross-spawn, ...) carried the
 # fixable findings — are removed. The job runs `node scripts/prisma-as-migrator.js`, which calls the
 # Prisma CLI through node directly, so none of them is needed at run time.
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \n && (find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -exec chmod a-s {} + || true)
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+ && (find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -exec chmod a-s {} + || true)
 COPY prisma ./prisma
 COPY scripts/prisma-as-migrator.js ./scripts/prisma-as-migrator.js
 USER node
@@ -39,7 +40,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 # Apply pending OS security updates; npm/npx/corepack are not needed at runtime (CMD is plain `node`) and
 # their bundled dependencies (tar, glob, minimatch, ...) were the Trivy findings in the base image.
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends openssl  && rm -rf /var/lib/apt/lists/*  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \n && (find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -exec chmod a-s {} + || true)
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends openssl  && rm -rf /var/lib/apt/lists/*  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+ && (find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -exec chmod a-s {} + || true)
 # setuid/setgid bits are removed: nothing in this container needs them, and several of the open OS findings
 # (util-linux `mount`, ...) are local-privilege-escalation issues that need a setuid helper to matter.
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
