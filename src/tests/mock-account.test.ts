@@ -4,10 +4,12 @@ import { useMockDb } from '@/services/mocks/db'
 
 describe('tài khoản demo dùng thông tin người dùng nhập', () => {
   beforeEach(() => { sessionStorage.clear(); useMockDb.getState().reset(); useMockDb.setState({ sessionUserId: null, account: null, pendingAccount: null }) })
-  it('đăng nhập bằng số điện thoại nào thì hiện số đó', async () => {
-    const r = await mockServices.auth.login('0911 222 333', 'matkhau1')
-    expect(r.user.phone).toBe('0911 222 333')
-    expect((await mockServices.auth.getSession())?.user.phone).toBe('0911 222 333')
+  it('chỉ tài khoản mẫu đăng nhập được', async () => {
+    await expect(mockServices.auth.login('0911 222 333', 'matkhau1')).rejects.toThrow()
+    await expect(mockServices.auth.login('0900000001', 'sai-mat-khau')).rejects.toThrow()
+    const r = await mockServices.auth.login('0900 000 001', 'Puso@2026')
+    expect(r.user.phone).toBe('0900 000 001')
+    expect((await mockServices.auth.getSession())?.user.fullName).toContain('Minh Anh')
   })
   it('đăng ký rồi xác thực OTP thì hiện tên và số đã nhập', async () => {
     await mockServices.auth.register({ fullName: 'Trần Văn B', phone: '0988 111 222', email: '', password: 'matkhau1' } as never)

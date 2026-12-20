@@ -125,9 +125,9 @@ export const mockServices: Services = {
     requestDeletion: async () => wait({ scheduledFor: '' }),
     getSession: async () => { const id = db().sessionUserId; return wait(id ? { user: currentUser() } : null) },
     login: async (login, pw) => {
-      if (!login.trim() || pw.length < 6) return fail('Thông tin đăng nhập chưa đúng. Hãy kiểm tra lại.')
-      const v = login.trim()
-      patchDb({ sessionUserId: S.USER.id, account: v.includes('@') ? { email: v } : { phone: v } }); return wait({ user: currentUser() })
+      const id = login.replace(/[\s.-]/g, '').replace(/^\+84/, '0')
+      if (id !== S.DEMO_ACCOUNT.phone || pw !== S.DEMO_ACCOUNT.password) return fail('Sai số điện thoại hoặc mật khẩu. Hãy dùng tài khoản mẫu được cung cấp.')
+      patchDb({ sessionUserId: S.USER.id, account: null }); return wait({ user: S.USER })
     },
     register: async (input) => {
       const i = input as { fullName?: string; phone?: string; email?: string } | undefined

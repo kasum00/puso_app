@@ -11,10 +11,12 @@ import { SCOPES } from '@/services/access/policy'
 
 export const USER: User = {
   id: 'u-minh-anh', fullName: 'Nguyễn Minh Anh', shortName: 'Minh Anh', age: 36, gender: 'Nữ', bloodType: 'O (Rh+)',
-  email: 'minhanh.demo@puso.example', phone: '0903 842 119', planName: 'PUSO Gia đình', planPricePerMonth: 249000, role: 'both',
+  email: 'minhanh.demo@puso.example', phone: '0900 000 001', planName: 'PUSO Gia đình', planPricePerMonth: 249000, role: 'both',
 }
 
 export const DEMO_OTP = '123456'
+/** Tài khoản mẫu duy nhất của bản demo/offline (dữ liệu giả) — đưa cho ban giám khảo. */
+export const DEMO_ACCOUNT = { phone: '0900000001', password: 'Puso@2026' } as const
 
 export const MEMBERS: FamilyMember[] = [
   { id: 'self', relationLabel: 'Của tôi', fullName: 'Nguyễn Minh Anh', age: 36, status: 'stable', statusLabel: 'Đang ổn định', lastSyncMin: 3 },

@@ -7,8 +7,8 @@ beforeEach(() => { latencyMs.value = 0; useMockDb.getState().reset() })
 
 describe('auth', () => {
   it('đăng nhập hợp lệ tạo phiên, mật khẩu ngắn bị từ chối', async () => {
-    await expect(s.auth.login('0903842119', '123')).rejects.toThrow()
-    expect((await s.auth.login('0903842119', 'abcdef')).user.fullName).toContain('Minh Anh')
+    await expect(s.auth.login('0900000001', '123')).rejects.toThrow()
+    expect((await s.auth.login('0900 000 001', 'Puso@2026')).user.fullName).toContain('Minh Anh')
     expect(await s.auth.getSession()).not.toBeNull()
     await s.auth.logout(); expect(await s.auth.getSession()).toBeNull()
   })
