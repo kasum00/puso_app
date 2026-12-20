@@ -4,7 +4,15 @@ import { useMockDb } from '@/services/mocks/db'
 
 describe('tài khoản demo dùng thông tin người dùng nhập', () => {
   beforeEach(() => { sessionStorage.clear(); useMockDb.getState().reset(); useMockDb.setState({ sessionUserId: null, account: null, pendingAccount: null }) })
-  it('chỉ tài khoản mẫu đăng nhập được', async () => {
+  it('đăng ký xong thì đăng nhập lại được bằng chính tài khoản đó', async () => {
+    await mockServices.auth.register({ fullName: 'Lê Thị C', phone: '0977 333 444', email: '', password: 'matkhau-c' } as never)
+    await mockServices.auth.verifyOtp('123456')
+    await mockServices.auth.logout()
+    await expect(mockServices.auth.login('0977333444', 'sai-mat-khau')).rejects.toThrow()
+    const r = await mockServices.auth.login('0977 333 444', 'matkhau-c')
+    expect(r.user.fullName).toBe('Lê Thị C'); expect(r.user.phone).toBe('0977 333 444')
+  })
+  it('chỉ tài khoản mẫu hoặc tài khoản đã đăng ký đăng nhập được', async () => {
     await expect(mockServices.auth.login('0911 222 333', 'matkhau1')).rejects.toThrow()
     await expect(mockServices.auth.login('0900000001', 'sai-mat-khau')).rejects.toThrow()
     const r = await mockServices.auth.login('0900 000 001', 'Puso@2026')

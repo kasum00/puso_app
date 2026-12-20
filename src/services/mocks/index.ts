@@ -111,6 +111,11 @@ function memberReport(m: MemberId): ReportSection {
   return { title: `${mem.relationLabel} — ${mem.fullName}`, lines, memberId: m, status: mem.status, statusLabel: mem.statusLabel, excluded }
 }
 
+/** Tài khoản do người dùng tự đăng ký trong bản demo — chỉ giữ trong bộ nhớ của phiên (không ghi ra bộ nhớ trình duyệt). */
+let registered: { id: string; fullName: string; phone: string; email: string; password: string } | null = null
+let pendingPassword = ''
+const normId = (v: string) => (v.includes('@') ? v.trim().toLowerCase() : v.replace(/[\s.-]/g, '').replace(/^\+84/, '0'))
+
 /** Người dùng hiện tại: dữ liệu mẫu, nhưng tên/số điện thoại/email là những gì người dùng đã nhập. */
 function currentUser(): typeof S.USER {
   const a = db().account
@@ -125,18 +130,25 @@ export const mockServices: Services = {
     requestDeletion: async () => wait({ scheduledFor: '' }),
     getSession: async () => { const id = db().sessionUserId; return wait(id ? { user: currentUser() } : null) },
     login: async (login, pw) => {
-      const id = login.replace(/[\s.-]/g, '').replace(/^\+84/, '0')
-      if (id !== S.DEMO_ACCOUNT.phone || pw !== S.DEMO_ACCOUNT.password) return fail('Sai số điện thoại hoặc mật khẩu. Hãy dùng tài khoản mẫu được cung cấp.')
-      patchDb({ sessionUserId: S.USER.id, account: null }); return wait({ user: S.USER })
+      const id = normId(login)
+      if (id === S.DEMO_ACCOUNT.phone && pw === S.DEMO_ACCOUNT.password) { patchDb({ sessionUserId: S.USER.id, account: null }); return wait({ user: S.USER }) }
+      const r = registered
+      if (r && (id === r.id || (r.email && id === r.email.toLowerCase())) && pw === r.password) {
+        patchDb({ sessionUserId: S.USER.id, account: { fullName: r.fullName, phone: r.phone, ...(r.email ? { email: r.email } : {}) } }); return wait({ user: currentUser() })
+      }
+      return fail('Sai số điện thoại hoặc mật khẩu. Hãy kiểm tra lại.')
     },
     register: async (input) => {
-      const i = input as { fullName?: string; phone?: string; email?: string } | undefined
+      const i = input as { fullName?: string; phone?: string; email?: string; password?: string } | undefined
+      pendingPassword = i?.password ?? ''
       patchDb({ pendingOtp: true, pendingAccount: i?.fullName && i?.phone ? { fullName: i.fullName.trim(), phone: i.phone.trim(), email: (i.email ?? '').trim() } : null })
       return wait({ otpSent: true as const })
     },
     verifyOtp: async (code) => {
       if (code !== S.DEMO_OTP) return fail('Mã OTP chưa đúng. Mã demo là 123456.')
       const pa = db().pendingAccount
+      if (pa && pendingPassword) registered = { id: normId(pa.phone), fullName: pa.fullName, phone: pa.phone, email: pa.email, password: pendingPassword }
+      pendingPassword = ''
       patchDb({ pendingOtp: false, sessionUserId: S.USER.id, account: pa ? { fullName: pa.fullName, phone: pa.phone, ...(pa.email ? { email: pa.email } : {}) } : db().account, pendingAccount: null }); return wait(undefined)
     },
     resendOtp: async () => wait(undefined),

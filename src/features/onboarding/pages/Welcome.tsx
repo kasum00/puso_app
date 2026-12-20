@@ -1,6 +1,5 @@
 import { LinkButton } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
-import { apiMode } from '@/services'
 
 const points = [
   { icon: 'monitoring', title: 'Theo dõi liên tục & dễ hiểu', body: 'Huyết áp, nhịp tim, SpO₂ và giấc ngủ được giải thích rõ ràng.' },
@@ -18,10 +17,8 @@ export default function Welcome() {
         <li key={p.title} className="flex items-start gap-3"><div className="w-11 h-11 rounded-lg bg-soft-mint text-primary-deep-teal flex items-center justify-center shrink-0"><Icon name={p.icon} className="text-[1.5rem]" /></div>
           <div><h2 className="font-title text-title-md">{p.title}</h2><p className="font-label text-label-md text-secondary-text">{p.body}</p></div></li>))}</ul>
       <div className="mt-auto flex flex-col gap-3">
-        {apiMode === 'http' ? (<>
-          <LinkButton to="/register" full>Bắt đầu thiết lập tài khoản</LinkButton>
-          <LinkButton to="/login" variant="ghost" full>Tôi đã có tài khoản — Đăng nhập</LinkButton>
-        </>) : <LinkButton to="/login" full>Đăng nhập bằng tài khoản mẫu</LinkButton>}
+        <LinkButton to="/register" full>Bắt đầu thiết lập tài khoản</LinkButton>
+        <LinkButton to="/login" variant="ghost" full>Tôi đã có tài khoản — Đăng nhập</LinkButton>
         <p className="font-label text-label-sm text-secondary-text text-center">PUSO hiện là bản mô phỏng (prototype), chưa phải thiết bị hay phần mềm y tế đã được xác nhận lâm sàng.</p>
       </div>
     </main>
