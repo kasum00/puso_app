@@ -13,7 +13,7 @@ import { DEMO_NOW, MANUAL_METRICS, fmtManualValue, fmtMeasuredAt, unitOf, valida
 import type { ManualInput } from '@/utils/manualMetrics'
 import { fmtSleep } from '@/utils/format'
 import { askGeminiDirect } from '@/services/ai/geminiDirect'
-import { hashPassword, loadAccount, newSalt, saveAccount } from './accountStore'
+import { findAccount, hashPassword, loadSnapshot, newSalt, saveAccount, saveSnapshot } from './accountStore'
 import type { StoredAccount } from './accountStore'
 
 export const latencyMs = { value: import.meta.env?.MODE === 'test' ? 0 : 180 }
@@ -138,6 +138,16 @@ function profileOf(id: MemberId) {
   return S.PROFILES.find((x) => x.memberId === id)
 }
 /** Dữ liệu trống hoàn toàn cho tài khoản vừa đăng ký — người dùng tự nhập từ đầu. */
+/** Lưu dữ liệu của tài khoản đăng ký đang dùng (nếu có) trước khi chuyển sang tài khoản khác. */
+function snapshotBlank() {
+  const st = db(); if (!st.blank || !st.account?.phone) return
+  const { reset: _r, ...rest } = st as unknown as Record<string, unknown>; void _r
+  saveSnapshot(normId(st.account.phone), rest)
+}
+function restoreSnapshot(r: { phone: string }): boolean {
+  const snap = loadSnapshot(normId(r.phone)); if (!snap || !snap.blank) return false
+  patchDb(snap as never); return true
+}
 function startBlank(acc: { fullName: string; phone: string; email: string }) {
   patchDb({
     blank: true, account: { fullName: acc.fullName, phone: acc.phone, ...(acc.email ? { email: acc.email } : {}) },
@@ -173,12 +183,13 @@ export const mockServices: Services = {
     login: async (login, pw) => {
       const id = normId(login)
       if (id === S.DEMO_ACCOUNT.phone && pw === S.DEMO_ACCOUNT.password) {
+        snapshotBlank()
         if (db().blank) useMockDb.getState().reset() // quay về bộ dữ liệu mẫu đầy đủ
         patchDb({ sessionUserId: S.USER.id, account: null, blank: false }); return wait({ user: currentUser() })
       }
-      const r = loadAccount()
-      if (r && (id === r.id || (r.email && id === r.email.toLowerCase())) && (await hashPassword(pw, r.salt)) === r.hash) {
-        if (!db().blank || db().account?.phone !== r.phone) startBlank(r)
+      const r = findAccount(id)
+      if (r && (await hashPassword(pw, r.salt)) === r.hash) {
+        if (!db().blank || db().account?.phone !== r.phone) { snapshotBlank(); if (!restoreSnapshot(r)) startBlank(r) }
         patchDb({ sessionUserId: S.USER.id }); return wait({ user: currentUser() })
       }
       return fail('Sai số điện thoại hoặc mật khẩu. Hãy kiểm tra lại.')
@@ -195,7 +206,7 @@ export const mockServices: Services = {
       if (pa && pendingPassword) {
         const salt = newSalt()
         const rec: StoredAccount = { id: normId(pa.phone), fullName: pa.fullName, phone: pa.phone, email: pa.email, salt, hash: await hashPassword(pendingPassword, salt) }
-        saveAccount(rec); startBlank(rec)
+        snapshotBlank(); saveAccount(rec); startBlank(rec)
       }
       pendingPassword = ''
       patchDb({ pendingOtp: false, sessionUserId: S.USER.id, pendingAccount: null }); return wait(undefined)

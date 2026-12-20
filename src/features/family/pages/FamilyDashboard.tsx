@@ -69,7 +69,7 @@ export default function FamilyDashboard() {
     <>
       <MainHeader title="Gia đình" subtitle="An tâm dù ở xa." actions={<><SOSPill /><IconButton icon="person_add" label="Thêm người thân" onClick={() => nav('/family/add')} /></>} />
       <main className="px-page-margin flex flex-col gap-section">
-        <EcoEntry to="/careloop" title="CareLoop: thuốc của Bố" body="Ai đã uống, cữ nào chưa, nhắc bằng giọng con cháu" />
+        <EcoEntry to="/careloop" title="CareLoop: nhắc thuốc cho người thân" body="Ai đã uống, cữ nào chưa, nhắc bằng giọng con cháu" />
         <EcoEntry to="/nudges" title="Lời nhắn gợi ý" body="PUSO thấy gì tuần này và gợi ý câu nhắn cho Bố Mẹ" />
         <QueryBoundary q={q}>
           {(all) => {
