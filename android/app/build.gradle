@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'vn.puso.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'vn.puso.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 3
+        versionName '1.2.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            debuggable false
+            // Ky bang khoa debug de file release cai duoc ngay tren dien thoai (khong dung de dua len Google Play).
+            signingConfig signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
