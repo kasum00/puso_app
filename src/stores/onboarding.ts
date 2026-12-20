@@ -7,9 +7,8 @@ interface Draft {
   consents: { vitals: boolean; ai: boolean; sos: boolean }
   set: (p: Partial<Omit<Draft, 'set'>>) => void
 }
-/** Chế độ máy chủ: không có giá trị mặc định bịa sẵn (ngày sinh, chiều cao, cân nặng, nhóm máu); đồng thuận bắt đầu từ chối. */
-const live = import.meta.env.VITE_API_MODE === 'http'
+/** Mọi chế độ (kể cả demo): không điền sẵn ngày sinh, chiều cao, cân nặng, nhóm máu; các đồng thuận bắt đầu ở trạng thái từ chối (người dùng tự chọn). */
 export const useOnboarding = create<Draft>((set) => ({
-  role: 'both', sex: 'Nữ', birthDate: live ? '' : '1990-01-01', height: live ? '' : '162', weight: live ? '' : '54', blood: live ? 'Chưa rõ' : 'O (Rh+)', conditions: [], note: '',
-  consents: live ? { vitals: false, ai: false, sos: false } : { vitals: true, ai: true, sos: true }, set: (p) => set(p),
+  role: 'both', sex: 'Nữ', birthDate: '', height: '', weight: '', blood: 'Chưa rõ', conditions: [], note: '',
+  consents: { vitals: false, ai: false, sos: false }, set: (p) => set(p),
 }))
