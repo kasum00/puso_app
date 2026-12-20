@@ -3,7 +3,7 @@ import { SubHeader } from '@/components/layout/AppHeader'
 import { Card, Section } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { LinkButton } from '@/components/ui/Button'
-import { QueryBoundary } from '@/components/ui/States'
+import { EmptyState, QueryBoundary } from '@/components/ui/States'
 import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 import { apiMode } from '@/services'
@@ -22,7 +22,9 @@ function MockHealthPlan() {
       <SubHeader title="Kế hoạch sức khỏe" back="/care" right={<LinkButton to="/plan/goals" variant="soft" icon="tune" className="px-3">Sửa</LinkButton>} />
       <main className="px-page-margin flex flex-col gap-section">
         <QueryBoundary q={q}>{({ goals }) => {
-          const g = goals.find((x) => x.id === 'g-walk') ?? goals[0]; const pct = Math.round((g.progress / g.target) * 100); const C = 2 * Math.PI * 34
+          const g = goals.find((x) => x.id === 'g-walk') ?? goals[0]
+          if (!g) return <EmptyState icon="flag" title="Chưa có mục tiêu sức khỏe" body="Hãy thêm mục tiêu đầu tiên của bạn để theo dõi tiến độ mỗi ngày." action={<LinkButton to="/plan/goals" variant="soft">Thêm mục tiêu</LinkButton>} />
+          const pct = Math.round((g.progress / g.target) * 100); const C = 2 * Math.PI * 34
           return (<>
             <Card tone="mint" className="flex flex-col gap-3"><p className="font-label text-label-sm text-primary-dark">Mục tiêu chính • Tuần này</p><div className="flex items-center gap-4">
               <svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label={`Hoàn thành ${pct}% mục tiêu hôm nay`}><circle cx="44" cy="44" r="34" fill="none" stroke="#d6e8e4" strokeWidth="9" /><circle cx="44" cy="44" r="34" fill="none" stroke="#0e6b63" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(C * pct) / 100} ${C}`} transform="rotate(-90 44 44)" /><text x="44" y="50" textAnchor="middle" className="font-title" fontSize="18" fill="#0c3c38">{pct}%</text></svg>

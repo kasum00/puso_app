@@ -3,7 +3,7 @@ import { mockServices } from '@/services/mocks'
 import { useMockDb } from '@/services/mocks/db'
 
 describe('tài khoản demo dùng thông tin người dùng nhập', () => {
-  beforeEach(() => { sessionStorage.clear(); useMockDb.getState().reset(); useMockDb.setState({ sessionUserId: null, account: null, pendingAccount: null }) })
+  beforeEach(() => { sessionStorage.clear(); useMockDb.getState().reset(); useMockDb.setState({ sessionUserId: null, account: null, pendingAccount: null, blank: false }); localStorage.clear() })
   it('đăng ký xong thì đăng nhập lại được bằng chính tài khoản đó', async () => {
     await mockServices.auth.register({ fullName: 'Lê Thị C', phone: '0977 333 444', email: '', password: 'matkhau-c' } as never)
     await mockServices.auth.verifyOtp('123456')

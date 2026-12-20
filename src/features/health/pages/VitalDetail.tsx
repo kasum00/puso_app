@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { USER } from '@/constants/seed'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { SubHeader } from '@/components/layout/AppHeader'
 import { useActiveMember } from '@/components/health/PersonSwitcher'
@@ -50,7 +51,7 @@ export default function VitalDetail() {
   const manual = useSvc(['manual', id, mm], () => (mm ? services.health.listManual(id, mm) : Promise.resolve([])))
   const week = useSvc(['series', id, metric, '7d'], () => services.health.getSeries(id, metric as MetricKey, '7d'))
   if (!cfg) return <ErrorState message="Chỉ số không tồn tại." onRetry={() => nav('/health')} />
-  const who = id === 'self' ? `Của tôi${LIVE ? '' : ' • Nguyễn Minh Anh'}` : `${member?.relationLabel ?? ''} • ${member?.fullName ?? ''}`
+  const who = id === 'self' ? `Của tôi${LIVE ? '' : ` • ${USER.fullName}`}` : `${member?.relationLabel ?? ''} • ${member?.fullName ?? ''}`
   return (
     <>
       <SubHeader title={cfg.title} subtitle={who} back="/health" right={mm ? <Button variant="ghost" icon="add" className="px-3" onClick={() => nav(`/health/manual?type=${mm}`)}>Nhập số đo</Button> : undefined} />
@@ -60,17 +61,17 @@ export default function VitalDetail() {
         {demo === 'poorSensor' && <NoticeBanner tone="attention" icon="sensors_off" title="Chất lượng tín hiệu thấp" body="Số đo có thể kém tin cậy. Hãy đo lại sau khi siết dây đeo." />}
         <QueryBoundary q={l}>{(lv) => {
           const pr = p.data; if (!pr) return <div className="skeleton h-40" />
-          const st = cfg.status(lv); const poor = demo === 'poorSensor'; const has = lv.have ? lv.have[HAVE_KEY[metric] ?? 'hr'] === true : true; const subText = LIVE ? (pr.hasBaseline ? cfg.sub(lv, pr) : 'Chưa đủ dữ liệu để có mức nền') : cfg.sub(lv, pr)
+          const st = cfg.status(lv); const poor = demo === 'poorSensor'; const has = lv.have ? lv.have[HAVE_KEY[metric] ?? 'hr'] === true : true; const subText = LIVE ? (pr.hasBaseline ? cfg.sub(lv, pr) : 'Chưa đủ dữ liệu để có mức nền') : has ? cfg.sub(lv, pr) : 'Hãy nhập số đo đầu tiên của bạn'
           return (
             <Card className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-baseline gap-1"><span className="font-metric text-metric-lg tabular-nums">{has ? cfg.hero(lv) : '—'}</span>{has && metric !== 'sleep' && <span className="font-label text-label-md text-secondary-text">{metric === 'activity' ? 'bước' : cfg.unit}</span>}</div>
-                {LIVE ? (has ? null : <StatusPill status="missing" label="Chưa có số đo" />) : demo === 'insufficientData' || demo === 'deviceDisconnected' ? <StatusPill status="missing" label="Chưa đủ dữ liệu" /> : <StatusPill status={st.s} label={st.label} />}</div>
+                {LIVE ? (has ? null : <StatusPill status="missing" label="Chưa có số đo" />) : !has ? <StatusPill status="missing" label="Chưa có số đo" /> : demo === 'insufficientData' || demo === 'deviceDisconnected' ? <StatusPill status="missing" label="Chưa đủ dữ liệu" /> : <StatusPill status={st.s} label={st.label} />}</div>
               <p className="font-label text-label-md text-secondary-text">{subText}</p>
               <ReadAloudButton text={has ? `${cfg.title}: ${cfg.hero(lv).replace('/', ' trên ')} ${metric === 'sleep' ? '' : cfg.unit === 'mmHg' ? 'mi-li-mét thủy ngân' : cfg.unit}. ${LIVE ? '' : `${st.label}. `}${subText}.` : `${cfg.title}: chưa có số đo.`} />
               <div className="flex flex-wrap justify-between gap-2 pt-2 border-t border-border-subtle font-label text-label-sm text-secondary-text">
                 <span>{has ? `Cập nhật: ${metric === 'bloodPressure' ? `${lv.bpTime}${LIVE ? '' : ' hôm nay'}` : `${lv.freshnessMin} phút trước`}` : 'Chưa có số đo'}</span><span>Nguồn: {metric === 'bloodPressure' ? sourceLabel[lv.bpSource] : lv.sources?.[metric as 'heartRate'] ? 'Người dùng nhập' : cfg.source}</span>
-                {!LIVE && <span className="inline-flex items-center gap-1"><Icon name={poor ? 'warning' : 'verified'} className="text-[1rem]" />{poor ? 'Độ tin cậy thấp' : 'Độ tin cậy cao'}</span>}</div>
+                {!LIVE && has && <span className="inline-flex items-center gap-1"><Icon name={poor ? 'warning' : 'verified'} className="text-[1rem]" />{poor ? 'Độ tin cậy thấp' : 'Độ tin cậy cao'}</span>}</div>
             </Card>)
         }}</QueryBoundary>
         <SegmentedControl label="Chọn khoảng thời gian" value={range} onChange={setRange} options={ranges} className="[&_button]:px-1" />

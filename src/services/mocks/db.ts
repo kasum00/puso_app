@@ -11,11 +11,17 @@ import type {
  * Lưu vào sessionStorage (không phải localStorage) để dữ liệu sức khỏe do người dùng nhập trong bản demo
  * không tồn tại lâu dài trên máy sau khi đóng tab. Sản phẩm thật không lưu dữ liệu y tế ở web storage.
  */
+export interface AccountInfo {
+  fullName?: string; phone?: string; email?: string
+  body?: { sex: 'Nữ' | 'Nam'; birthDate: string; height: string; weight: string; blood: string; conditions: string[] }
+}
 export interface MockDb {
   sessionUserId: string | null
   pendingOtp: boolean
   /** Thông tin tài khoản do người dùng nhập khi đăng nhập/đăng ký (bản demo không dùng số điện thoại cố định). */
-  account: { fullName?: string; phone?: string; email?: string } | null
+  account: AccountInfo | null
+  /** true = tài khoản đăng ký mới: mọi dữ liệu bắt đầu trống, người dùng tự nhập. */
+  blank: boolean
   pendingAccount: { fullName: string; phone: string; email: string } | null
   members: FamilyMember[]
   devices: Device[]
@@ -44,7 +50,8 @@ const idle: EmergencyEvent = { id: 'em-demo', startedAt: '', state: 'idle', simu
 export const seedState = () => ({
   sessionUserId: null as string | null,
   pendingOtp: false,
-  account: null as { fullName?: string; phone?: string; email?: string } | null,
+  account: null as AccountInfo | null,
+  blank: false,
   pendingAccount: null as { fullName: string; phone: string; email: string } | null,
   members: structuredClone(S.MEMBERS),
   devices: structuredClone(S.DEVICES),

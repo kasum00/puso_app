@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { USER } from '@/constants/seed'
 import { Link, useNavigate } from 'react-router-dom'
 import { SubHeader } from '@/components/layout/AppHeader'
 import { Card } from '@/components/ui/Card'
@@ -21,7 +22,7 @@ export default function AiAssistant() {
         <AiOfflineNotice />
         <Card tone="ai" className="flex flex-col gap-3">
           <div className="flex items-center justify-between"><p className="font-label text-label-md text-secondary-text">{apiMode === 'http' ? 'Chỉ số gần nhất' : 'Tổng hợp sáng nay • 02/12'}</p>{apiMode !== 'http' && <span className="font-label text-label-sm bg-soft-mint text-on-soft-mint px-2 py-0.5 rounded-full">Giải thích AI</span>}</div>
-          {apiMode === 'http' ? <p className="font-body text-body-lg text-pretty">Hỏi mình về đột quỵ: dấu hiệu BE-FAST, yếu tố nguy cơ, cách dự phòng. Mình chỉ trả lời từ tài liệu y khoa chính thức, không đủ thông tin thì sẽ nói rõ, và không gửi dữ liệu cá nhân của bạn lên dịch vụ AI.</p> : <p className="font-body text-body-lg text-pretty">Chào Minh Anh, các chỉ số của bạn đang ổn định. Huyết áp sáng nay tăng nhẹ lên {v.data?.sys ?? 128}/{v.data?.dia ?? 82} mmHg và số bước đi bộ giảm 12% trong 5 ngày qua.</p>}
+          {apiMode === 'http' || !(v.data && v.data.sys > 0) ? <p className="font-body text-body-lg text-pretty">Hỏi mình về đột quỵ: dấu hiệu BE-FAST, yếu tố nguy cơ, cách dự phòng. Mình chỉ trả lời từ tài liệu y khoa chính thức, không đủ thông tin thì sẽ nói rõ, và không gửi dữ liệu cá nhân của bạn lên dịch vụ AI.</p> : <p className="font-body text-body-lg text-pretty">Chào {USER.shortName}, các chỉ số của bạn đang ổn định. Huyết áp sáng nay tăng nhẹ lên {v.data?.sys ?? 128}/{v.data?.dia ?? 82} mmHg và số bước đi bộ giảm 12% trong 5 ngày qua.</p>}
           <div className="flex gap-2 flex-wrap">
             {(apiMode !== 'http' || v.data?.have?.bp) && <Link to="/health/vitals/bloodPressure" className="inline-flex items-center gap-1.5 min-h-[48px] px-3 rounded-full bg-card-surface border border-ai-border font-label text-label-md"><Icon name="monitor_heart" className="text-[1.125rem] text-primary-deep-teal" />{v.data?.sys ?? 128}/{v.data?.dia ?? 82} mmHg</Link>}
             {(apiMode !== 'http' || v.data?.have?.hr) && <Link to="/health/vitals/heartRate" className="inline-flex items-center gap-1.5 min-h-[48px] px-3 rounded-full bg-card-surface border border-ai-border font-label text-label-md"><Icon name="favorite" className="text-[1.125rem] text-primary-deep-teal" />{v.data?.hr ?? 72} bpm</Link>}</div>

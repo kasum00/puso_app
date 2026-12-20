@@ -1,10 +1,10 @@
 import * as S from '@/constants/seed'
 import { buildSeries } from '@/utils/series'
-import { db, patchDb } from './db'
+import { db, patchDb, useMockDb } from './db'
 import { mockRiskProfile } from './riskprofile'
 import { mockImaging } from './imaging'
 import type { MedicalCardData, Services } from '../interfaces'
-import type { LifestyleGoalInfo, LifestyleGoalInput, LifestyleReminderInfo, LifestyleReminderInput, ActivityLogInput, EntryPatchInput, HabitLogInput, MealLogInput, StressLogInput, RelaxationLogInput, SocialLogInput, SubstanceLogInput, LifestyleEntryInfo, LifestylePillar, LifestyleSummaryInfo, PillarState, SleepLogInput, AccessScope, ManualMeasurement, ManualMetric, MemberId, MetricKey, MetricPoint, RiskAssessment, ReportSection } from '@/types/domain'
+import type { LifestyleGoalInfo, LifestyleGoalInput, LifestyleReminderInfo, LifestyleReminderInput, ActivityLogInput, EntryPatchInput, HabitLogInput, MealLogInput, StressLogInput, RelaxationLogInput, SocialLogInput, SubstanceLogInput, LifestyleEntryInfo, LifestylePillar, LifestyleSummaryInfo, PillarState, SleepLogInput, AccessScope, ManualMeasurement, ManualMetric, MemberId, MetricKey, MetricPoint, RiskAssessment, ReportSection, HealthProfile } from '@/types/domain'
 import type { LatestVitals } from '@/constants/seed'
 import {
   AccessDeniedError, PRESETS, SCOPES, canAccess, filterAlerts, filterAppointments, filterNotifications, filterTasks, redactMember, scopeLabel,
@@ -13,6 +13,8 @@ import { DEMO_NOW, MANUAL_METRICS, fmtManualValue, fmtMeasuredAt, unitOf, valida
 import type { ManualInput } from '@/utils/manualMetrics'
 import { fmtSleep } from '@/utils/format'
 import { askGeminiDirect } from '@/services/ai/geminiDirect'
+import { hashPassword, loadAccount, newSalt, saveAccount } from './accountStore'
+import type { StoredAccount } from './accountStore'
 
 export const latencyMs = { value: import.meta.env?.MODE === 'test' ? 0 : 180 }
 const wait = <T,>(v: T): Promise<T> => new Promise((r) => setTimeout(() => r(structuredClone(v)), latencyMs.value))
@@ -27,6 +29,7 @@ const guard = (m: MemberId, s: AccessScope) => { if (!can(m, s)) throw new Acces
 const knownMember = (m: MemberId) => must(db().members.find((x) => x.id === m), 'Không tìm thấy người thân')
 
 const riskFor = (id: MemberId): RiskAssessment => {
+  if (db().blank && id === 'self') return { memberId: id, status: 'insufficient_data', level: 'insufficient', levelLabel: 'Chưa đủ dữ liệu', assessedOn: '', summary: 'Bạn chưa có số đo nào nên PUSO chưa thể đánh giá nguy cơ. Hãy nhập số đo hoặc kết nối thiết bị để bắt đầu.', missingData: ['Huyết áp', 'Nhịp tim', 'SpO₂', 'Giấc ngủ'], completeness: 0, factors: [], trend: [] }
   if (id === 'father')
     return { memberId: id, level: 'moderate', levelLabel: 'Mức trung bình', assessedOn: '02/12/2026', summary: 'Huyết áp buổi sáng cao hơn mức nền trong 3 ngày. Đây là đánh giá nguy cơ từ dữ liệu theo dõi, không phải chẩn đoán.',
       factors: [
@@ -55,7 +58,7 @@ const today = DEMO_NOW.slice(0, 10)
 
 /** Gộp số đo nhập tay MỚI HƠN số đo thiết bị vào "giá trị mới nhất", có ghi rõ nguồn. */
 function latestWithManual(m: MemberId): LatestVitals {
-  const base = structuredClone(must(S.LATEST[m], 'Không có dữ liệu'))
+  const base = structuredClone(db().blank && m === 'self' ? BLANK_LATEST : must(S.LATEST[m], 'Không có dữ liệu'))
   const out: LatestVitals = { ...base, sources: {} }
   const deviceAt = { bp: `${today}T${base.bpTime}`, other: minusMin(DEMO_NOW, base.freshnessMin), sleep: `${today}T06:09` }
   const newest = (metric: ManualMetric) => manualOf(m, metric)[0]
@@ -65,6 +68,10 @@ function latestWithManual(m: MemberId): LatestVitals {
     const x = newest(metric); if (x && x.measuredAt > since) { out[key] = x.value; out.sources![metric] = { source: 'manual', timeLabel: fmtMeasuredAt(x.measuredAt) } }
   }
   apply('heartRate', 'hr', deviceAt.other); apply('spo2', 'spo2', deviceAt.other); apply('temperature', 'tempC', deviceAt.other); apply('sleep', 'sleepMin', deviceAt.sleep)
+  if (out.have) { // tài khoản mới: chỉ số nào có số đo nhập tay thì mới "có dữ liệu"
+    if (out.bpSource === 'manual' && bp) out.have.bp = true
+    for (const [metric, key] of [['heartRate', 'hr'], ['spo2', 'spo2'], ['temperature', 'temp'], ['sleep', 'sleep']] as const) if (out.sources?.[metric]) out.have[key] = true
+  }
   const w = newest('weight'); if (w) { out.weightKg = w.value; out.sources!.weight = { source: 'manual', timeLabel: fmtMeasuredAt(w.measuredAt) } }
   const g = newest('glucose'); if (g) { out.glucose = g.value; out.sources!.glucose = { source: 'manual', timeLabel: fmtMeasuredAt(g.measuredAt) } }
   return out
@@ -92,7 +99,7 @@ const validationError = (metric: ManualMetric, i: ManualInput) => { const e = va
 function memberReport(m: MemberId): ReportSection {
   const mem = redactMember(knownMember(m), db().permissions); const excluded: AccessScope[] = []
   const lines: string[] = []
-  const l = S.LATEST[m]; const p = S.PROFILES.find((x) => x.memberId === m)
+  const l = S.LATEST[m]; const p = profileOf(m)
   if (can(m, 'vitals') && l && p) {
     const v = latestWithManual(m)
     lines.push(`Huyết áp mới nhất ${v.sys}/${v.dia} mmHg (nền ${p.baselineBp.sys}/${p.baselineBp.dia})${v.bpSource === 'manual' ? ' — người dùng nhập' : ''}`, `Nhịp tim ${v.hr} bpm • SpO₂ ${v.spo2}% • Ngủ ${fmtSleep(v.sleepMin)}`)
@@ -111,18 +118,52 @@ function memberReport(m: MemberId): ReportSection {
   return { title: `${mem.relationLabel} — ${mem.fullName}`, lines, memberId: m, status: mem.status, statusLabel: mem.statusLabel, excluded }
 }
 
-/** Tài khoản do người dùng tự đăng ký trong bản demo — chỉ giữ trong bộ nhớ của phiên (không ghi ra bộ nhớ trình duyệt). */
-let registered: { id: string; fullName: string; phone: string; email: string; password: string } | null = null
+/** Tài khoản do người dùng tự đăng ký (danh tính + băm mật khẩu) lưu ở accountStore; dữ liệu sức khỏe không lưu ở đó. */
 let pendingPassword = ''
 const normId = (v: string) => (v.includes('@') ? v.trim().toLowerCase() : v.replace(/[\s.-]/g, '').replace(/^\+84/, '0'))
+const ageOf = (iso: string): number | undefined => { const d = new Date(iso); if (!iso || Number.isNaN(d.getTime())) return undefined; const n = new Date(DEMO_NOW); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a -= 1; return a >= 0 && a < 130 ? a : undefined }
 
-/** Người dùng hiện tại: dữ liệu mẫu, nhưng tên/số điện thoại/email là những gì người dùng đã nhập. */
-function currentUser(): typeof S.USER {
-  const a = db().account
-  if (!a) return S.USER
-  const fullName = a.fullName || S.USER.fullName
-  return { ...S.USER, fullName, shortName: a.fullName ? (fullName.split(/\s+/).pop() ?? fullName) : S.USER.shortName, phone: a.phone ?? S.USER.phone, email: a.email ?? S.USER.email }
+const BLANK_LATEST: LatestVitals = {
+  hr: 0, hrNote: '', sys: 0, dia: 0, bpTime: '', bpSource: 'manual', spo2: 0, hrv: 0, sleepMin: 0, deepSleepMin: 0, steps: 0, stepsDeltaPct: 0, tempC: 0, stress: 0, freshnessMin: 0,
+  have: { hr: false, bp: false, spo2: false, hrv: false, sleep: false, steps: false, temp: false, stress: false }, stale: true, lastSyncAt: null,
 }
+/** Hồ sơ nền của một thành viên; tài khoản mới chỉ có hồ sơ của chính mình, dựng từ những gì người dùng đã nhập. */
+function profileOf(id: MemberId) {
+  if (db().blank) {
+    if (id !== 'self') return undefined
+    const b = db().account?.body
+    return { memberId: 'self', heightCm: Number(b?.height) || 0, weightKg: Number(b?.weight) || 0, conditions: b?.conditions ?? [], allergies: [] as string[], smoker: false,
+      baselineBp: { sys: 120, dia: 80 }, baselineHr: 70, baselineSleepMin: 420, baselineDeepSleepMin: 90, activityGoalMin: 30 } as HealthProfile
+  }
+  return S.PROFILES.find((x) => x.memberId === id)
+}
+/** Dữ liệu trống hoàn toàn cho tài khoản vừa đăng ký — người dùng tự nhập từ đầu. */
+function startBlank(acc: { fullName: string; phone: string; email: string }) {
+  patchDb({
+    blank: true, account: { fullName: acc.fullName, phone: acc.phone, ...(acc.email ? { email: acc.email } : {}) },
+    members: [{ id: 'self', relationLabel: 'Của tôi', fullName: acc.fullName, age: 0, status: 'stable', statusLabel: 'Chưa có dữ liệu', lastSyncMin: 0 }],
+    devices: [], alerts: [], medications: [], doseLogs: [], tasks: [], appointments: [], records: [], goals: [], notifications: [], manualMeasurements: [],
+    shares: [], connectedProviderIds: [], dataRequests: [], accessLog: [], permissions: [], accessRequests: [],
+    consents: S.CONSENTS.map((c) => ({ ...c, granted: false })),
+  })
+  applyUser()
+}
+
+const DEFAULT_USER = structuredClone(S.USER)
+/**
+ * Đồng bộ đối tượng người dùng dùng chung (S.USER) với phiên hiện tại: tài khoản mẫu = hồ sơ mẫu;
+ * tài khoản tự đăng ký = tên/số/email/chỉ số cơ thể người dùng đã nhập (các màn đọc USER trực tiếp sẽ hiện đúng).
+ */
+function applyUser() {
+  Object.assign(S.USER, DEFAULT_USER)
+  const a = db().account
+  if (!a || !db().blank) return
+  const b = a.body; const fullName = a.fullName || DEFAULT_USER.fullName
+  Object.assign(S.USER, { fullName, shortName: fullName.split(/\s+/).pop() ?? fullName, phone: a.phone ?? '', email: a.email ?? '',
+    age: (b ? ageOf(b.birthDate) : undefined) ?? 0, gender: b?.sex ?? DEFAULT_USER.gender, bloodType: b?.blood ?? 'Chưa rõ', planName: 'dùng thử', planPricePerMonth: 0 })
+}
+function currentUser(): typeof S.USER { applyUser(); return S.USER }
+applyUser()
 
 export const mockServices: Services = {
   auth: {
@@ -131,10 +172,14 @@ export const mockServices: Services = {
     getSession: async () => { const id = db().sessionUserId; return wait(id ? { user: currentUser() } : null) },
     login: async (login, pw) => {
       const id = normId(login)
-      if (id === S.DEMO_ACCOUNT.phone && pw === S.DEMO_ACCOUNT.password) { patchDb({ sessionUserId: S.USER.id, account: null }); return wait({ user: S.USER }) }
-      const r = registered
-      if (r && (id === r.id || (r.email && id === r.email.toLowerCase())) && pw === r.password) {
-        patchDb({ sessionUserId: S.USER.id, account: { fullName: r.fullName, phone: r.phone, ...(r.email ? { email: r.email } : {}) } }); return wait({ user: currentUser() })
+      if (id === S.DEMO_ACCOUNT.phone && pw === S.DEMO_ACCOUNT.password) {
+        if (db().blank) useMockDb.getState().reset() // quay về bộ dữ liệu mẫu đầy đủ
+        patchDb({ sessionUserId: S.USER.id, account: null, blank: false }); return wait({ user: currentUser() })
+      }
+      const r = loadAccount()
+      if (r && (id === r.id || (r.email && id === r.email.toLowerCase())) && (await hashPassword(pw, r.salt)) === r.hash) {
+        if (!db().blank || db().account?.phone !== r.phone) startBlank(r)
+        patchDb({ sessionUserId: S.USER.id }); return wait({ user: currentUser() })
       }
       return fail('Sai số điện thoại hoặc mật khẩu. Hãy kiểm tra lại.')
     },
@@ -147,9 +192,13 @@ export const mockServices: Services = {
     verifyOtp: async (code) => {
       if (code !== S.DEMO_OTP) return fail('Mã OTP chưa đúng. Mã demo là 123456.')
       const pa = db().pendingAccount
-      if (pa && pendingPassword) registered = { id: normId(pa.phone), fullName: pa.fullName, phone: pa.phone, email: pa.email, password: pendingPassword }
+      if (pa && pendingPassword) {
+        const salt = newSalt()
+        const rec: StoredAccount = { id: normId(pa.phone), fullName: pa.fullName, phone: pa.phone, email: pa.email, salt, hash: await hashPassword(pendingPassword, salt) }
+        saveAccount(rec); startBlank(rec)
+      }
       pendingPassword = ''
-      patchDb({ pendingOtp: false, sessionUserId: S.USER.id, account: pa ? { fullName: pa.fullName, phone: pa.phone, ...(pa.email ? { email: pa.email } : {}) } : db().account, pendingAccount: null }); return wait(undefined)
+      patchDb({ pendingOtp: false, sessionUserId: S.USER.id, pendingAccount: null }); return wait(undefined)
     },
     resendOtp: async () => wait(undefined),
     logout: async () => { patchDb({ sessionUserId: null }); return wait(undefined) },
@@ -167,21 +216,33 @@ export const mockServices: Services = {
   },
   user: {
     getProfile: async (id) => {
-      const p = structuredClone(must(S.PROFILES.find((x) => x.memberId === id), 'Không tìm thấy hồ sơ'))
+      const p = structuredClone(must(profileOf(id), 'Không tìm thấy hồ sơ'))
       guard(id, 'vitals') // mức nền dùng cho biểu đồ thuộc phạm vi chỉ số
       if (!can(id, 'records')) { p.conditions = []; p.allergies = [] } // bệnh nền/dị ứng thuộc hồ sơ bệnh án
       return wait(p)
     },
-    saveOnboarding: async () => wait(undefined),
-    getBody: async () => { const p = must(S.PROFILES.find((x) => x.memberId === 'self'), 'Không tìm thấy hồ sơ'); return wait({ sex: S.USER.gender, birthDate: '1990-01-01', height: String(p.heightCm), weight: String(p.weightKg), blood: S.USER.bloodType || 'Chưa rõ' }) },
+    saveOnboarding: async (input) => {
+      const d = input as { sex: 'Nữ' | 'Nam'; birthDate: string; height: string; weight: string; blood: string; conditions: string[]; consents: { vitals: boolean; ai: boolean } }
+      if (db().blank) patchDb((st) => ({
+        account: { ...(st.account ?? {}), body: { sex: d.sex, birthDate: d.birthDate, height: d.height, weight: d.weight, blood: d.blood, conditions: d.conditions ?? [] } },
+        members: st.members.map((m) => (m.id === 'self' ? { ...m, age: ageOf(d.birthDate) ?? m.age } : m)),
+        consents: st.consents.map((c) => (c.id === 'c-device' ? { ...c, granted: !!d.consents?.vitals } : c.id === 'c-ai' ? { ...c, granted: !!d.consents?.ai } : c)),
+      }))
+      applyUser(); return wait(undefined)
+    },
+    getBody: async () => {
+      const bd = db().blank ? db().account?.body : undefined
+      if (db().blank) return wait({ sex: bd?.sex ?? S.USER.gender, birthDate: bd?.birthDate ?? '', height: bd?.height ?? '', weight: bd?.weight ?? '', blood: bd?.blood ?? 'Chưa rõ' })
+      const p = must(profileOf('self'), 'Không tìm thấy hồ sơ'); return wait({ sex: S.USER.gender, birthDate: '1990-01-01', height: String(p.heightCm), weight: String(p.weightKg), blood: S.USER.bloodType || 'Chưa rõ' })
+    },
     saveBody: async () => wait(undefined),
-    updateProfile: async (id, patch) => { if (id !== 'self') return fail('Chỉ có thể sửa hồ sơ của chính bạn.'); return wait({ ...must(S.PROFILES.find((p) => p.memberId === id), 'Không tìm thấy hồ sơ'), ...patch }) },
+    updateProfile: async (id, patch) => { if (id !== 'self') return fail('Chỉ có thể sửa hồ sơ của chính bạn.'); return wait({ ...must(profileOf(id), 'Không tìm thấy hồ sơ'), ...patch }) },
   },
   health: {
     getLatest: async (id) => { guard(id, 'vitals'); return wait(latestWithManual(id)) },
     getSeries: async (id, metric, range) => {
       guard(id, 'vitals')
-      const l = latestWithManual(id); const p = must(S.PROFILES.find((x) => x.memberId === id), 'Không có hồ sơ')
+      const l = latestWithManual(id); const p = must(profileOf(id), 'Không có hồ sơ')
       const mk = {
         heartRate: () => buildSeries(id, metric, range, p.baselineHr, l.hr, 4),
         hrv: () => buildSeries(id, metric, range, 45, l.hrv, 5),
@@ -193,7 +254,8 @@ export const mockServices: Services = {
         stress: () => buildSeries(id, metric, range, 30, l.stress, 6),
       }[metric]
       const mm = seriesMetric[metric]
-      return wait(mm ? mergeManual(mk(), manualOf(id, mm), range === '1d') : mk())
+      const pts = mm ? mergeManual(mk(), manualOf(id, mm), range === '1d') : mk()
+      return wait(db().blank && id === 'self' ? pts.filter((x) => x.source === 'manual') : pts)
     },
     listManual: async (id, metric) => { guard(id, 'vitals'); return wait(manualOf(id, metric)) },
     addManual: async (id, metric, input) => {
@@ -309,7 +371,7 @@ export const mockServices: Services = {
         return wait({ id: uid('ai'), text: `Mình không thể trả lời về sức khỏe của ${m.relationLabel} vì ${m.relationLabel} chưa chia sẻ chỉ số và đánh giá sức khỏe với bạn. Bạn có thể gửi yêu cầu cấp quyền; ${m.relationLabel} sẽ quyết định có đồng ý hay không.`, links: [{ label: `Mở hồ sơ ${m.relationLabel}`, to: `/family/${target}` }] })
       }
       // Bản APK offline (VITE_GEMINI_DIRECT=true): trả lời bằng Gemini gọi trực tiếp từ app; chỉ gửi số liệu ẩn danh làm tròn của chính người dùng, không bao giờ tên/SĐT.
-      if (import.meta.env.VITE_GEMINI_DIRECT === 'true') { const v = target ? undefined : latestWithManual('self'); return askGeminiDirect(prompt, v ? { sys: v.sys, dia: v.dia, hr: v.hr, spo2: v.spo2 } : undefined) }
+      if (import.meta.env.VITE_GEMINI_DIRECT === 'true') { const v = target ? undefined : latestWithManual('self'); return askGeminiDirect(prompt, v && v.sys > 0 && v.hr > 0 && v.spo2 > 0 ? { sys: v.sys, dia: v.dia, hr: v.hr, spo2: v.spo2 } : undefined) }
       const out = target === 'father' ? { text: `Huyết áp sáng nay của bố là ${latestWithManual('father').sys}/${latestWithManual('father').dia} mmHg, cao hơn mức nền 128/80 mmHg trong 3 ngày liên tiếp. Bạn có thể nhắc bố nghỉ ngơi 5 phút rồi đo lại. Đây là thông tin tham khảo, không thay thế bác sĩ.`, links: [...(can('father', 'alerts') ? [{ label: 'Xem chi tiết cảnh báo', to: '/alerts/al-bp-father' }] : []), { label: 'Hồ sơ của bố', to: '/family/father' }] }
         : target === 'mother' ? { text: 'Các chỉ số tim mạch gần đây của mẹ gần mức nền cá nhân. Đêm qua chưa có dữ liệu giấc ngủ vì đồng hồ hết pin — thiếu dữ liệu không có nghĩa là mọi thứ đều ổn. Đây là thông tin tham khảo, không thay thế bác sĩ.', links: [{ label: 'Hồ sơ của mẹ', to: '/family/mother' }] }
           : q.includes('làm gì') || q.includes('hôm nay') ? { text: 'Hôm nay bạn có thể: đo lại huyết áp vào chiều sau khi nghỉ 5 phút, đi bộ nhẹ 30 phút và uống thuốc đúng giờ nếu bác sĩ đã kê. Các chỉ số của bạn hiện ổn định so với mức nền, nhưng điều này không đảm bảo sức khỏe hoàn toàn tốt.', links: [{ label: 'Xem kế hoạch sức khỏe', to: '/plan' }] }
@@ -335,13 +397,13 @@ export const mockServices: Services = {
     reset: async () => { patchDb({ emergency: { id: 'em-demo', startedAt: '', state: 'idle', simulated: true, timeline: [] } }); return wait(undefined) },
     getMedicalCard: async (id) => {
       const m = knownMember(id); guard(id, 'sos')
-      const p = must(S.PROFILES.find((x) => x.memberId === id), 'Không tìm thấy hồ sơ')
+      const p = must(profileOf(id), 'Không tìm thấy hồ sơ')
       const contacts: Record<string, MedicalCardData['contact']> = {
-        self: { name: 'Nguyễn Văn Minh', relation: 'Bố', phone: '0903 128 456' },
+        ...(db().blank ? {} : { self: { name: 'Nguyễn Văn Minh', relation: 'Bố', phone: '0903 128 456' } }),
         father: { name: currentUser().fullName, relation: 'Con gái', phone: currentUser().phone }, mother: { name: currentUser().fullName, relation: 'Con gái', phone: currentUser().phone },
       }
       const card: MedicalCardData = {
-        memberId: id, fullName: m.fullName, age: m.age, sex: id === 'father' ? 'Nam' : 'Nữ', bloodType: id === 'self' ? S.USER.bloodType : 'Chưa khai báo',
+        memberId: id, fullName: m.fullName, age: m.age, sex: db().blank ? (db().account?.body?.sex ?? 'Nữ') : id === 'father' ? 'Nam' : 'Nữ', bloodType: db().blank ? (db().account?.body?.blood ?? 'Chưa rõ') : id === 'self' ? S.USER.bloodType : 'Chưa khai báo',
         conditions: p.conditions, allergies: p.allergies,
         medications: db().medications.filter((x) => x.memberId === id && x.active).map((x) => `${x.name} ${x.dose} (${x.slot}, ${x.mealNote.toLowerCase()})`),
         contact: contacts[id] ?? null,
@@ -413,8 +475,9 @@ export const mockServices: Services = {
       groups: memberId === 'self' ? [{ group: 'lifestyle' as const, goals: [], pillars: (['nutrition', 'activity', 'sleep'] as const).map((pillar) => ({ pillar, status: 'no_data' as const, daysWithData: 0, daysInPeriod: 30, sources: [] })) }, { group: 'lifestyle_sensitive' as const, goals: [], pillars: (['stress', 'substances', 'social'] as const).map((pillar) => ({ pillar, status: 'no_data' as const, daysWithData: 0, daysInPeriod: 30, sources: [] })) }] : [] }),
     shareLifestyle: async () => wait({ url: undefined }),
     get: async (scope) => {
+      if (scope === 'personal' && db().blank) return wait({ id: 'rep-personal', scope, title: 'Báo cáo sức khỏe cá nhân', periodLabel: 'Chưa có dữ liệu', generatedFrom: 'Chưa có dữ liệu thiết bị hoặc số đo nhập tay', sections: [{ title: 'Chỉ số đo', lines: manualOf('self').length ? manualOf('self').slice(0, 5).map((x) => `${fmtMeasuredAt(x.measuredAt)}: ${MANUAL_METRICS[x.metric].short} ${fmtManualValue(x)} ${unitOf(x.metric)} — Người dùng nhập`) : ['Chưa có số đo nào.'] }, { title: 'Lưu ý', lines: ['Báo cáo tổng hợp dữ liệu theo dõi, không phải chẩn đoán y khoa.'] }] } as never)
       if (scope === 'personal') {
-        const v = latestWithManual('self'); const p = must(S.PROFILES.find((x) => x.memberId === 'self'), 'Không có hồ sơ'); const man = manualOf('self')
+        const v = latestWithManual('self'); const p = must(profileOf('self'), 'Không có hồ sơ'); const man = manualOf('self')
         return wait({ id: 'rep-personal', scope, title: 'Báo cáo sức khỏe cá nhân', periodLabel: '03/11 – 02/12/2026', generatedFrom: 'Dữ liệu PUSO Watch, máy đo huyết áp và số đo bạn tự nhập', sections: [
           { title: 'Chỉ số đo', lines: [`Nhịp tim nghỉ trung bình 68 bpm (nền ${p.baselineHr})`, `Huyết áp mới nhất ${v.sys}/${v.dia} mmHg (nền ${p.baselineBp.sys}/${p.baselineBp.dia})${v.bpSource === 'manual' ? ' — người dùng nhập' : ''}`, `SpO₂ ${v.spo2}%`] },
           { title: 'Giấc ngủ & vận động', lines: [`Ngủ ${fmtSleep(v.sleepMin)}, ngủ sâu ${fmtSleep(v.deepSleepMin)}`, `Vận động ${v.stepsDeltaPct < 0 ? 'giảm' : 'tăng'} ${Math.abs(v.stepsDeltaPct)}% so với tuần trước`] },

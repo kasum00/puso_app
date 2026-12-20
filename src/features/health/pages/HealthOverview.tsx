@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { USER } from '@/constants/seed'
 import { Link } from 'react-router-dom'
 import { MainHeader } from '@/components/layout/AppHeader'
 import { useActiveMember, PersonSwitcher } from '@/components/health/PersonSwitcher'
@@ -41,7 +42,7 @@ export default function HealthOverview() {
   const bp = useSvc(['series', id, 'bloodPressure', '7d'], () => services.health.getSeries(id, 'bloodPressure', '7d'))
   const risk = useSvc(['risk', id], () => services.risk.get(id))
   const records = useSvc(['records', id], () => services.record.list(id))
-  const name = id === 'self' ? `Hồ sơ của tôi${LIVE && member?.fullName ? ` • ${member.fullName}` : LIVE ? '' : ' • Minh Anh'}` : `Hồ sơ của ${member?.relationLabel ?? ''} • ${member?.fullName ?? ''}`
+  const name = id === 'self' ? `Hồ sơ của tôi${LIVE && member?.fullName ? ` • ${member.fullName}` : LIVE ? '' : ` • ${USER.shortName}`}` : `Hồ sơ của ${member?.relationLabel ?? ''} • ${member?.fullName ?? ''}`
 
   return (
     <>

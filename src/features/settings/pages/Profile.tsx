@@ -41,7 +41,7 @@ export default function Profile() {
       <MainHeader title="Cá nhân" actions={<SOSPill />} />
       <main className="px-page-margin flex flex-col gap-section">
         <div className="flex items-center gap-4"><Avatar name={apiMode === 'http' ? (me.data?.user.fullName ?? '?') : USER.fullName} size={64} />
-          {apiMode === 'http' ? <div><h2 className="font-title text-title-lg">{me.data?.user.fullName ?? '—'}</h2></div> : <div><h2 className="font-title text-title-lg">{USER.fullName}</h2><p className="font-label text-label-md text-secondary-text">{USER.age} tuổi • Gói {USER.planName}</p></div>}</div>
+          {apiMode === 'http' ? <div><h2 className="font-title text-title-lg">{me.data?.user.fullName ?? '—'}</h2></div> : <div><h2 className="font-title text-title-lg">{USER.fullName}</h2><p className="font-label text-label-md text-secondary-text">{USER.age > 0 ? `${USER.age} tuổi • ` : ''}Gói {USER.planName}</p></div>}</div>
         <Group title="Sức khỏe & Thiết bị">
           <Item icon="person" title="Thông tin cá nhân" to="/profile/body" />
           <Item icon="insights" title="Hồ sơ nguy cơ dài hạn" to="/profile/risk-profile" sub={risk.data ? `Đã trả lời ${risk.data.inputs.provided + risk.data.inputs.unknown}/${risk.data.inputs.total} mục` : undefined} />

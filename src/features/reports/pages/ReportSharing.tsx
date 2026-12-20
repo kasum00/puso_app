@@ -10,7 +10,7 @@ import { useAct, useSvc } from '@/hooks/useSvc'
 import { apiMode, services } from '@/services'
 import { cn } from '@/utils/format'
 
-const recipients = [['BS. CKII Lê Hoàng Nam', 'Bác sĩ điều trị • Tim mạch', 'stethoscope'], ['Mẹ — Trần Thị Lan', 'Người thân trong gia đình', 'group']] as const
+const recipients = [['BS. CKII Lê Hoàng Nam', 'Bác sĩ điều trị • Tim mạch', 'stethoscope'], ['Người thân trong gia đình', 'Người thân bạn đã mời kết nối', 'group']] as const
 function MockReportSharing() {
   const [sp] = useSearchParams(); const [scope, setScope] = useState<'personal' | 'family'>(sp.get('scope') === 'family' ? 'family' : 'personal')
   const [range, setRange] = useState('30'); const [to, setTo] = useState<string>(recipients[0][0]); const [done, setDone] = useState(false)
