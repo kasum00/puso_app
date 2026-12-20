@@ -13,7 +13,7 @@ import { loginSchema } from '@/utils/validation'
 type F = z.infer<typeof loginSchema>
 export default function Login() {
   const nav = useNavigate(); const [err, setErr] = useState('')
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<F>({ resolver: zodResolver(loginSchema), defaultValues: { phone: apiMode === 'http' ? '' : '0903 842 119', password: '' } })
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<F>({ resolver: zodResolver(loginSchema), defaultValues: { phone: '', password: '' } })
   const submit = handleSubmit(async (v) => {
     setErr('')
     try { await services.auth.login(v.phone, v.password); nav('/home', { replace: true }) } catch (e) { setErr((e as Error).message) }

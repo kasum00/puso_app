@@ -22,7 +22,7 @@ export default function Registration() {
         <div><h2 className="font-headline text-headline-lg">Thông tin cơ bản</h2><p className="font-body text-body-md text-secondary-text mt-1">Dùng số điện thoại chính để nhận mã xác thực và cảnh báo.</p></div>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <Input label="Họ và tên" autoComplete="name" error={errors.fullName?.message} {...register('fullName')} />
-          <Input label="Số điện thoại" inputMode="tel" autoComplete="tel" placeholder="0903 842 119" error={errors.phone?.message} {...register('phone')} />
+          <Input label="Số điện thoại" inputMode="tel" autoComplete="tel" placeholder="09xx xxx xxx" error={errors.phone?.message} {...register('phone')} />
           <Input label="Email (không bắt buộc)" type="email" placeholder="minhanh@example.com" error={errors.email?.message} {...register('email')} />
           <Input label="Mật khẩu" type="password" autoComplete="new-password" error={errors.password?.message} {...register('password')} />
           {errors.root?.message && <div role="alert" className="bg-urgent-surface text-on-urgent-surface rounded-md p-3 font-label text-label-md">{errors.root.message}</div>}

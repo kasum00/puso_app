@@ -111,19 +111,33 @@ function memberReport(m: MemberId): ReportSection {
   return { title: `${mem.relationLabel} — ${mem.fullName}`, lines, memberId: m, status: mem.status, statusLabel: mem.statusLabel, excluded }
 }
 
+/** Người dùng hiện tại: dữ liệu mẫu, nhưng tên/số điện thoại/email là những gì người dùng đã nhập. */
+function currentUser(): typeof S.USER {
+  const a = db().account
+  if (!a) return S.USER
+  const fullName = a.fullName || S.USER.fullName
+  return { ...S.USER, fullName, shortName: a.fullName ? (fullName.split(/\s+/).pop() ?? fullName) : S.USER.shortName, phone: a.phone ?? S.USER.phone, email: a.email ?? S.USER.email }
+}
+
 export const mockServices: Services = {
   auth: {
     changePassword: async () => wait(undefined),
     requestDeletion: async () => wait({ scheduledFor: '' }),
-    getSession: async () => { const id = db().sessionUserId; return wait(id ? { user: S.USER } : null) },
+    getSession: async () => { const id = db().sessionUserId; return wait(id ? { user: currentUser() } : null) },
     login: async (login, pw) => {
       if (!login.trim() || pw.length < 6) return fail('Thông tin đăng nhập chưa đúng. Hãy kiểm tra lại.')
-      patchDb({ sessionUserId: S.USER.id }); return wait({ user: S.USER })
+      const v = login.trim()
+      patchDb({ sessionUserId: S.USER.id, account: v.includes('@') ? { email: v } : { phone: v } }); return wait({ user: currentUser() })
     },
-    register: async () => { patchDb({ pendingOtp: true }); return wait({ otpSent: true as const }) },
+    register: async (input) => {
+      const i = input as { fullName?: string; phone?: string; email?: string } | undefined
+      patchDb({ pendingOtp: true, pendingAccount: i?.fullName && i?.phone ? { fullName: i.fullName.trim(), phone: i.phone.trim(), email: (i.email ?? '').trim() } : null })
+      return wait({ otpSent: true as const })
+    },
     verifyOtp: async (code) => {
       if (code !== S.DEMO_OTP) return fail('Mã OTP chưa đúng. Mã demo là 123456.')
-      patchDb({ pendingOtp: false, sessionUserId: S.USER.id }); return wait(undefined)
+      const pa = db().pendingAccount
+      patchDb({ pendingOtp: false, sessionUserId: S.USER.id, account: pa ? { fullName: pa.fullName, phone: pa.phone, ...(pa.email ? { email: pa.email } : {}) } : db().account, pendingAccount: null }); return wait(undefined)
     },
     resendOtp: async () => wait(undefined),
     logout: async () => { patchDb({ sessionUserId: null }); return wait(undefined) },
@@ -312,7 +326,7 @@ export const mockServices: Services = {
       const p = must(S.PROFILES.find((x) => x.memberId === id), 'Không tìm thấy hồ sơ')
       const contacts: Record<string, MedicalCardData['contact']> = {
         self: { name: 'Nguyễn Văn Minh', relation: 'Bố', phone: '0903 128 456' },
-        father: { name: S.USER.fullName, relation: 'Con gái', phone: S.USER.phone }, mother: { name: S.USER.fullName, relation: 'Con gái', phone: S.USER.phone },
+        father: { name: currentUser().fullName, relation: 'Con gái', phone: currentUser().phone }, mother: { name: currentUser().fullName, relation: 'Con gái', phone: currentUser().phone },
       }
       const card: MedicalCardData = {
         memberId: id, fullName: m.fullName, age: m.age, sex: id === 'father' ? 'Nam' : 'Nữ', bloodType: id === 'self' ? S.USER.bloodType : 'Chưa khai báo',

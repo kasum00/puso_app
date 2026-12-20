@@ -14,6 +14,9 @@ import type {
 export interface MockDb {
   sessionUserId: string | null
   pendingOtp: boolean
+  /** Thông tin tài khoản do người dùng nhập khi đăng nhập/đăng ký (bản demo không dùng số điện thoại cố định). */
+  account: { fullName?: string; phone?: string; email?: string } | null
+  pendingAccount: { fullName: string; phone: string; email: string } | null
   members: FamilyMember[]
   devices: Device[]
   alerts: Alert[]
@@ -41,6 +44,8 @@ const idle: EmergencyEvent = { id: 'em-demo', startedAt: '', state: 'idle', simu
 export const seedState = () => ({
   sessionUserId: null as string | null,
   pendingOtp: false,
+  account: null as { fullName?: string; phone?: string; email?: string } | null,
+  pendingAccount: null as { fullName: string; phone: string; email: string } | null,
   members: structuredClone(S.MEMBERS),
   devices: structuredClone(S.DEVICES),
   alerts: structuredClone(S.ALERTS),
