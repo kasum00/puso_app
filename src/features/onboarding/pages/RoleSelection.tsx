@@ -14,7 +14,7 @@ const roles = [
 export default function RoleSelection() {
   const nav = useNavigate(); const { role, set } = useOnboarding(); const setA11y = useUi((s) => s.setA11y)
   return (
-    <OnboardingShell title="Vai trò của bạn" step={3} back="/register/otp" heading="Bạn dùng PUSO cho mục đích nào?" lead="PUSO sẽ điều chỉnh giao diện và mức độ nhắc nhở phù hợp với nhu cầu của bạn.">
+    <OnboardingShell title="Vai trò của bạn" step={3} heading="Bạn dùng PUSO cho mục đích nào?" lead="PUSO sẽ điều chỉnh giao diện và mức độ nhắc nhở phù hợp với nhu cầu của bạn.">
       <div role="radiogroup" aria-label="Chọn vai trò chính" className="flex flex-col gap-3">
         {roles.map((r) => {
           const on = role === r.id

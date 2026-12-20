@@ -2,7 +2,7 @@ name: Build PUSO APK
 on:
   push:
     branches: [android-apk]
-    paths: ['android/**', '.github/workflows/android-apk.yml']
+    paths: ['android/**', 'src/**', 'backend/knowledge/**', 'package*.json', 'vite.config.ts', '.github/workflows/android-apk.yml']
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -11,19 +11,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - name: Build release APK
+      - name: Build offline UI (bundled into the offline APK)
+        env:
+          VITE_GEMINI_DIRECT: 'true'
+          VITE_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          npm ci
+          npx vite build --outDir android/app/src/offline/assets/www
+      - name: Build release APKs
         working-directory: android
-        run: gradle --no-daemon assembleRelease
-      - name: Name the APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk PUSO.apk
+        run: gradle --no-daemon assembleOnlineRelease assembleOfflineRelease
+      - name: Name the APKs
+        run: |
+          cp android/app/build/outputs/apk/online/release/app-online-release.apk PUSO.apk
+          cp android/app/build/outputs/apk/offline/release/app-offline-release.apk PUSO-offline.apk
       - uses: actions/upload-artifact@v4
-        with: { name: PUSO-apk, path: PUSO.apk }
+        with: { name: PUSO-apk, path: '*.apk' }
       - name: Publish release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete apk-latest --yes --cleanup-tag || true
-          gh release create apk-latest PUSO.apk --title "PUSO Android" --notes "APK cai dat PUSO (ban demo cham thi). Cho phep cai tu nguon khong ro khi duoc hoi." --target "${{ github.sha }}"
+          gh release create apk-latest PUSO.apk PUSO-offline.apk --title "PUSO Android" --notes "PUSO.apk: ban online (can may chu). PUSO-offline.apk: giao dien dong goi san, PUSO AI can Internet." --target "${{ github.sha }}"

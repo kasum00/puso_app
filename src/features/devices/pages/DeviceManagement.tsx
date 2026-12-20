@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { SubHeader } from '@/components/layout/AppHeader'
 import { Button, LinkButton } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
-import { QueryBoundary, NoticeBanner } from '@/components/ui/States'
+import { QueryBoundary, NoticeBanner, EmptyState } from '@/components/ui/States'
 import { StatusPill } from '@/components/ui/Status'
 import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
@@ -19,6 +19,7 @@ export default function DeviceManagement() {
         {demo === 'lowBattery' && <NoticeBanner tone="attention" icon="battery_alert" title="Pin đồng hồ thấp" body="Pin còn 12%. Hãy sạc để không gián đoạn theo dõi." />}
         <QueryBoundary q={q}>
           {(list) => {
+            if (list.length === 0) return <EmptyState icon="watch" title="Chưa có thiết bị nào" body="Hãy thêm PUSO Watch để theo dõi huyết áp, nhịp tim và giấc ngủ." action={<LinkButton to="/onboarding/watch" variant="soft" icon="add">Thêm thiết bị</LinkButton>} />
             const [w, ...others] = list
             const lowBat = demo === 'lowBattery'
             const connected = demo === 'deviceDisconnected' ? false : w.connected

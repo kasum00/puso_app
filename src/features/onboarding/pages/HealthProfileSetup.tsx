@@ -19,7 +19,7 @@ export default function HealthProfileSetup() {
   const { register, handleSubmit, formState: { errors } } = useForm<In, unknown, Out>({ resolver: zodResolver(schema), defaultValues: { birthDate: d.birthDate, height: d.height, weight: d.weight, blood: d.blood } })
   return (
     <OnboardingShell title="Hồ sơ sức khỏe" step={4} back="/onboarding/role" heading="Chỉ số cơ thể của bạn" lead="Giúp PUSO tính toán chính xác ngưỡng huyết áp và nhịp tim cá nhân.">
-      <form noValidate className="flex flex-col gap-4" onSubmit={handleSubmit((v) => { d.set({ birthDate: v.birthDate, height: String(v.height), weight: String(v.weight), blood: v.blood }); nav('/onboarding/history') })}>
+      <form noValidate className="flex flex-col gap-4" onSubmit={handleSubmit((v) => { d.set({ birthDate: v.birthDate, height: String(v.height), weight: String(v.weight), blood: v.blood }); nav('/onboarding/consent') })}>
         <div className="flex flex-col gap-1.5"><span className="font-label text-label-lg">Giới tính sinh học</span>
           <SegmentedControl label="Giới tính sinh học" value={d.sex} onChange={(sex) => d.set({ sex })} options={[{ id: 'Nữ', label: 'Nữ' }, { id: 'Nam', label: 'Nam' }]} /></div>
         <Input label="Ngày sinh" type="date" error={errors.birthDate?.message} {...register('birthDate')} />

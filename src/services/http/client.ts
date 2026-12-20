@@ -47,7 +47,10 @@ function endSessionLocally(broadcast: boolean) {
 function problemOf(res: Response, body: unknown): ApiError {
   const p = (body && typeof body === 'object' ? body : {}) as { code?: string; detail?: string; title?: string; errors?: { field: string; message: string }[]; purpose?: string; memberId?: string; scope?: string }
   const retry = Number(res.headers.get('retry-after'))
-  const err = new ApiError(res.status, p.code ?? `HTTP_${res.status}`, p.detail ?? p.title ?? `Lỗi ${res.status}`, { retryAfter: Number.isFinite(retry) && retry > 0 ? retry : undefined, errors: p.errors, purpose: p.purpose })
+  // 422: máy chủ trả lý do cụ thể trong `errors` (ví dụ mật khẩu quá phổ biến). Hiện lý do đó thay vì chỉ tiêu đề chung.
+  const firstReason = res.status === 422 && Array.isArray(p.errors) ? p.errors.find((e) => e && typeof e.message === 'string' && e.message)?.message : undefined
+  const msg = p.detail ?? (firstReason ? `${p.title ?? 'Dữ liệu không hợp lệ'}: ${firstReason}` : p.title) ?? `Lỗi ${res.status}`
+  const err = new ApiError(res.status, p.code ?? `HTTP_${res.status}`, msg, { retryAfter: Number.isFinite(retry) && retry > 0 ? retry : undefined, errors: p.errors, purpose: p.purpose })
   return Object.assign(err, { memberId: p.memberId, scope: p.scope })
 }
 /** PERMISSION_DENIED keeps the existing UI error class so ScreenGate / PermissionDenied need no change. */

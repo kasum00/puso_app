@@ -12,6 +12,8 @@ import { health, user } from './health'
 import { familyMore } from './family'
 import { appointment, program } from './care'
 import { lifestyle } from './lifestyle'
+import { riskProfile } from './riskprofile'
+import { imaging } from './imaging'
 import { record, report } from './records'
 
 export class NotConnectedError extends Error {
@@ -84,6 +86,7 @@ const CONSENT_TEXT: Record<string, { label: string; description: string }> = {
   emergency_location: { label: 'Vị trí khi SOS', description: 'Chỉ ghi vị trí trong lúc một sự kiện SOS đang diễn ra.' },
   notifications: { label: 'Thông báo', description: 'Nhận thông báo cảnh báo và nhắc nhở.' },
   lifestyle_self_report: { label: 'Ghi nhận lối sống tự khai', description: 'Cho phép lưu những gì bạn tự ghi về vận động, ngủ, ăn uống, căng thẳng, chất có hại và kết nối xã hội.' },
+  document_reading: { label: 'Đọc giấy tờ y tế bằng mô hình của PUSO', description: 'Cho phép mô hình chạy trên máy chủ của PUSO đọc ảnh giấy tờ bạn tải lên và đề xuất các chỉ số; bạn xác nhận từng giá trị trước khi lưu. Ảnh không được gửi ra ngoài.' },
   lifestyle_family_checkin: { label: 'Nhận yêu cầu và nhắc từ người thân', description: 'Cho phép người thân mà bạn cấp riêng quyền “Gửi yêu cầu & nhắc” gửi yêu cầu và lời nhắc trong ứng dụng. Bạn tự trả lời từng yêu cầu; có thể thu hồi bất cứ lúc nào.' },
 }
 interface ConsentDto { purpose: string; granted: boolean; required: boolean; textVersion: string }
@@ -246,7 +249,7 @@ export function resetHttpState(): void { challengeId = null; conversationId = nu
 /** Devices stay deferred (Phase 23): no wearable exists behind the API, so the list is truthfully empty and every action says it is unavailable. */
 const deviceGone = () => Promise.reject(new FeatureUnavailableError('DEVICE_UNAVAILABLE', 'Kết nối thiết bị chưa khả dụng ở phiên bản này.'))
 const device: Services['device'] = { list: async () => [], connect: deviceGone, disconnect: deviceGone, startFirmwareUpdate: deviceGone, pairNew: deviceGone, calibrate: deviceGone }
-const connected = { device, auth, consent, access, family, risk, ai, alert, notification, emergency, medication, user, health, appointment, program, lifestyle, record, report } as unknown as Record<keyof Services, object>
+const connected = { device, auth, consent, access, family, risk, ai, alert, notification, emergency, medication, user, health, appointment, program, lifestyle, record, report, riskProfile, imaging } as unknown as Record<keyof Services, object>
 
 function strict<T extends object>(group: string, impl: T, shape: T): T {
   return new Proxy(impl, {

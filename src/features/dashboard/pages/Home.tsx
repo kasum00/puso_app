@@ -17,6 +17,9 @@ import { USER } from '@/constants/seed'
 import { useSimpleMode } from '@/hooks/useSimpleMode'
 import { ReadAloudButton } from '@/components/a11y/ReadAloudButton'
 import { LifestyleEntryCard } from '@/features/lifestyle/EntryCard'
+import { EcoEntry } from '@/features/ecosystem/components/EcoEntry'
+import { AiEntryCard } from '@/features/ai/components/AiEntry'
+import { QuickGrid } from '@/features/plus/components/QuickGrid'
 
 const LIVE = apiMode === 'http'
 const dateLabel = LIVE ? new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: 'long' }).format(new Date()) : 'Thứ Tư, 02 tháng 12'
@@ -54,6 +57,9 @@ export default function Home() {
         {demo === 'lowBattery' && <NoticeBanner tone="attention" icon="battery_alert" title="Pin đồng hồ còn 12%" body="Hãy sạc để không bị gián đoạn theo dõi ban đêm." to="/devices" cta="Xem thiết bị" />}
         {demo === 'outdatedData' && <NoticeBanner tone="attention" icon="schedule" title="Dữ liệu đã cũ" body="Lần đồng bộ gần nhất cách đây hơn 6 giờ." to="/devices" cta="Đồng bộ lại" />}
 
+        <AiEntryCard />
+        <EcoEntry to="/features" title="Tất cả tính năng PUSO" body="Khẩn cấp, thuốc, bữa ăn, tập luyện, phục hồi, gia đình, xu thưởng" />
+        <QuickGrid />
         <section aria-labelledby="hero-health-title">
           <Card tone="mint" className="flex flex-col gap-3.5">
             <div className="flex items-center justify-between gap-2">

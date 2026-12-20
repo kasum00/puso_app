@@ -17,7 +17,7 @@ export default function Registration() {
   })
   return (
     <>
-      <SubHeader title="Tạo tài khoản" back="/welcome" right={<span className="font-label text-label-md text-secondary-text">Bước 1/6</span>} />
+      <SubHeader title="Tạo tài khoản" back="/welcome" right={<span className="font-label text-label-md text-secondary-text">Bước 1/5</span>} />
       <main className="px-page-margin flex flex-col gap-section">
         <div><h2 className="font-headline text-headline-lg">Thông tin cơ bản</h2><p className="font-body text-body-md text-secondary-text mt-1">Dùng số điện thoại chính để nhận mã xác thực và cảnh báo.</p></div>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">

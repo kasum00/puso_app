@@ -31,6 +31,7 @@ export default function Profile() {
   const devices = useSvc(['devices'], () => services.device.list())
   const consents = useSvc(['consents'], () => services.consent.list())
   const members = useSvc(['members'], () => services.family.listMembers())
+  const risk = useSvc(['risk-profile', 'self'], () => services.riskProfile.get('self'))
   const { textScale, highContrast, simpleMode, voiceGuidance } = useUi()
   const w = devices.data?.[0]
   const granted = consents.data?.filter((c) => c.granted).length ?? 0
@@ -42,7 +43,8 @@ export default function Profile() {
         <div className="flex items-center gap-4"><Avatar name={apiMode === 'http' ? (me.data?.user.fullName ?? '?') : USER.fullName} size={64} />
           {apiMode === 'http' ? <div><h2 className="font-title text-title-lg">{me.data?.user.fullName ?? '—'}</h2></div> : <div><h2 className="font-title text-title-lg">{USER.fullName}</h2><p className="font-label text-label-md text-secondary-text">{USER.age} tuổi • Gói {USER.planName}</p></div>}</div>
         <Group title="Sức khỏe & Thiết bị">
-          <Item icon="person" title="Thông tin cá nhân" to="/onboarding/profile" />
+          <Item icon="person" title="Thông tin cá nhân" to="/profile/body" />
+          <Item icon="insights" title="Hồ sơ nguy cơ dài hạn" to="/profile/risk-profile" sub={risk.data ? `Đã trả lời ${risk.data.inputs.provided + risk.data.inputs.unknown}/${risk.data.inputs.total} mục` : undefined} />
           <Item icon="folder_shared" title="Hồ sơ y tế" to="/records" />
           <Item icon="watch" title="Thiết bị" to="/devices" sub={w ? <span className={w.connected ? 'text-on-stable-surface' : 'text-on-missing-surface'}>{w.model} • Pin {w.batteryPct ?? '—'}% • {w.connected ? 'Đã kết nối' : 'Ngắt kết nối'}</span> : undefined} />
           <Item icon="group" title="Thành viên gia đình" to="/family" sub={`${Math.max(0, (members.data?.length ?? 1) - 1)} người thân đang theo dõi`} />

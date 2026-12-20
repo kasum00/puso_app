@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { SubHeader } from '@/components/layout/AppHeader'
-import { Button } from '@/components/ui/Button'
+import { Button, LinkButton } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { ConfirmDialog } from '@/components/ui/Overlays'
-import { QueryBoundary } from '@/components/ui/States'
+import { QueryBoundary, EmptyState } from '@/components/ui/States'
 import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
 
@@ -24,6 +24,7 @@ export default function FirmwareUpdate() {
       <main className="px-page-margin flex flex-col gap-section">
         <QueryBoundary q={q}>{(list) => {
           const w = list[0]
+          if (!w) return <EmptyState icon="watch" title="Chưa có thiết bị nào" body="Hãy thêm PUSO Watch để theo dõi huyết áp, nhịp tim và giấc ngủ." action={<LinkButton to="/onboarding/watch" variant="soft" icon="add">Thêm thiết bị</LinkButton>} />
           if (!w.latestFirmware) return <Card tone="mint" className="flex items-center gap-3"><Icon name="check_circle" filled className="text-stable text-[1.75rem]" /><div><h2 className="font-title text-title-md">Đã là bản mới nhất</h2><p className="font-body text-body-md text-secondary-text">PUSO OS {w.firmware}</p></div></Card>
           const lowBattery = (w.batteryPct ?? 0) <= 30
           return (

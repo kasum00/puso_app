@@ -428,3 +428,39 @@ export interface LifestyleGoalInput { pillar: LifestylePillar; measure: string; 
 export interface LifestyleReminderInfo { id: string; pillar: LifestylePillar; localTime: string; weekdays: number[]; enabled: boolean; nextDueAt: string | null }
 export interface LifestyleReminderInput { pillar: LifestylePillar; localTime: string; weekdays: number[] }
 
+
+/* ───────── Phase 39: hồ sơ nguy cơ dài hạn (43 biến) và đọc giấy tờ bằng mô hình chạy trên máy chủ PUSO ───────── */
+export type RiskVarStatus = 'provided' | 'unknown' | 'missing' | 'awaiting_device' | 'not_collected'
+export type RiskOrigin = 'account' | 'self_reported' | 'document_extracted' | 'provider_import' | 'derived' | 'watch' | 'cuff' | 'manual' | 'verified_record' | 'import' | 'lifestyle'
+export interface RiskVarInfo { no: number; code: string; status: RiskVarStatus; value: number | string | null; unit: string | null; observedOn: string | null; origin: RiskOrigin | null; recordId: string | null }
+export interface RiskProfileInfo { inputs: { total: number; provided: number; unknown: number; missing: number; awaitingDevice: number }; vars: RiskVarInfo[]; disclaimer: string }
+/** Một câu trả lời tự khai. Số: `valueNum` (+ `unit` nếu khác đơn vị chuẩn); còn lại: `valueCode`. */
+export interface RiskAnswerInput { varCode: string; valueNum?: number; valueCode?: string; unit?: string; observedOn?: string }
+export interface RiskObservationInfo { id: string; varCode: string; valueNum: number | null; valueCode: string | null; unit: string | null; originalValue: number | null; originalUnit: string | null; observedOn: string; source: 'self_reported' | 'document_extracted' | 'provider_import'; recordId: string | null }
+export interface ReadingProposal { id: string; varCode: string; valueNum: number | null; valueCode: string | null; unit: string | null; observedOn: string | null; evidence: string | null; confidence: 'low' | 'medium' | 'high'; canonical: { value: number; unit: string } | null }
+export interface DocumentReadingInfo { id: string; recordId: string; status: 'queued' | 'processing' | 'ready' | 'failed' | 'not_available' | 'confirmed' | 'discarded'; model: { name: string; version: string } | null; proposals: ReadingProposal[]; droppedCount: number; failureReason: string | null }
+export interface ReadingConfirmItem { proposalId: string; varCode: string; valueNum?: number; valueCode?: string; unit?: string; observedOn: string }
+
+// ===== Phase 43: PUSO Brain (MRI não). Người dùng KHÔNG thấy đầu ra AI; họ đọc kết quả bác sĩ đã ký. =====
+export type ImagingRunStatus = 'queued' | 'processing' | 'completed' | 'abstained' | 'input_rejected' | 'not_available' | 'failed' | 'cancelled'
+export type ImagingFinding = 'no_lesion_seen' | 'lesion_seen' | 'not_assessable'
+export type ImagingAiAgreement = 'agree' | 'partly_agree' | 'disagree' | 'ai_not_used'
+export interface ImagingSeriesInfo { sequence: 'FLAIR' | 'T1' | 'T1C' | 'T2' | 'DWI' | 'OTHER'; slices: number }
+export interface ImagingStudyInfo {
+  id: string; recordId: string; title: string; studyDate: string | null
+  file: { scanStatus: 'pending' | 'clean' | 'infected' | 'failed' | null }
+  series: ImagingSeriesInfo[]
+  analysis: { id: string; status: ImagingRunStatus; requestedAt: string; completedAt: string | null } | null
+  shares: { providerId: string; providerName: string; sharedAt: string }[]
+  reviews: { id: string; providerName: string; reviewerName: string; finding: ImagingFinding; reportText: string; recommendation: string | null; signedAt: string; supersedesId: string | null }[]
+  createdAt: string
+}
+export interface ImagingWorklistInfo { provider: { id: string; name: string }; items: { studyId: string; patientName: string; studyDate: string | null; sharedAt: string; analysis: { id: string; status: string } | null; reviewed: boolean }[] }
+export interface ImagingReviewInfo { id: string; providerName: string; reviewerName: string; finding: ImagingFinding; aiAgreement: ImagingAiAgreement; reportText: string; recommendation: string | null; signedAt: string; supersedesId: string | null }
+export interface ImagingReaderStudyInfo {
+  studyId: string; patient: { name: string; birthYear: number | null; sex: string | null }; studyDate: string | null; series: ImagingSeriesInfo[]
+  deidSummary: Record<string, unknown> | null
+  aiRuns: { id: string; status: string; modelName: string | null; modelVersion: string | null; intendedUse: string; output: Record<string, unknown> | null; completedAt: string | null }[]
+  disclaimer: string; reviews: ImagingReviewInfo[]
+}
+export interface ImagingReviewInput { aiRunId?: string; finding: ImagingFinding; aiAgreement: ImagingAiAgreement; reportText: string; recommendation?: string; supersedesId?: string }

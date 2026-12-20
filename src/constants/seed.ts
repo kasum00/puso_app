@@ -126,6 +126,7 @@ export const RECORDS: HealthRecord[] = [
   { id: 'rec-lab-1018', memberId: 'self', title: 'Xét nghiệm tổng quát', dateLabel: '18/10/2026', provider: 'BV Đại học Y Dược TP.HCM', kind: 'lab', origin: 'verified_record', summary: 'Kết quả đã được cơ sở y tế xác minh. Chỉ số trong giới hạn tham chiếu của phòng xét nghiệm.' },
   { id: 'rec-rx-father', memberId: 'father', title: 'Đơn thuốc hiện tại', dateLabel: '05/11/2026', provider: 'BV Đại học Y Dược TP.HCM', kind: 'prescription', origin: 'verified_record', summary: 'Amlodipine 5mg, Atorvastatin 10mg theo chỉ định của bác sĩ.' },
   { id: 'rec-bp-manual', memberId: 'self', title: 'Nhật ký huyết áp tự đo', dateLabel: '30/11/2026', provider: 'Người dùng nhập', kind: 'upload', origin: 'user_upload', summary: 'Dữ liệu do bạn nhập thủ công, chưa được cơ sở y tế xác minh.' },
+  { id: 'rec-mri-demo', memberId: 'self', title: 'MRI sọ não (tệp mô phỏng)', dateLabel: '12/12/2026', provider: 'Bạn tải lên (mô phỏng)', kind: 'imaging', origin: 'user_upload', summary: 'Tệp ảnh MRI do bạn tải lên, chưa được cơ sở y tế xác minh. Dùng để thử PUSO Brain ở chế độ mô phỏng.' },
 ]
 
 export const GOALS: HealthGoal[] = [

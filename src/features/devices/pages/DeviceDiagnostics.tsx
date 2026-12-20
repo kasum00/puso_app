@@ -1,7 +1,7 @@
 import { SubHeader } from '@/components/layout/AppHeader'
-import { Button } from '@/components/ui/Button'
+import { Button, LinkButton } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { QueryBoundary, NoticeBanner } from '@/components/ui/States'
+import { QueryBoundary, NoticeBanner, EmptyState } from '@/components/ui/States'
 import { StatusPill } from '@/components/ui/Status'
 import { useAct, useSvc } from '@/hooks/useSvc'
 import { services } from '@/services'
@@ -19,7 +19,9 @@ export default function DeviceDiagnostics() {
         {demo === 'poorSensor' && <NoticeBanner tone="attention" icon="sensors_off" title="Tín hiệu cảm biến kém" body="Hãy siết dây đeo vừa khít và lau sạch mặt cảm biến." />}
         <QueryBoundary q={q}>
           {(list) => {
-            const w = list[0]; const ok = w.sensors.filter((s) => s.ok).length
+            const w = list[0]
+            if (!w) return <EmptyState icon="watch" title="Chưa có thiết bị nào" body="Hãy thêm PUSO Watch để theo dõi huyết áp, nhịp tim và giấc ngủ." action={<LinkButton to="/onboarding/watch" variant="soft" icon="add">Thêm thiết bị</LinkButton>} />
+            const ok = w.sensors.filter((s) => s.ok).length
             return (
               <>
                 <Card tone={ok === w.sensors.length ? 'mint' : 'attention'} className="flex items-center justify-between gap-3">

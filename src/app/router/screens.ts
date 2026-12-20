@@ -110,10 +110,56 @@ export const INTERACTIVE_STATES_SCREEN = { id: 'm', name: 'Trạng thái tương
  * Tách khỏi `SCREENS` để registry 75 màn (và các bài kiểm tra thị giác đã đóng băng) không đổi.
  */
 const X = (id: string, name: string, path: string, file: string): ScreenDef => ({ id, name, src: '(không có — mở rộng Lifestyle Medicine)', module: 'lifestyle', path, file, tab: 'health' })
+/** Hồ sơ nguy cơ dài hạn (Phase 39): 43 biến của tài liệu "Nguy cơ dài hạn"; câu hỏi tiền sử chuyển ra khỏi onboarding. */
+/** PUSO Brain (Phase 43): MRI não — người dùng (B1–B2) và bác sĩ đọc ảnh đã xác minh (B3–B4). Gợi ý AI chỉ ở B4. */
+const B = (id: string, name: string, path: string, file: string): ScreenDef => ({ id, name, src: '(không có — Phase 43, dùng lại design system)', module: 'brain', path, file, tab: 'care' })
+const R = (id: string, name: string, path: string, file: string, access?: ScreenDef['access']): ScreenDef => ({ id, name, src: '(không có — Phase 39, dùng lại design system)', module: 'riskprofile', path, file, tab: 'profile', ...(access ? { access } : {}) })
+/** Hệ sinh thái PUSO (Phase 45): CareLoop thuốc, Bếp PUSO, Tập cùng PUSO, Hội đồng AI có bác sĩ, Học, Thiện nguyện. Không có tab = toàn màn hình. */
+const E = (id: string, name: string, path: string, file: string, tab?: ScreenDef['tab']): ScreenDef => ({ id, name, src: '(không có — Phase 45 Hệ sinh thái, dùng lại design system)', module: 'ecosystem', path, file, tab })
+/** Phase 46 (19/12): hợp nhất app team, app trình diễn cũ và các bổ sung Phase 40–44 vào một app; dữ liệu trình diễn cục bộ. */
+const P = (id: string, name: string, path: string, file: string, tab?: ScreenDef['tab']): ScreenDef => ({ id, name, src: '(không có — Phase 46 hợp nhất tính năng, dùng lại design system)', module: 'plus', path, file, tab })
 export const EXTRA_SCREENS: ScreenDef[] = [
   X('L1', 'Lối sống (6 trụ cột)', '/lifestyle', 'LifestyleDashboard'),
   X('L2', 'Chi tiết trụ cột lối sống', '/lifestyle/:pillar', 'PillarDetail'),
   X('L3', 'Ghi nhận lối sống', '/lifestyle/:pillar/log', 'LifestyleLog'),
   X('L6', 'Nhắc nhở lối sống', '/lifestyle/reminders', 'LifestyleReminders'),
   X('L7', 'Báo cáo lối sống', '/lifestyle/report', 'LifestyleReport'),
+  R('R1', 'Hồ sơ nguy cơ dài hạn', '/profile/risk-profile', 'RiskProfile'),
+  R('R2', 'Nhóm câu hỏi hồ sơ nguy cơ', '/profile/risk-profile/:group', 'RiskProfileGroup'),
+  R('R3', 'Đọc chỉ số từ giấy tờ', '/records/:recordId/read', 'DocumentReview', { scope: 'records', owner: 'record', param: 'recordId', back: '/records' }),
+  B('B1', 'MRI não của tôi (PUSO Brain)', '/brain', 'BrainStudies'),
+  B('B2', 'Chi tiết ca MRI não', '/brain/:studyId', 'BrainStudy'),
+  B('B3', 'Ca MRI chờ đọc (bác sĩ)', '/brain/reader', 'ReaderWorklist'),
+  B('B4', 'Đọc và ký ca MRI (bác sĩ)', '/brain/reader/:studyId', 'ReaderStudy'),
+  E('E0', 'Hệ sinh thái PUSO', '/eco', 'EcoHub', 'home'),
+  E('E1', 'CareLoop: thuốc của cả nhà', '/careloop', 'CareLoop', 'family'),
+  E('E2', 'Màn hình của Bố (chế độ người cao tuổi)', '/careloop/elder', 'ElderMode'),
+  E('E3', 'Người chăm sóc: việc trong ngày', '/careloop/caregiver', 'Caregiver', 'family'),
+  E('E4', 'Giọng người thân', '/careloop/voices', 'VoiceStudio', 'family'),
+  E('E5', 'Báo cáo 1 trang cho bác sĩ', '/careloop/report', 'DoctorReport', 'family'),
+  E('E6', 'Bếp PUSO', '/kitchen', 'Kitchen', 'health'),
+  E('E7', 'Ghi bữa ăn', '/kitchen/log', 'MealLog', 'health'),
+  E('E8', 'Mâm cơm cả nhà', '/kitchen/tray', 'FamilyTray', 'health'),
+  E('E9', 'Tập cùng PUSO', '/coach', 'Coach', 'health'),
+  E('E10', 'Buổi tập có camera', '/coach/:exId', 'CoachSession'),
+  E('E11', 'Hội đồng AI có bác sĩ', '/council', 'Council', 'care'),
+  E('E12', 'Học cùng PUSO', '/learn', 'Learn', 'care'),
+  E('E13', 'Bài học', '/learn/:courseId', 'Lesson', 'care'),
+  E('E14', 'Thiện nguyện', '/give', 'Give', 'care'),
+  P('P0', 'Tất cả tính năng', '/features', 'AllFeatures', 'home'),
+  P('P1', 'Vòng tay của Bố', '/band', 'BandCenter', 'health'),
+  P('P2', 'Điện tâm đồ 30 giây', '/band/ecg', 'EcgSpot'),
+  P('P3', 'Khi Bố bị té', '/band/fall', 'FallChain'),
+  P('P4', 'Ca khẩn cấp hai tầng, SOS giọng nói', '/emergency/case', 'EmergencyCase'),
+  P('P5', 'Đọc đơn thuốc', '/rx', 'RxReader', 'health'),
+  P('P6', 'Nhận dạng viên thuốc', '/rx/pill', 'PillCheck', 'health'),
+  P('P7', 'PUSO Recovery', '/recovery', 'Recovery', 'care'),
+  P('P8', 'Luyện tập sơ cứu', '/train', 'FirstAidTraining', 'care'),
+  P('P9', 'Ghi buổi tập', '/workout', 'Workout', 'health'),
+  P('P10', 'Xu khỏe mạnh', '/rewards', 'Rewards', 'care'),
+  P('P11', 'Dịch vụ và gói PUSO', '/services', 'Services', 'care'),
+  P('P12', 'Bệnh viện gần bạn', '/nearby', 'Nearby', 'care'),
+  P('P13', 'Lời nhắn gợi ý', '/nudges', 'FamilyNudges', 'family'),
+  P('P14', 'Nhật ký nhanh', '/quicklog', 'QuickLog', 'health'),
+  { id: 'U1', name: 'Thông tin cá nhân (sửa)', src: '(không có — sửa hồ sơ sau đăng ký, tách khỏi onboarding)', module: 'settings', path: '/profile/body', file: 'BodyProfileEdit', tab: 'profile' },
 ]

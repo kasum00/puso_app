@@ -11,6 +11,7 @@ import { apiMode, services } from '@/services'
 import { fmtSync } from '@/utils/format'
 import { useAccess } from '@/hooks/useAccess'
 import type { FamilyMember } from '@/types/domain'
+import { EcoEntry } from '@/features/ecosystem/components/EcoEntry'
 
 /** Chỉ tải chỉ số khi có quyền "vitals" — không gọi service cho dữ liệu không được chia sẻ. */
 function SharedVitals({ m }: { m: FamilyMember }) {
@@ -68,6 +69,8 @@ export default function FamilyDashboard() {
     <>
       <MainHeader title="Gia đình" subtitle="An tâm dù ở xa." actions={<><SOSPill /><IconButton icon="person_add" label="Thêm người thân" onClick={() => nav('/family/add')} /></>} />
       <main className="px-page-margin flex flex-col gap-section">
+        <EcoEntry to="/careloop" title="CareLoop: thuốc của Bố" body="Ai đã uống, cữ nào chưa, nhắc bằng giọng con cháu" />
+        <EcoEntry to="/nudges" title="Lời nhắn gợi ý" body="PUSO thấy gì tuần này và gợi ý câu nhắn cho Bố Mẹ" />
         <QueryBoundary q={q}>
           {(all) => {
             const others = all.filter((m) => m.id !== 'self')

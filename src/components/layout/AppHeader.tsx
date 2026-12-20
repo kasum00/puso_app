@@ -34,13 +34,19 @@ export function MainHeader({ title, subtitle, actions }: { title: string; subtit
     </header>
   )
 }
-/** Header phụ có nút quay lại 48×48. */
-export function SubHeader({ title, subtitle, back, right, onBack }: { title: string; subtitle?: string; back?: string; right?: ReactNode; onBack?: () => void }) {
+/** Còn trang trước trong chính app (chỉ biết được ở router trình duyệt/hash: React Router ghi `idx` vào history.state). */
+const hasAppHistory = () => typeof window !== 'undefined' && ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
+/**
+ * Header phụ có nút quay lại 48×48. Quay lại TRANG TRƯỚC thật sự khi có (mở từ đâu thì quay về đó); `back` chỉ là điểm đến
+ * dự phòng khi mở thẳng bằng liên kết hoặc tải lại trang (không có lịch sử).
+ */
+export function SubHeader({ title, subtitle, back, right, onBack, hideBack }: { title: string; subtitle?: string; back?: string; right?: ReactNode; onBack?: () => void; hideBack?: boolean }) {
   const nav = useNavigate()
+  const goBack = () => { if (onBack) onBack(); else if (hasAppHistory()) nav(-1); else nav(back ?? '/home', { replace: true }) }
   return (
     <header className="px-page-margin pt-6 pb-4 flex items-center justify-between gap-3">
       <div className="flex items-center gap-2 min-w-0">
-        <IconButton icon="arrow_back" label="Quay lại" className="border-0 bg-transparent -ml-3" onClick={() => (onBack ? onBack() : back ? nav(back) : nav(-1))} />
+        {!hideBack && <IconButton icon="arrow_back" label="Quay lại" className="border-0 bg-transparent -ml-3" onClick={goBack} />}
         <div className="min-w-0">
           <h1 className="font-title text-title-lg text-dark-ink truncate">{title}</h1>
           {subtitle && <p className="font-label text-label-md text-secondary-text truncate">{subtitle}</p>}

@@ -26,9 +26,9 @@ export default function OtpVerification() {
   }
   return (
     <>
-      <SubHeader title="Xác thực OTP" back="/register" right={<span className="font-label text-label-md text-secondary-text">Bước 2/6</span>} />
+      <SubHeader title="Xác thực OTP" back="/register" right={<span className="font-label text-label-md text-secondary-text">Bước 2/5</span>} />
       <main className="px-page-margin flex flex-col gap-section">
-        <div><h2 className="font-headline text-headline-lg">Nhập mã 6 chữ số</h2><p className="font-body text-body-md text-secondary-text mt-1">Mã xác thực (mô phỏng) được gửi đến số điện thoại của bạn. Mã demo: <b className="tabular-nums">{DEMO_OTP}</b></p></div>
+        <div><h2 className="font-headline text-headline-lg">Nhập mã 6 chữ số</h2><p className="font-body text-body-md text-secondary-text mt-1">{apiMode === 'http' ? <>Bản trình diễn không gửi SMS thật. Trên laptop chạy <b>XEM_MA_OTP.bat</b> để xem mã 6 số vừa tạo cho số điện thoại của bạn.</> : <>Mã xác thực (mô phỏng) được gửi đến số điện thoại của bạn. Mã demo: <b className="tabular-nums">{DEMO_OTP}</b></>}</p></div>
         <div role="group" aria-label="Mã xác thực 6 chữ số" className="grid grid-cols-6 gap-2">
           {digits.map((d, i) => (
             <input key={i} ref={(el) => { refs.current[i] = el }} inputMode="numeric" maxLength={1} value={d} aria-label={`Chữ số ${i + 1}`} placeholder="•"

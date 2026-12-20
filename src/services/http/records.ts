@@ -25,7 +25,7 @@ export const record: Partial<Services['record']> = {
   async list(m) { return (await api.get<Page<RecDto>>(`/members/${memberIds.toApi(m)}/records`, { limit: 100 })).items.map(recOf) },
   async get(id) { return recOf(await api.get<RecDto>(`/records/${id}`)) },
   async uploadFile({ memberId, title, type, file, onProgress }) {
-    const t = await api.post<{ fileId: string; uploadUrl: string; headers: Record<string, string> }>(`/members/${memberIds.toApi(memberId)}/records/uploads`, { fileName: file.name, mime: file.type, size: file.size }, { idempotencyKey: crypto.randomUUID() })
+    const t = await api.post<{ fileId: string; uploadUrl: string; headers: Record<string, string> }>(`/members/${memberIds.toApi(memberId)}/records/uploads`, { fileName: file.name, mime: /\.zip$/i.test(file.name) ? 'application/zip' : file.type, size: file.size }, { idempotencyKey: crypto.randomUUID() })
     await putFile(t.uploadUrl, t.headers, file, onProgress)
     return recOf(await api.postKeyed<RecDto>(`/members/${memberIds.toApi(memberId)}/records`, { fileId: t.fileId, type, title }))
   },

@@ -35,6 +35,18 @@ export default function RecordDetail() {
           return (<>
             <Card className="flex flex-col gap-1"><span className="self-start px-2 py-0.5 rounded-full bg-soft-mint font-label text-label-sm">{originLabel[r.origin]}</span><p className="font-label text-label-md text-secondary-text tabular-nums">{r.dateLabel}</p><h2 className="font-title text-title-lg">{r.title}</h2><p className="font-label text-label-md text-secondary-text">{r.provider}</p></Card>
             <FileBox r={r} />
+            {r.scanStatus === 'clean' && r.origin !== 'verified_record' && (
+              <Section title="Đưa chỉ số vào hồ sơ nguy cơ">
+                <p className="font-body text-body-md text-secondary-text text-pretty">PUSO đọc tệp này trên máy chủ của PUSO và đề xuất các chỉ số (đường huyết, HbA1c, mỡ máu, huyết áp…). Bạn duyệt từng chỉ số trước khi lưu.</p>
+                <LinkButton to={`/records/${r.id}/read`} variant="soft" icon="insights">Đọc chỉ số tự động</LinkButton>
+              </Section>
+            )}
+            {r.kind === 'imaging' && r.memberId === 'self' && (
+              <Section title="PUSO Brain — MRI não">
+                <p className="font-body text-body-md text-secondary-text text-pretty">Nếu đây là ảnh MRI sọ não dạng DICOM (.zip), bạn có thể tạo ca và chia sẻ cho bác sĩ đọc ảnh của một cơ sở y tế. Gợi ý AI chỉ dành cho bác sĩ.</p>
+                <LinkButton to="/brain" variant="soft" icon="neurology">Mở PUSO Brain</LinkButton>
+              </Section>
+            )}
             {(r.summary || !r.scanStatus) && <Section title="Kết luận & Chỉ số chính"><p className="font-body text-body-md text-secondary-text text-pretty">{r.summary || '—'}</p></Section>}
             {r.origin !== 'verified_record' && <p className="font-label text-label-sm text-secondary-text bg-missing-surface rounded-md p-3">Tài liệu này do người dùng cung cấp và chưa được cơ sở y tế xác minh.</p>}
           </>)

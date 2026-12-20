@@ -7,9 +7,9 @@ import type { ReactNode } from 'react'
 import { latencyMs } from '@/services/mocks'
 import { useMockDb } from '@/services/mocks/db'
 import { useUi } from '@/stores/ui'
-import { BottomNavigation } from '@/components/navigation/BottomNavigation'
+import { BottomNavigation, activeTabFor } from '@/components/navigation/BottomNavigation'
 import { showsNav } from '@/components/layout/AppLayout'
-import { SCREENS } from '@/app/router/screens'
+import { SCREENS, EXTRA_SCREENS } from '@/app/router/screens'
 import Login from '@/features/auth/pages/Login'
 import MedicationCenter from '@/features/medication/pages/MedicationCenter'
 import FamilyDashboard from '@/features/family/pages/FamilyDashboard'
@@ -33,6 +33,13 @@ describe('điều hướng', () => {
   it('luồng toàn màn hình (SOS, đặt lịch, onboarding) ẩn thanh điều hướng; màn tab thì hiện', () => {
     expect(showsNav('/emergency/countdown')).toBe(false); expect(showsNav('/appointments/new/doc-nam')).toBe(false); expect(showsNav('/onboarding/role')).toBe(false)
     expect(showsNav('/home')).toBe(true); expect(showsNav('/medications')).toBe(true)
+  })
+  it('tab sáng đúng với registry cho mọi màn có tab (kể cả màn mở rộng và báo cáo)', () => {
+    for (const x of [...SCREENS, ...EXTRA_SCREENS].filter((y) => y.tab)) {
+      const concrete = x.path.replace(/:[^/]+/g, 'x1')
+      expect(activeTabFor(concrete), x.path).toBe(x.tab)
+    }
+    expect(activeTabFor('/reports/personal')).toBe('profile'); expect(activeTabFor('/kitchen')).toBe('health'); expect(activeTabFor('/brain')).toBe('care')
   })
   it('registry có 75 màn hình, id không trùng, path không trùng', () => {
     expect(SCREENS.length).toBe(75); expect(new Set(SCREENS.map((s) => s.id)).size).toBe(75); expect(new Set(SCREENS.map((s) => s.path)).size).toBe(75)

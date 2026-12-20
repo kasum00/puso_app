@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react'
 import type { ComponentType } from 'react'
-import { createBrowserRouter, Navigate, redirect } from 'react-router-dom'
+import { createBrowserRouter, createHashRouter, Navigate, redirect } from 'react-router-dom'
 import type { RouteObject } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { SCREENS, EXTRA_SCREENS } from './screens'
@@ -60,4 +60,5 @@ if (import.meta.env.DEV) {
 export const routes: RouteObject[] = [
   { path: '/', element: <AppLayout />, children: [{ index: true, element: <Navigate to="/home" replace /> }, ...children, { path: '*', element: <NotFound /> }] },
 ]
-export const router = createBrowserRouter(routes)
+/** `VITE_ROUTER=hash` = bản demo đóng gói (link web / file tĩnh trên laptop): đường dẫn nằm sau dấu #, không cần máy chủ cấu hình rewrite. */
+export const router = (import.meta.env.VITE_ROUTER === 'hash' ? createHashRouter : createBrowserRouter)(routes)

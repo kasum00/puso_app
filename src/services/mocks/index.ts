@@ -1,6 +1,8 @@
 import * as S from '@/constants/seed'
 import { buildSeries } from '@/utils/series'
 import { db, patchDb } from './db'
+import { mockRiskProfile } from './riskprofile'
+import { mockImaging } from './imaging'
 import type { MedicalCardData, Services } from '../interfaces'
 import type { LifestyleGoalInfo, LifestyleGoalInput, LifestyleReminderInfo, LifestyleReminderInput, ActivityLogInput, EntryPatchInput, HabitLogInput, MealLogInput, StressLogInput, RelaxationLogInput, SocialLogInput, SubstanceLogInput, LifestyleEntryInfo, LifestylePillar, LifestyleSummaryInfo, PillarState, SleepLogInput, AccessScope, ManualMeasurement, ManualMetric, MemberId, MetricKey, MetricPoint, RiskAssessment, ReportSection } from '@/types/domain'
 import type { LatestVitals } from '@/constants/seed'
@@ -10,6 +12,7 @@ import {
 import { DEMO_NOW, MANUAL_METRICS, fmtManualValue, fmtMeasuredAt, unitOf, validateManual } from '@/utils/manualMetrics'
 import type { ManualInput } from '@/utils/manualMetrics'
 import { fmtSleep } from '@/utils/format'
+import { askGeminiDirect } from '@/services/ai/geminiDirect'
 
 export const latencyMs = { value: import.meta.env?.MODE === 'test' ? 0 : 180 }
 const wait = <T,>(v: T): Promise<T> => new Promise((r) => setTimeout(() => r(structuredClone(v)), latencyMs.value))
@@ -144,6 +147,8 @@ export const mockServices: Services = {
       return wait(p)
     },
     saveOnboarding: async () => wait(undefined),
+    getBody: async () => { const p = must(S.PROFILES.find((x) => x.memberId === 'self'), 'Không tìm thấy hồ sơ'); return wait({ sex: S.USER.gender, birthDate: '1990-01-01', height: String(p.heightCm), weight: String(p.weightKg), blood: S.USER.bloodType || 'Chưa rõ' }) },
+    saveBody: async () => wait(undefined),
     updateProfile: async (id, patch) => { if (id !== 'self') return fail('Chỉ có thể sửa hồ sơ của chính bạn.'); return wait({ ...must(S.PROFILES.find((p) => p.memberId === id), 'Không tìm thấy hồ sơ'), ...patch }) },
   },
   health: {
@@ -277,6 +282,8 @@ export const mockServices: Services = {
         const m = knownMember(target)
         return wait({ id: uid('ai'), text: `Mình không thể trả lời về sức khỏe của ${m.relationLabel} vì ${m.relationLabel} chưa chia sẻ chỉ số và đánh giá sức khỏe với bạn. Bạn có thể gửi yêu cầu cấp quyền; ${m.relationLabel} sẽ quyết định có đồng ý hay không.`, links: [{ label: `Mở hồ sơ ${m.relationLabel}`, to: `/family/${target}` }] })
       }
+      // Bản APK offline (VITE_GEMINI_DIRECT=true): trả lời bằng Gemini gọi trực tiếp từ app; chỉ gửi số liệu ẩn danh làm tròn của chính người dùng, không bao giờ tên/SĐT.
+      if (import.meta.env.VITE_GEMINI_DIRECT === 'true') { const v = target ? undefined : latestWithManual('self'); return askGeminiDirect(prompt, v ? { sys: v.sys, dia: v.dia, hr: v.hr, spo2: v.spo2 } : undefined) }
       const out = target === 'father' ? { text: `Huyết áp sáng nay của bố là ${latestWithManual('father').sys}/${latestWithManual('father').dia} mmHg, cao hơn mức nền 128/80 mmHg trong 3 ngày liên tiếp. Bạn có thể nhắc bố nghỉ ngơi 5 phút rồi đo lại. Đây là thông tin tham khảo, không thay thế bác sĩ.`, links: [...(can('father', 'alerts') ? [{ label: 'Xem chi tiết cảnh báo', to: '/alerts/al-bp-father' }] : []), { label: 'Hồ sơ của bố', to: '/family/father' }] }
         : target === 'mother' ? { text: 'Các chỉ số tim mạch gần đây của mẹ gần mức nền cá nhân. Đêm qua chưa có dữ liệu giấc ngủ vì đồng hồ hết pin — thiếu dữ liệu không có nghĩa là mọi thứ đều ổn. Đây là thông tin tham khảo, không thay thế bác sĩ.', links: [{ label: 'Hồ sơ của mẹ', to: '/family/mother' }] }
           : q.includes('làm gì') || q.includes('hôm nay') ? { text: 'Hôm nay bạn có thể: đo lại huyết áp vào chiều sau khi nghỉ 5 phút, đi bộ nhẹ 30 phút và uống thuốc đúng giờ nếu bác sĩ đã kê. Các chỉ số của bạn hiện ổn định so với mức nền, nhưng điều này không đảm bảo sức khỏe hoàn toàn tốt.', links: [{ label: 'Xem kế hoạch sức khỏe', to: '/plan' }] }
@@ -470,4 +477,6 @@ export const mockServices: Services = {
     markRead: async (id) => { patchDb((s) => ({ notifications: s.notifications.map((n) => n.id === id ? { ...n, read: true } : n) })); return wait(undefined) },
     markAllRead: async () => { const visible = new Set(filterNotifications(db().notifications, db().permissions).map((n) => n.id)); patchDb((s) => ({ notifications: s.notifications.map((n) => (visible.has(n.id) ? { ...n, read: true } : n)) })); return wait(undefined) },
   },
+  riskProfile: mockRiskProfile,
+  imaging: mockImaging,
 }

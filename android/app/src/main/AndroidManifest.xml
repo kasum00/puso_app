@@ -10,8 +10,9 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
-        android:label="PUSO"
+        android:label="@string/app_name"
         android:icon="@drawable/ic_puso"
+        android:roundIcon="@drawable/ic_puso"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"

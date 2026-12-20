@@ -6,6 +6,7 @@ import { NoticeBanner, QueryBoundary, EmptyState } from '@/components/ui/States'
 import { useAct, useSvc } from '@/hooks/useSvc'
 import { ReadAloudButton } from '@/components/a11y/ReadAloudButton'
 import { apiMode, services } from '@/services'
+import { EcoEntry } from '@/features/ecosystem/components/EcoEntry'
 
 export default function MedicationCenter() {
   const { id } = useActiveMember()
@@ -16,6 +17,8 @@ export default function MedicationCenter() {
       <SubHeader title="Quản lý thuốc" back="/health" right={<LinkButton to="/medications/new" variant="soft" icon="add" className="px-3">Thêm thuốc</LinkButton>} />
       <main className="px-page-margin flex flex-col gap-section">
         <PersonSwitcher />
+        <EcoEntry to="/careloop" title="Bật CareLoop cho cả nhà" body="Giọng người thân, vòng tay rung, báo con khi bố quên thuốc" />
+        <EcoEntry to="/rx" title="Chụp đơn thuốc" body="PUSO đọc đơn, bạn xác nhận từng dòng; kiểm tra viên thuốc trước khi uống" />
         <QueryBoundary q={meds}>{(ms) => {
           const today = (logs.data ?? []).filter((l) => l.dateLabel.startsWith('Hôm nay') && ms.some((m) => m.id === l.medicationId)); const taken = today.filter((l) => l.status === 'taken').length
           if (!ms.length) return <EmptyState icon="medication" title="Chưa có lịch uống thuốc" body="Thêm thuốc theo đơn của bác sĩ để nhận nhắc giờ." action={<LinkButton to="/medications/new" variant="soft">Thêm thuốc</LinkButton>} />

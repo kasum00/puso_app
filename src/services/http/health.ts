@@ -34,6 +34,7 @@ interface HealthProfileDto { heightCm?: number | null; bloodType?: string | null
 interface HistoryDto { items: { category: string; label: string; note?: string | null; since?: string | null }[]; redacted: string[]; declaration: string }
 interface LatestItem { metric: Code; variant?: string | null; measuredAt: string; value: number; value2?: number | null; unit: string; source: 'watch' | 'cuff' | 'manual' | 'verified_record' | 'import'; stale: boolean }
 
+import type { BodyProfile } from '../interfaces'
 export interface OnboardingInput {
   role: 'both' | 'self' | 'senior'; sex: 'Nữ' | 'Nam'; birthDate: string; height: string; weight: string; blood: string
   conditions: string[]; note: string; consents: { vitals: boolean; ai: boolean; sos: boolean }
@@ -73,6 +74,28 @@ export const user = {
       await api.put('/me/health-profile', { ...rest, ...(patch.heightCm ? { heightCm: patch.heightCm } : {}), ...(patch.smoker !== undefined ? { smoking: patch.smoker ? 'current' : 'never' } : {}) })
     }
     return user.getProfile(m)
+  },
+  /** Màn "Thông tin cá nhân": đọc giá trị hiện có từ máy chủ (không bịa mặc định). */
+  async getBody(): Promise<BodyProfile> {
+    const id = mid('self')
+    const [me, hp, w] = await Promise.all([
+      api.get<{ birthDate?: string | null; sex?: 'male' | 'female' | 'other' | null }>('/me'),
+      api.get<HealthProfileDto>('/me/health-profile'),
+      api.get<{ items: LatestItem[] }>(`/members/${id}/vitals/latest`, { metrics: 'weight' }).catch(() => ({ items: [] as LatestItem[] })),
+    ])
+    const blood = Object.entries(BLOOD).find(([, v]) => v === hp.bloodType)?.[0] ?? 'Chưa rõ'
+    const wt = w.items.find((x) => x.metric === 'weight')?.value
+    return { sex: me.sex === 'male' ? 'Nam' : 'Nữ', birthDate: me.birthDate?.slice(0, 10) ?? '', height: hp.heightCm ? String(hp.heightCm) : '', weight: wt ? String(wt) : '', blood }
+  },
+  /** Lưu chỉ số cơ thể mà giữ nguyên mọi trường hồ sơ khác, đồng thuận và cờ hoàn tất onboarding. */
+  async saveBody(d: BodyProfile): Promise<void> {
+    const before = await user.getBody()
+    await api.patch('/me', { sex: d.sex === 'Nam' ? 'male' : 'female', ...(d.birthDate ? { birthDate: d.birthDate } : {}) })
+    const cur = await api.get<HealthProfileDto>('/me/health-profile')
+    // PUT từ chối khóa lạ (memberId, updatedAt, redacted…): chỉ gửi lại đúng các trường cho phép, bỏ null.
+    const rest = Object.fromEntries((['smoking', 'alcohol', 'activityLevel', 'goals'] as const).filter((k) => cur[k] != null).map((k) => [k, cur[k]]))
+    await api.put('/me/health-profile', { ...rest, ...(d.height ? { heightCm: Number(d.height) } : {}), bloodType: BLOOD[d.blood] ?? 'unknown' })
+    if (d.weight && Number(d.weight) !== Number(before.weight)) await api.postKeyed('/members/me/measurements', { metric: 'weight', measuredAt: new Date().toISOString(), value: Number(d.weight) })
   },
   /** One call at the end of onboarding (02c–02f): profile, history, first weight, the three consents, then the completion flag (§3.2). */
   async saveOnboarding(d: OnboardingInput): Promise<void> {

@@ -7,6 +7,8 @@ import type {
   HealthInsight, HealthProfile, HealthRecord, HealthReport, HealthcareProvider, Medication, MedicationAdherence, DoseLog,
   DataRequest, MemberId, MetricKey, MetricPoint, Notification, PreventionProgram, Range, RiskAssessment, User, DoseStatus, EmergencyEvent,
   LifestylePillar, PillarState, LifestyleReportInfo, LifestyleGoalInfo, LifestyleGoalInput, LifestyleReminderInfo, LifestyleReminderInput, LifestyleEntryInfo, LifestyleSummaryInfo, ActivityLogInput, SleepLogInput, MealLogInput, HabitLogInput, EntryPatchInput, StressLogInput, RelaxationLogInput, SocialLogInput, SubstanceLogInput,
+  RiskProfileInfo, RiskAnswerInput, RiskObservationInfo, DocumentReadingInfo, ReadingConfirmItem,
+  ImagingStudyInfo, ImagingWorklistInfo, ImagingReaderStudyInfo, ImagingReviewInfo, ImagingReviewInput,
   AccessScope, AccessRequest, ManualMeasurement, ManualMetric, InvitationRow, GrantRow, IncomingAccessRequest, ProgramInfo, EnrollmentInfo, GoalInfo,
 } from '@/types/domain'
 import type { ManualInput } from '@/utils/manualMetrics'
@@ -30,7 +32,11 @@ export interface UserService {
   updateProfile(memberId: MemberId, patch: Partial<HealthProfile>): Promise<HealthProfile>
   /** Cuối onboarding (02c–02f): lưu hồ sơ, tiền sử, cân nặng, đồng thuận và đánh dấu hoàn tất. */
   saveOnboarding(d: OnboardingInput): Promise<void>
+  /** Màn "Thông tin cá nhân" (sửa sau khi đã đăng ký): đọc/lưu chỉ số cơ thể, KHÔNG chạy lại onboarding và không đụng tới đồng thuận. */
+  getBody(): Promise<BodyProfile>
+  saveBody(d: BodyProfile): Promise<void>
 }
+export interface BodyProfile { sex: 'Nữ' | 'Nam'; birthDate: string; height: string; weight: string; blood: string }
 export interface HealthService {
   getLatest(memberId: MemberId): Promise<LatestVitals>
   getSeries(memberId: MemberId, metric: MetricKey, range: Range): Promise<MetricPoint[]>
@@ -212,9 +218,46 @@ export interface LifestyleService {
   updateReminder(id: string, patch: { localTime?: string; weekdays?: number[]; enabled?: boolean }): Promise<LifestyleReminderInfo>
   deleteReminder(id: string): Promise<void>
 }
+/**
+ * Phase 39: hồ sơ nguy cơ dài hạn (43 biến). Chỉ chính chủ ghi; người thân có scope `records` chỉ đọc. Không điểm/ngưỡng/nhận định.
+ * Đọc giấy tờ: mô hình chạy trên máy chủ PUSO chỉ ĐỀ XUẤT; người dùng xác nhận (và sửa) từng giá trị.
+ */
+export interface RiskProfileService {
+  get(memberId: MemberId): Promise<RiskProfileInfo>
+  answer(items: RiskAnswerInput[]): Promise<RiskProfileInfo>
+  history(varCode: string): Promise<RiskObservationInfo[]>
+  removeObservation(id: string): Promise<void>
+  explain(varCode: string): Promise<{ text: string; source: 'catalog' | 'local_model'; disclaimer: string }>
+  /** Đồng thuận `document_reading` (cần trước khi đọc giấy tờ). */
+  readingConsentGranted(): Promise<boolean>
+  grantReadingConsent(): Promise<void>
+  startReading(recordId: string): Promise<DocumentReadingInfo>
+  reading(id: string): Promise<DocumentReadingInfo>
+  confirmReading(id: string, items: ReadingConfirmItem[]): Promise<{ added: number }>
+  discardReading(id: string): Promise<void>
+}
+/**
+ * Phase 43: PUSO Brain — MRI não. Người dùng tải zip DICOM (hồ sơ loại imaging), chia sẻ với cơ sở có bác sĩ đọc đã xác minh, xin gợi ý AI cho bác sĩ.
+ * Người dùng không bao giờ thấy đầu ra AI; họ đọc kết quả bác sĩ đã ký. Phía bác sĩ: danh sách ca, xem gợi ý (kèm cảnh báo), ký kết quả, xuất FHIR.
+ */
+export interface ImagingService {
+  list(): Promise<ImagingStudyInfo[]>
+  get(id: string): Promise<ImagingStudyInfo>
+  create(recordId: string, studyDate?: string): Promise<ImagingStudyInfo>
+  share(id: string, providerId: string): Promise<ImagingStudyInfo>
+  unshare(id: string, providerId: string): Promise<void>
+  requestAnalysis(id: string): Promise<ImagingStudyInfo>
+  remove(id: string): Promise<void>
+  consentGranted(purpose: 'imaging_ai' | 'provider_sharing'): Promise<boolean>
+  grantConsent(purpose: 'imaging_ai' | 'provider_sharing'): Promise<void>
+  worklist(): Promise<ImagingWorklistInfo>
+  readerStudy(id: string): Promise<ImagingReaderStudyInfo>
+  sign(id: string, input: ImagingReviewInput): Promise<ImagingReviewInfo>
+  fhir(reviewId: string): Promise<Record<string, unknown>>
+}
 export interface Services {
   auth: AuthService; access: AccessService; user: UserService; health: HealthService; device: DeviceService; family: FamilyService
   risk: RiskService; ai: AIService; alert: AlertService; emergency: EmergencyService; appointment: AppointmentService
   medication: MedicationService; record: RecordService; report: ReportService; consent: ConsentService
-  notification: NotificationService; program: ProgramService; lifestyle: LifestyleService
+  notification: NotificationService; program: ProgramService; lifestyle: LifestyleService; riskProfile: RiskProfileService; imaging: ImagingService
 }

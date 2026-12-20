@@ -41,3 +41,10 @@ html[data-high-contrast='true'] :focus-visible { outline: 3px solid #0F2229 !imp
 html[data-high-contrast='true'] .bg-soft-mint, html[data-high-contrast='true'] .bg-missing-surface, html[data-high-contrast='true'] .bg-attention-surface { box-shadow: inset 0 0 0 2px currentColor; }
 html[data-reduced-motion='true'] *, html[data-reduced-motion='true'] *::before, html[data-reduced-motion='true'] *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Hệ sinh thái PUSO: vòng tay rung khi tới cữ thuốc (tắt khi người dùng chọn giảm chuyển động). */
+@keyframes eco-buzz { 0%, 100% { transform: translateX(0) } 20% { transform: translateX(-2px) rotate(-1deg) } 40% { transform: translateX(2px) rotate(1deg) } 60% { transform: translateX(-2px) } 80% { transform: translateX(2px) } }
+.eco-buzz { animation: eco-buzz 0.45s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .eco-buzz { animation: none; outline: 3px solid #F08A24; } }
+html[data-reduced-motion='true'] .eco-buzz { outline: 3px solid #F08A24; }
+@media print { nav, header button, .no-print { display: none !important; } body { background: #fff; } }

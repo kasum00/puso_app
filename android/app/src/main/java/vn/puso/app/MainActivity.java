@@ -23,6 +23,7 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -32,6 +33,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -56,6 +60,9 @@ public class MainActivity extends Activity {
     private static final String KEY_URL = "KEY_URL";
     private static final String DEFAULT_URL = "https://192.168.1.23:8443";
     private static final int DEFAULT_PORT = 8443;
+    /** Ban offline: giao dien nam trong assets/www, phuc vu qua dia chi ao nay (khong di ra mang). */
+    private static final String OFFLINE_HOST = "puso.local";
+    private static final String OFFLINE_URL = "https://" + OFFLINE_HOST + "/index.html";
     private static final String KEY_MANUAL = "KEY_MANUAL";
     /** Tep server.json (nhanh android-apk) chua dia chi cong khai hien tai cua PUSO; APK tu doc de giam khao khong phai go dia chi. */
     private static final String CONFIG_URL = "https://raw.githubusercontent.com/kasum00/puso_app/android-apk/server.json";
@@ -100,7 +107,9 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
 
-        if (prefs.getString(KEY_URL, null) == null) {
+        if (BuildConfig.OFFLINE) {
+            web.loadUrl(OFFLINE_URL);
+        } else if (prefs.getString(KEY_URL, null) == null) {
             fetchRemoteUrl(true);
         } else {
             web.loadUrl(serverUrl());
@@ -152,6 +161,7 @@ public class MainActivity extends Activity {
     }
 
     private String serverHost() {
+        if (BuildConfig.OFFLINE) return OFFLINE_HOST;
         String h = Uri.parse(serverUrl()).getHost();
         return h == null ? "" : h.toLowerCase(Locale.ROOT);
     }
@@ -229,7 +239,55 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------- WebViewClient
 
+    private static String mime(String path) {
+        String p = path.toLowerCase(Locale.ROOT);
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".js") || p.endsWith(".mjs")) return "application/javascript";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".json") || p.endsWith(".webmanifest")) return "application/json";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+        if (p.endsWith(".webp")) return "image/webp";
+        if (p.endsWith(".ico")) return "image/x-icon";
+        if (p.endsWith(".woff2")) return "font/woff2";
+        if (p.endsWith(".woff")) return "font/woff";
+        if (p.endsWith(".wasm")) return "application/wasm";
+        return "application/octet-stream";
+    }
+
+    /** Phuc vu giao dien offline tu assets/www; duong dan khong co tep (route cua app) -> index.html. */
+    private WebResourceResponse offlineAsset(Uri u) {
+        String path = u.getPath() == null ? "" : u.getPath();
+        while (path.startsWith("/")) path = path.substring(1);
+        if (path.isEmpty() || path.contains("..")) path = "index.html";
+        try {
+            InputStream in;
+            try {
+                in = getAssets().open("www/" + path);
+            } catch (IOException e) {
+                if (path.lastIndexOf('.') > path.lastIndexOf('/')) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new java.util.HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
+                }
+                path = "index.html";
+                in = getAssets().open("www/index.html");
+            }
+            String m = mime(path);
+            boolean text = m.startsWith("text/") || m.contains("javascript") || m.contains("json") || m.contains("svg");
+            return new WebResourceResponse(m, text ? "utf-8" : null, in);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     private class Client extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri u = request.getUrl();
+            if (BuildConfig.OFFLINE && "https".equals(u.getScheme()) && OFFLINE_HOST.equalsIgnoreCase(u.getHost())) return offlineAsset(u);
+            return super.shouldInterceptRequest(view, request);
+        }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri u = request.getUrl();
