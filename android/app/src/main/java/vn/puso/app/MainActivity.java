@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
     private static final int DEFAULT_PORT = 8443;
     /** Ban offline: giao dien nam trong assets/www, phuc vu qua dia chi ao nay (khong di ra mang). */
     private static final String OFFLINE_HOST = "puso.local";
-    private static final String OFFLINE_URL = "https://" + OFFLINE_HOST + "/index.html";
+    private static final String OFFLINE_URL = "https://" + OFFLINE_HOST + "/";
     private static final String KEY_MANUAL = "KEY_MANUAL";
     /** Tep server.json (nhanh android-apk) chua dia chi cong khai hien tai cua PUSO; APK tu doc de giam khao khong phai go dia chi. */
     private static final String CONFIG_URL = "https://raw.githubusercontent.com/kasum00/puso_app/android-apk/server.json";
