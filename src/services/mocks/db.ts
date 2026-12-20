@@ -8,8 +8,8 @@ import type {
 
 /**
  * "Backend giả lập" trong bộ nhớ.
- * Lưu vào sessionStorage (không phải localStorage) để dữ liệu sức khỏe do người dùng nhập trong bản demo
- * không tồn tại lâu dài trên máy sau khi đóng tab. Sản phẩm thật không lưu dữ liệu y tế ở web storage.
+ * Bản demo lưu vào localStorage để số liệu người dùng nhập vẫn còn sau khi tắt/mở lại app (chỉ là dữ liệu thử nghiệm trên máy).
+ * Sản phẩm thật không lưu dữ liệu y tế ở web storage; chế độ http không dùng kho này.
  */
 export interface AccountInfo {
   fullName?: string; phone?: string; email?: string
@@ -79,7 +79,7 @@ export const useMockDb = create<MockDb>()(
   persist(
     (set) => ({ ...seedState(), reset: () => set((s) => ({ ...seedState(), sessionUserId: s.sessionUserId })) }),
     {
-      name: 'puso-demo-db', storage: createJSONStorage(() => sessionStorage), version: 2,
+      name: 'puso-demo-db-v3', storage: createJSONStorage(() => localStorage), version: 3,
       // Dữ liệu phiên bản cũ có cấu trúc quyền khác → bỏ, nạp lại dữ liệu mẫu.
       migrate: () => seedState() as unknown as MockDb,
       partialize: (s) => { const { reset: _r, ...rest } = s; void _r; return rest },
